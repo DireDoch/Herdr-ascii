@@ -14,7 +14,7 @@ breathe, blink or twinkle with their agent's state. See
 python3 check.py                    # every skin x palette x mode: colours, contrast, glyphs
 herdr-app check ascii/mods/ascii    # the mod loads
 python3 tests/shots.py --launch     # opt-in: 50 screenshots from a throwaway window
-node --test tests/                  # pure logic: git keys, minimap, usage, budgets, games
+node --test tests/*.test.mjs        # pure logic: git keys, minimap, usage, budgets, games
 bash tests/sync.test.sh             # sync.sh against a throwaway HERDR_APP_HOME
 bash tests/check-roles.sh           # every part of the mod renders (needs herdr-app)
 ```
