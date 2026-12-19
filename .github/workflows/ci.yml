@@ -1,0 +1,62 @@
+# Runs on every push (any branch) and every pull request, so a commit that breaks
+# a feature shows a red mark on GitHub before it reaches main.
+# Not run here: tests/check-roles.sh and `herdr-app check` (they need the Herdr
+# desktop app, which a GitHub runner does not have). Run them locally before pushing.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Skins, themes and palettes (check.py)
+        run: python3 check.py
+
+      - name: Unit tests (node --test)
+        run: node --test tests/
+
+      - name: sync.sh tests
+        run: bash tests/sync.test.sh
+
+  branch-name:
+    name: Branch name (CLAUDE.md rule)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the branch name
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ] && [ -z "${{ github.head_ref }}" ]; then echo "tag, skipped"; exit 0; fi
+          seg='[a-z0-9]+(\.[a-z0-9]+)*'
+          re="^((main|master|develop)|(feature|feat|bugfix|fix|hotfix|release|chore|ai|copilot|cursor|claude|codex)/$seg(-$seg)*)\$"
+          if printf '%s' "$BRANCH" | grep -Eq "$re"; then
+            echo "ok: $BRANCH"
+          else
+            echo "::error::Branch '$BRANCH' does not follow <type>/<description> (see CLAUDE.md: lowercase a-z 0-9, hyphens between words, dots)."
+            exit 1
+          fi
