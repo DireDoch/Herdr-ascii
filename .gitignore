@@ -4,3 +4,7 @@ jsconfig.json
 
 # Local working notes
 CLAUDE.md
+__pycache__/
+
+# Claude Code worktrees
+.claude/worktrees/

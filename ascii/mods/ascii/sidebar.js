@@ -1,8 +1,10 @@
-// Theme button, spaces, agents, then Settings / Add machine at the bottom.
+// Theme button, spaces (each with its windows' icons), agents, then Settings / Add machine.
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, agents, run, theme, nextCommand, setAgentOrder, updates, layout, shared, setShared, openOverlay } from "herdr";
-import { skin, fill, marker, openPicker } from "./skins.js";
+import { spaces, agents, panes, run, theme, nextCommand, setAgentOrder, updates, layout, shared, setShared, openOverlay } from "herdr";
+import { skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker, applyLook } from "./skins.js";
+import { openGames } from "./games.js";
+import { startBudgets, budgetLine } from "./budgetstate.js";
 
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3 };
 
@@ -22,8 +24,17 @@ function expand() {
 
 export default class Sidebar extends View {
   init(_props, cx) {
-    // ctrl-shift-s ("ascii.picker" in keys.json) lands here.
-    cx.spawn(async () => { for (;;) if ((await nextCommand()) === "picker") openPicker(); });
+    // ctrl-shift-s / ctrl-shift-g ("ascii.picker" / "ascii.games" in keys.json) land here;
+    // `herdr-app do ascii.look.tui.gothic.light` too.
+    cx.spawn(async () => {
+      for (;;) {
+        const c = await nextCommand();
+        if (c === "picker") openPicker();
+        else if (c.startsWith("look.")) applyLook(c.slice(5));
+        else if (c === "games") openGames();
+      }
+    });
+    startBudgets(cx);
   }
 
   render() {
@@ -40,23 +51,30 @@ export default class Sidebar extends View {
     const link = (id, label, action, color = t.muted) => div().id(id).flex_none().text_color(color).hover((x) => x.text_color(t.accent)).on_click(action).child(label);
     const heading = (label, button) => h_flex().flex_none().gap(4).text_color(t.dim).child(`${s.rule}${s.rule} ${label} `).child(fill(s.rule, t.dim))
       .when(Boolean(button), (el) => el.child(button));
-    const space = (p) => h_flex().id(`sp-${p.id}`).px(4).gap(6).items_center().when(p.active, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))
+    // Row: [*] name (branch) marker; under it the space's windows as icons, in tab then pane order,
+    // then its token budget bar (budgetstate.js) when it has one.
+    const ps = panes(), room = iconRoom(Math.min(width(), 480) - 52);
+    const space = (p) => v_flex().id(`sp-${p.id}`).px(4).py(1).gap(1).when(p.active, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))
       .on_click(() => run("space.select", { id: p.id }))
-      .child(div().flex_none().text_color(p.active ? t.accent : t.dim).child(p.active ? "[*]" : "[ ]"))
-      .child(div().flex_1().min_w(0).truncate().text_color(p.active ? t.foreground : t.muted).child(p.name))
-      .when(Boolean(p.branch), (el) => el.child(div().flex_none().text_color(t.dim).child(`(${p.branch})`)))
-      .child(marker(p.status, `sp-${p.id}`));
+      .child(h_flex().gap(6).items_center()
+        .child(div().flex_none().text_color(p.active ? t.accent : t.dim).child(s.check[p.active ? 0 : 1]))
+        .child(div().flex_1().min_w(0).truncate().text_color(p.active ? t.foreground : t.muted).child(p.name))
+        .when(Boolean(p.branch), (el) => el.child(div().flex_none().max_w(110).truncate().text_color(t.dim).child(`(${p.branch})`)))
+        .child(marker(p.status, `sp-${p.id}`)))
+      .child(h_flex().pl(30).min_w(0).child(iconStrip(p, room, ps)))
+      .children([budgetLine(p, Math.min(width(), 480))].filter(Boolean)); // token budget bar, if set
     const agent = (a) => h_flex().id(`ag-${a.address}`).gap(6).items_center().hover((x) => x.bg(t.hover))
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); run("terminal.peek", { terminal: a.address }); })
       .child(marker(a.status, `ag-${a.address}`))
+      .child(icon(a.program, a.status, `ag-${a.address}`))
       .child(div().flex_1().min_w(0).truncate().text_color(a.focused ? t.foreground : t.muted).child(a.program?.name ?? a.title))
       .when(!grouped, (el) => el.child(div().flex_none().text_color(t.dim).child(a.space_name)))
-      .child(link(`pin-${a.address}`, a.pinned ? "[^]" : "[ ]", (_e, cx) => { cx.stop_propagation(); run("terminal.pin", { terminal: a.address, pinned: !a.pinned }); }, a.pinned ? t.accent : t.dim));
+      .child(link(`pin-${a.address}`, s.pin[a.pinned ? 0 : 1], (_e, cx) => { cx.stop_propagation(); run("terminal.pin", { terminal: a.address, pinned: !a.pinned }); }, a.pinned ? t.accent : t.dim));
     if (width() < 160) return this.rail(t, s, list, link);
     return v_flex().id("root").size_full().p(10).gap(8).bg(t.chrome).text_size(13)
-      .child(link("theme-btn", "[ Theme ^⇧S ]", () => openPicker(), t.accent))
-      .child(heading("spaces", link("space-new", "[+]", () => run("space.new"), t.dim)))
+      .child(link("theme-btn", btn("Theme ^⇧S"), () => openPicker(), t.accent))
+      .child(heading("spaces", link("space-new", btn("+", true), () => run("space.new"), t.dim)))
       .child(v_flex().id("spaces").flex_1().gap(4).overflow_y_scrollbar().children(spaces().map(space)))
       .child(heading(`agents (${list.length})`, link("sort", "(o)", () => openOverlay({ mod: "ascii", kind: "popup", frame: "none", width: 230, height: 96, props: { role: "sort" } }), t.dim)))
       .child(v_flex().id("agents").flex_1().gap(4).overflow_y_scrollbar()
@@ -67,28 +85,28 @@ export default class Sidebar extends View {
         ])))
       .child(heading(""))
       .child(h_flex().flex_none().gap(10)
-        .child(link("settings", updates().app.ready ? "[ Settings * ]" : "[ Settings ]", () => run("app.settings")))
-        .child(link("machine", "[ + Machine ]", () => run("mod.open", { name: "machine-add" }), t.dim)));
+        .child(link("settings", btn(updates().app.ready ? "Settings *" : "Settings"), () => run("app.settings")))
+        .child(link("machine", btn("+ Machine"), () => run("mod.open", { name: "machine-add" }), t.dim)));
   }
 
-  // Collapsed: [~] theme, [n] per space, one marker per agent, >> expand, [#] settings, [+] machine.
+  // Collapsed: [~] theme, [n] per space, one icon per agent (status colour, animated), >> expand, [#] settings, [+] machine.
   rail(t, s, list, link) {
     const rule = () => div().flex_none().text_color(t.dim).child(s.rule.repeat(3));
     return v_flex().id("root").size_full().py(10).gap(8).items_center().bg(t.chrome).text_size(13)
-      .child(link("theme-btn", "[~]", () => openPicker(), t.accent))
+      .child(link("theme-btn", btn("~", true), () => openPicker(), t.accent))
       .child(rule())
-      .child(link("space-new", "[+]", () => run("space.new"), t.dim))
+      .child(link("space-new", btn("+", true), () => run("space.new"), t.dim))
       .child(v_flex().id("spaces").flex_1().gap(4).items_center().overflow_y_scrollbar().children(spaces().map((p) =>
         div().id(`sp-${p.id}`).flex_none().px(3).when(p.active, (el) => el.bg(t.selected)).hover((x) => x.text_color(t.foreground))
           .text_color(p.status && p.status !== "idle" ? t[p.status] : p.active ? t.accent : t.dim)
           .on_click(() => run("space.select", { id: p.id }))
-          .child(`[${p.index}]`))))
+          .child(btn(String(p.index), true)))))
       .child(rule())
       .child(v_flex().id("agents").flex_1().gap(4).items_center().overflow_y_scrollbar().children(list.map((a) =>
-        div().id(`ag-${a.address}`).flex_none().on_click(() => run("pane.focus", { pane: a.pane })).child(marker(a.status, `r-${a.address}`)))))
+        div().id(`ag-${a.address}`).flex_none().on_click(() => run("pane.focus", { pane: a.pane })).child(icon(a.program, a.status, `r-${a.address}`, 15)))))
       .child(link("expand", ">>", () => expand(), t.dim))
       .child(rule())
-      .child(link("settings", updates().app.ready ? "[*]" : "[#]", () => run("app.settings")))
-      .child(link("machine", "[+]", () => run("mod.open", { name: "machine-add" }), t.dim));
+      .child(link("settings", btn(updates().app.ready ? "*" : "#", true), () => run("app.settings")))
+      .child(link("machine", btn("+", true), () => run("mod.open", { name: "machine-add" }), t.dim));
   }
 }

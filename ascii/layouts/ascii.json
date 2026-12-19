@@ -2,7 +2,10 @@
   "id": "root",
   "type": "row",
   "name": "Herdr ASCII",
-  "theme": "ascii",
+  "theme": {
+    "light": "ascii-light",
+    "dark": "ascii"
+  },
   "font": "JetBrainsMono Nerd Font",
   "ui_font": "JetBrainsMono Nerd Font",
   "font_size": 14,

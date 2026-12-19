@@ -1,0 +1,8 @@
+{
+  "oauthAccount": {
+    "emailAddress": "someone@example.com",
+    "billingType": "stripe_subscription",
+    "organizationType": "claude_max",
+    "organizationRateLimitTier": "default_claude_max_5x"
+  }
+}
