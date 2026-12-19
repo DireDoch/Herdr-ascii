@@ -1,8 +1,8 @@
-// -- This computer | main | 2 agents | 1 needs you ------ 04:12 | skin: ascii | ^⇧P commands --
+// -- This computer | main | 2 agents | 1 needs you ------ 04:12 | skin: ascii | ascii-dark | ^⇧P commands --
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, agents, theme, run, keys } from "herdr";
-import { skin, fill, openPicker, chord } from "./skins.js";
+import { skin, palette as currentPalette, isLight, fill, openPicker, chord } from "./skins.js";
 
 const clock = () => new Date().toTimeString().slice(0, 5);
 
@@ -32,7 +32,7 @@ export default class Status extends View {
       .child(fill(s.h, t.dim))
       .child(seg(this.time, t.muted))
       .child(sep())
-      .child(div().id("skin").flex_none().text_color(t.accent).hover((x) => x.text_color(t.foreground)).on_click(() => openPicker()).child(`skin: ${s.id}`))
+      .child(div().id("skin").flex_none().text_color(t.accent).hover((x) => x.text_color(t.foreground)).on_click(() => openPicker()).child(`skin: ${s.id} ${s.v} ${currentPalette().id}-${isLight() ? "light" : "dark"}`))
       .child(sep())
       .child(div().id("palette").flex_none().text_color(t.dim).hover((x) => x.text_color(t.foreground)).on_click(() => run("app.palette"))
         .child(palette ? `${chord(palette.keys)} commands` : "commands"))

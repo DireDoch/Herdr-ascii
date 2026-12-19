@@ -1,0 +1,19 @@
+* 918414c50927285b71b20d3f83ab618ece17812cf7baf10e7022fa46924110350ece0c35b6400300claude/usage-panelAda Lovelace1767208400Usage by model
+| * 8c277499956e7ab33b4df018b53247050ea63e3318e1b49c28505d8761f2a578d4002cdff32303a8HEAD -> main, tag: v1.1Ada Lovelace1767207800Hotfix
+| *   18e1b49c28505d8761f2a578d4002cdff32303a86b28665a9ec1f72f2198a8e4c34e8058a9d0ca92 3e7bf3d4306072b7a534464147e42aa3eb215115Ada Lovelace1767207200Merge branch 'fix/header'
+| |\  
+| * | 6b28665a9ec1f72f2198a8e4c34e8058a9d0ca92d0b9667289fdfed92bf76bac8a74b782599a87c2origin/mainAda Lovelace1767206600Bump deps
+| | * 3e7bf3d4306072b7a534464147e42aa3eb215115d0b9667289fdfed92bf76bac8a74b782599a87c2fix/headerAda Lovelace1767206000Fix header
+| |/  
+* | f7baf10e7022fa46924110350ece0c35b6400300bbcd17ee9109492de1ad4773a0275a8b90ecd84bAda Lovelace1767205400Usage sparkline
+* | bbcd17ee9109492de1ad4773a0275a8b90ecd84bd0b9667289fdfed92bf76bac8a74b782599a87c2Ada Lovelace1767204800Usage panel
+|/  
+*   d0b9667289fdfed92bf76bac8a74b782599a87c246e89e10a50beab268855199f0b89fcc93ab19bb 82e4795a2ecd9b8efe8634bb2a3689f6c4629f37tag: v1.0Ada Lovelace1767204200Merge branch 'feature/login'
+|\  
+* | 46e89e10a50beab268855199f0b89fcc93ab19bb3973e6f349d81b4bffab01a640a849a43e0c5a40Ada Lovelace1767203600Docs: install
+| * 82e4795a2ecd9b8efe8634bb2a3689f6c4629f37e62f6968ca54d962269683446e6ace528d5bd255origin/feature/login, feature/loginAda Lovelace1767203000Login validation
+| * e62f6968ca54d962269683446e6ace528d5bd2553973e6f349d81b4bffab01a640a849a43e0c5a40Ada Lovelace1767202400Login form
+|/  
+* 3973e6f349d81b4bffab01a640a849a43e0c5a4035c8c45ac930b4f07e99fe0d5239b89c54bff34fAda Lovelace1767201800Config loader
+* 35c8c45ac930b4f07e99fe0d5239b89c54bff34fd1a06ec0cca77c58c17300f4dc7d3db20e08b4a4tag: v0.1Ada Lovelace1767201200Add readme
+* d1a06ec0cca77c58c17300f4dc7d3db20e08b4a4Ada Lovelace1767200600Initial commit

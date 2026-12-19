@@ -1,14 +1,17 @@
-// Tabs as [ 1:fish ] [ 2:claude [|] ] [+]   ...   [ Files] [*Changes]
+// Tabs as [ 1:fish ] [ 2:claude [|] ] [+]   ...   [ Files] [*Changes] [ Git tree] [ Usage]
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, run, theme, openOverlay, layout, shared } from "herdr";
 import { marker } from "./skins.js";
+import { isOpen, togglePanel } from "./panels.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
   for (const c of node?.children ?? []) { const f = find(c, id); if (f) return f; }
   return null;
 }
+
+const BIG = [["changes", "Changes"], ["tree", "Git tree"], ["usage", "Usage"]];
 
 export default class Tabs extends View {
   render() {
@@ -41,6 +44,14 @@ export default class Tabs extends View {
         })
         .child(on ? `[*${name}]` : `[ ${name}]`);
     };
+    // Changes, Git tree, Usage: full-window overlays or tabs (panels.js).
+    const bigButton = (id, name) => {
+      const on = isOpen(id);
+      return div().id(`big-${id}`).flex_none().text_color(on ? t.accent : t.muted).hover((x) => x.text_color(t.foreground))
+        .on_mouse_down("left", stop)
+        .on_click(() => togglePanel(id))
+        .child(on ? `[*${name}]` : `[ ${name}]`);
+    };
     return h_flex().id("root").size_full().px(10).gap(8).items_center().bg(t.chrome).border_b(1).border_color(t.border).text_size(13)
       .on_scroll_wheel((e) => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).gap(8).items_center().overflow_x_scrollbar().children(tabs.map(tab))
@@ -48,6 +59,6 @@ export default class Tabs extends View {
           .on_mouse_down("left", stop)
           .on_click(() => openOverlay({ mod: "ascii-new-menu", kind: "popup", frame: "none", width: 250, height: 512 })).child("[+]")))
       .when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files")))
-      .when(enabled.includes("changes"), (el) => el.child(panelButton("changes", "Changes")));
+      .children(BIG.map(([id, name]) => bigButton(id, name)));
   }
 }
