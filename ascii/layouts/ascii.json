@@ -6,6 +6,19 @@
     "light": "ascii-light",
     "dark": "ascii"
   },
+  "options": {
+    "theme_mode": {
+      "kind": "choice",
+      "label": "Theme",
+      "description": "Follow the active Omarchy theme, keep another one, or use one you made. Pick and edit themes with ctrl-shift-s.",
+      "default": "follow",
+      "choices": [
+        { "value": "follow", "label": "Follow Omarchy" },
+        { "value": "manual", "label": "Manual" },
+        { "value": "custom", "label": "Custom Herdr" }
+      ]
+    }
+  },
   "font": "JetBrainsMono Nerd Font",
   "ui_font": "JetBrainsMono Nerd Font",
   "font_size": 14,

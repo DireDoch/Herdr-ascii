@@ -4,7 +4,8 @@ An ASCII layout for [Herdr](https://herdr.dev): sidebar, tabs, pane headers and
 status bar drawn with plain `+ - | [ ]` characters, plus a look picker
 (`ctrl-shift-s`): five skins (ASCII, TUI, DOS, CRT, Rogue), five palettes
 (Teal, Gothic, Dungeon, Forest, CRT) each in dark and light, and an animations
-switch. Each space in the sidebar shows its windows as program icons that
+switch. On [Omarchy](https://omarchy.org) it follows the active theme by itself;
+you can also pick any installed Omarchy theme, or copy one and edit your own. Each space in the sidebar shows its windows as program icons that
 breathe, blink or twinkle with their agent's state. See
 [`ascii/PALETTES.md`](ascii/PALETTES.md).
 
@@ -14,7 +15,7 @@ breathe, blink or twinkle with their agent's state. See
 python3 check.py                    # every skin x palette x mode: colours, contrast, glyphs
 herdr-app check ascii/mods/ascii    # the mod loads
 python3 tests/shots.py --launch     # opt-in: 50 screenshots from a throwaway window
-node --test tests/*.test.mjs        # pure logic: git keys, minimap, usage, budgets, games
+node --test tests/*.test.mjs        # pure logic: themes, git keys, minimap, usage, budgets, games
 bash tests/sync.test.sh             # sync.sh against a throwaway HERDR_APP_HOME
 bash tests/check-roles.sh           # every part of the mod renders (needs herdr-app)
 ```

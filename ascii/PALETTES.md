@@ -1,5 +1,9 @@
 # Palettes, skins and icons
 
+This page is about Herdr ASCII's own palettes. Omarchy's themes and one's own are
+read or made at run time, held to the readability floor in `themecolors.js`, and
+described in `RECIPE.md`.
+
 A **look** is three independent choices, all in the `ctrl-shift-s` picker:
 
 - **skin**: the characters (frames, rules, brackets, spinner, icon set). `art.js` → `skins`.
