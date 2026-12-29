@@ -4,8 +4,9 @@ Herdr's usual window (sidebar, tabs, framed panes, status bar) redrawn in plain
 7-bit ASCII: `[ 1:fish ]` tabs, `+-- name -- ~/dir ----+` pane headers, `== spaces ==`
 rules, and agent statuses as `[|]` spinners. A near-black theme with one teal
 accent. A look picker under the sidebar's `[ Theme ^⇧S ]` button switches the
-skin (ASCII, TUI, DOS, CRT, Rogue), the palette (Teal, Gothic, Dungeon, Forest,
-CRT, each dark and light), dark/light/auto, and animations. Every space shows
+theme (follow Omarchy, any Omarchy theme, the palettes Teal, Gothic, Dungeon,
+Forest and CRT, or one's own), the skin (ASCII, TUI, DOS, CRT, Rogue),
+dark/light/auto, and animations. Every space shows
 its windows as small program icons. Skins, palettes and icons: `PALETTES.md`.
 Below, the ASCII skin with the Teal palette.
 
@@ -180,17 +181,37 @@ pane headers and the status bar 12px.
 - **Animations off** (picker switch, shared `ascii.animations: false`): spinners
   show their first frame, nothing pulses, blinks or twinkles.
 - **Look picker**: `[ Theme ^⇧S ]`, `[~]`, the status bar's `skin:` or
-  `ctrl-shift-s` opens it at a fixed spot under the button (x 8, y 80), 420x474,
-  opaque popover with a 1px accent border. Pressing again closes it; only one is
-  ever open. Three sections, each under a skin-drawn rule:
-  `skin` (cursor `>`, radio, name, sample characters, three icons as that skin
-  draws them), `palette` (radio, name, six swatches of the variant now showing:
-  background, text, accent, working, blocked, done), `options` (`Mode` with
-  `dark` `light` `auto (system)`, the chosen one filled accent; `Animations`
-  with a switch; `Budgets`, Enter opens the budgets popup). Up/Down move the cursor; Left/Right change Mode or the switch
-  on their rows; Space applies and stays open; Enter applies a skin or palette
-  and closes (on Mode/Animations it changes them and stays); Esc closes; a click
-  applies and stays. Footer: `↑↓ move  ←→ change  ␣ try  ⏎ apply  Esc close`.
+  `ctrl-shift-s` opens it at a fixed spot under the button (x 8, y 52), 600 wide
+  and at most 85% of the window high, opaque popover with a 1px accent border.
+  Pressing again closes it; only one is ever open. Two pages, `[*Theme ]` and
+  `[ Look ]` (a click, or `l` / `t`: Herdr keeps Tab for itself).
+- **Theme page**: three mode buttons (`Follow Omarchy`, `Manual`, `Custom Herdr`),
+  then one full-width 50px card per theme under a rule per kind: `omarchy`,
+  `omarchy, yours`, `herdr ascii`, `herdr, yours`. A card is painted in its own
+  theme: radio, name, kind, ten swatches, an agent in each state, and on the right
+  a 4-row ASCII scene under a gradient that is solid behind the text. `[+]` creates
+  a theme from this one; `[e]` edit and `[x]` delete (asks `Delete? [yes] [no]`)
+  are only on `herdr, yours`. Last, a full-width `+ Add Custom Theme`: pick a blank
+  palette or the theme to start from. Keys: Up/Down, Enter applies, `c` copy,
+  `n` new, `e` edit, Delete, Esc steps back then closes. Picking a card switches to
+  Manual (or Custom for one's own). When another theme comes up, its card scrolls
+  into view.
+- **Theme editor** (in the same popup): name, 14 colours, a saturation/value square
+  and hue bar to drag, a HEX field, `[copy]`, `[undo all]`, and a small Herdr drawn
+  in the theme. Saved 250ms after the last change; live on screen when it is the
+  theme in use. A colour too close to its background is shown adjusted, and says so.
+
+  ![Theme page](theme-panel.png) ![Theme editor](theme-editor.png)
+- **Look page**: `skin` (cursor `>`, radio, name, sample characters, three icons as
+  that skin draws them) and `options` (`Mode` with `dark` `light` `auto (system)`,
+  for the herdr ascii palettes; `Animations` with a switch; `Budgets`, Enter opens
+  the budgets popup). Left/Right change Mode or the switch; Space applies and stays
+  open; Enter applies a skin and closes; Esc closes; a click applies and stays.
+- **Following Omarchy** (the default): Herdr takes Omarchy's active theme at launch
+  and changes with it, with no button. The same three modes are in Herdr's
+  Settings > Look, as the layout option `theme_mode`. Manual and Custom each keep
+  their own pick and ignore Omarchy. When a theme can't be read or is gone, the
+  last one stays on screen.
 - **Animations switch**: ON is a filled accent track with an `accent_foreground`
   knob on the right and `on` in accent; OFF is greyed: faint dim track, dim
   knob on the left, `off` in dim. Both palettes' variants are contrast-checked
@@ -222,7 +243,7 @@ pane headers and the status bar 12px.
 - **Tabs**: click selects, double-click renames, middle-click closes, right-click
   opens Herdr's tab menu, wheel moves between tabs. `[+]` opens `ascii-new-menu`.
 - **Pane header**: click focuses the pane; the buttons split, zoom, close it.
-- **Status bar** shows `skin: <skin> | <palette>-<dark|light>`; clock refreshes when the minute changes; `^⇧P commands` opens
+- **Status bar** shows `skin: <skin> | <theme name>` (`<palette>-<dark|light>` for the herdr ascii palettes); clock refreshes when the minute changes; `^⇧P commands` opens
   the palette (shows the real binding).
 
 ## Built from
@@ -244,6 +265,18 @@ pane headers and the status bar 12px.
   `rolesFor(theme())` for other mods) and the drawing helpers (`marker`, `icon`,
   `iconStrip`, `spaceWindows`, `toggle`, `btn`, `fill`, `popupBox`, `openPicker`,
   `chord`, `alpha`).
+- Themes: `themecolors.js` (pure: reading `colors.toml`, filling in missing colours,
+  contrast, the Herdr theme), `themefallback.js` (known palettes of a few official
+  themes, only for when theirs can't be read), `omarchy.js` (where Omarchy keeps
+  things, one `find` that lists it), `customthemes.js` (one's own, in
+  `data/ascii/themes.json`), `themelib.js` (all of them, cached by file date),
+  `themesync.js` (watches, decides what to show): all node-tested through an `io`
+  object. `themes.js` joins them to Herdr; `themepanel.js` and `themeeditor.js` draw.
+  The `tabs` part starts and stops the sync. Shared keys: `ascii.theme`
+  (`{ manual, custom }` ids), `ascii.theme.shown`, `ascii.theme.rev`. Omarchy 4:
+  active theme in `~/.local/state/omarchy/current/` (`theme.name`, `theme/`),
+  official in `$OMARCHY_PATH/themes` or `/usr/share/omarchy/themes`, the person's in
+  `~/.config/omarchy/themes`; older paths are tried too. These are only ever read.
 - Budgets: `budgets.js` (pure, node-tested: periods, config parsing, the usage
   snapshot, rows, levels, warnings, `barParts`), `budgetstate.js` (scan, shared
   state, `notify`, the sidebar's `budgetLine`, `openBudgets`), `budgetpanel.js`
@@ -305,13 +338,16 @@ pane headers and the status bar 12px.
   with `frame: "none"`.
 - `themes/<palette>-dark.json` and `-light.json` for ascii, gothic, dungeon,
   forest, crt; `themes/ascii.json` (the layout's own, a copy of ascii-dark). The
-  layout's root theme is `{ "light": "ascii-light", "dark": "ascii" }`. `keys.json`: `{"layout:ascii": {"ctrl-shift-s": "ascii.picker"}}`,
+  layout's root theme is `{ "light": "ascii-light", "dark": "ascii" }`.
+  `themes/ascii-live-dark.json` and `-light.json` are written while running: the
+  Omarchy or custom theme on screen, rewritten in place so only colours change. `keys.json`: `{"layout:ascii": {"ctrl-shift-s": "ascii.picker"}}`,
   delivered to the sidebar copy through `nextCommand()`; so is
   `herdr-app do ascii.look.<skin>.<palette>.<dark|light|auto>.<on|off>` (any part
   may be empty), which `tests/shots.py` uses.
 - Herdr API: `spaces`, `agents`, `panes`, `layout`, `theme`, `themes`, `keys`,
   `settings` (`dark`), `appHome`, `readTextFile`/`writeTextFile` (settings.json's
-  `appearance` only), `updates`, `shared`/`setShared` (`ascii.skin`,
+  `appearance` and `theme_mode`, `data/ascii/themes.json`, `themes/ascii-live-*.json`),
+  `watchFolder` (Omarchy's folders, while the window is open), `layoutOptions`, `updates`, `shared`/`setShared` (`ascii.skin`,
   `ascii.palette`, `ascii.mode`, `ascii.animations`, `ascii.picker`,
   `ascii.agentSort`, Herdr's `sidebar.width`, `workspace.panels`),
   `setAgentOrder`, `openOverlay`/`closeOverlay`, `nextCommand`. Commands:
@@ -319,8 +355,9 @@ pane headers and the status bar 12px.
   `terminal.peek|pin`, `layout.show|hide|select|resize`, `app.theme|settings|palette`,
   `mod.open` (`machine-add`), `tab.new {mod}`. Programs: only `git`, `find` and
   `grep`, locally or on the space's machine; files read only under the home
-  folder (`readTextFile`); the only file written is `settings.json`
-  (`appearance`), when the mode changes. No network.
+  folder (`readTextFile`), or by `sh` for Omarchy's `colors.toml`; files written:
+  `settings.json` (`appearance`, `theme_mode`), `data/ascii/themes.json` and
+  `themes/ascii-live-*.json`, all in Herdr's own folder. No network.
 
 ## Watch out
 
@@ -372,11 +409,20 @@ pane headers and the status bar 12px.
 - `herdr-app check` loads no props: `tests/check-roles.sh` checks every role
   from a copy, with the fixtures plugged into the panels through `demo()`.
 
+- `.bg()` takes colours only. A gradient is painted: `fade()` in `skins.js`
+  (`globalThis.window.paint_path` with a `Background.linear_gradient`).
+- `line_height(12)` is twelve times the text size; pixels are `"12px"`.
+- `watchFolder` answers once: start the next watch before reading the files, or a
+  change in between is lost.
+- In a text field Esc is Herdr's `overlay.close`: handle it with `on_action`.
+
 ## Done when
 
 - `herdr-app check mods/ascii` and `mods/ascii-new-menu` pass; `layout.switch {name: "ascii"}` shows no "could not be rendered" box anywhere.
 - A working agent spins `[|]` in the sidebar, its tab and its pane header.
 - `python3 check.py` prints `ok (50 skin x palette x mode combinations)`.
+- Changing Omarchy's theme recolours an open window within a second in Follow, and
+  does nothing in Manual or Custom; a theme of one's own is still there after a restart.
 - `ctrl-shift-s` opens the picker under `[ Theme ^⇧S ]`; pressing it three times leaves exactly one overlay (`herdr-app status`).
 - Enter on ASCII closes the picker; Esc leaves the skin unchanged.
 - `python3 tests/shots.py --launch` saves 50 screenshots with no `errors` in any.

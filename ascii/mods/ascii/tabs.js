@@ -4,6 +4,7 @@ import { h_flex } from "gpui-base";
 import { spaces, panes, run, theme, openOverlay, layout, shared } from "herdr";
 import { marker } from "./skins.js";
 import { isOpen, togglePanel } from "./panels.js";
+import { startThemes, stopThemes, followChoice } from "./themes.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -14,7 +15,12 @@ function find(node, id) {
 const BIG = [["changes", "Changes"], ["tree", "Git tree"], ["usage", "Usage"]];
 
 export default class Tabs extends View {
-  render() {
+  init(_props, cx) { startThemes(cx); }
+
+  close() { stopThemes(); }
+
+  render(cx) {
+    followChoice(cx);
     const t = theme();
     const space = spaces().find((p) => p.active);
     const tabs = space?.tabs ?? [];

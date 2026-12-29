@@ -2,7 +2,8 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, panes, run, theme, nextCommand, setAgentOrder, updates, layout, shared, setShared, openOverlay } from "herdr";
-import { skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker, applyLook } from "./skins.js";
+import { skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker } from "./skins.js";
+import { applyLook } from "./themes.js";
 import { openGames } from "./games.js";
 import { startBudgets, budgetLine } from "./budgetstate.js";
 

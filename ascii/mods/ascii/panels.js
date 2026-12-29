@@ -14,6 +14,9 @@ export const animated = () => shared("ascii.animations") !== false;
 // The palette in use. The art branch may add a palette helper to skins.js; use
 // it when it's there, else `ascii.palette`, else the skin id.
 export function paletteId() {
+  // A theme that isn't one of our palettes: its name says which scene fits it.
+  const shown = shared("ascii.theme.shown");
+  if (shown && shown.kind !== "builtin") return shown.slug ?? shown.name;
   const p = Skins.palette?.() ?? Skins.currentPalette?.();
   return (typeof p === "string" ? p : p?.id) ?? shared("ascii.palette") ?? Skins.skin().id;
 }
@@ -46,13 +49,15 @@ const SCENE_INK = { church: { flame: "ansi13", wax: "foreground", wall: "border"
 
 // The palette's scene as rows of coloured runs; flickering cells animate
 // natively (frames, no render) unless animations are off.
-export function scene(cols, rows = 7, t = theme()) {
-  const name = sceneFor(paletteId());
+// name: whose scene (default: the theme on screen); still: no flicker;
+// seed: another drawing of the same scene.
+export function scene(cols, rows = 7, t = theme(), { name: of = paletteId(), still = false, seed = 1 } = {}) {
+  const name = sceneFor(of);
   const over = SCENE_INK[name] ?? {};
   const color = (role) => (over[role] ? t[over[role]] ?? ink(role, t) : ink(role, t));
-  const on = animated();
+  const on = !still && animated();
   return v_flex().id(`scene-${name}`).flex_none().overflow_hidden().whitespace_nowrap().children(
-    drawScene(name, cols, rows, 1).map((runs, y) => h_flex().id(`scene-row-${y}`).flex_none().children(runs.map((r, x) => {
+    drawScene(name, cols, rows, seed).map((runs, y) => h_flex().id(`scene-row-${y}`).flex_none().children(runs.map((r, x) => {
       const el = div().id(`sc-${y}-${x}`).flex_none().text_color(color(r.role)).child(r.text);
       if (!r.anim || !on) return el;
       return el.frames(r.anim, 140 + ((x * 37 + y * 53) % 90)).when(r.role === "flame", (e) => e.loop("opacity", { from: 0.55, to: 1, period: 700 + ((x * 13) % 400) }));

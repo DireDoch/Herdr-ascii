@@ -2,7 +2,7 @@
 // mode (dark/light/auto), the animations switch, and the pieces drawn from them:
 // status markers, program icons, a space's icon strip, rules, buttons, the toggle.
 // The tables live in art.js; ascii/PALETTES.md documents the roles.
-import { div, svg, image } from "gpui-kit";
+import { div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { shared, setShared, run, theme, settings, openOverlay, closeOverlay, panes, appHome, readTextFile, writeTextFile } from "herdr";
 import { SKINS, PALETTES, ICONS } from "./art.js";
@@ -41,20 +41,28 @@ export function applyPalette(p) {
   run("app.theme", { name: p.light });
 }
 
-// Dark/light is Herdr's `appearance` in settings.json (absent: the system's), so
-// the mode is written there. Nothing is written if the file isn't valid JSON.
-export async function setMode(m) {
-  setShared("ascii.mode", m);
+// Change settings.json: edit(object), then written if that changed something. Nothing
+// is written if the file isn't valid JSON.
+export async function editSettings(edit) {
   const path = `${appHome()}/settings.json`;
   for (let tries = 0; tries < 2; tries++) {
     const text = await readTextFile(path);
     let obj;
     try { obj = text ? JSON.parse(text) : {}; } catch { return; }
-    const was = obj.appearance;
-    if (m === "auto") delete obj.appearance; else obj.appearance = m;
-    if (obj.appearance === was) return;
+    const was = JSON.stringify(obj);
+    edit(obj);
+    if (JSON.stringify(obj) === was) return;
     try { await writeTextFile(path, JSON.stringify(obj, null, 2) + "\n", text); return; } catch { /* changed under us: read again */ }
   }
+}
+
+// Dark/light is Herdr's `appearance` in settings.json (absent: the system's).
+export const setAppearance = (m) => editSettings((s) => { if (m === "auto") delete s.appearance; else s.appearance = m; });
+
+// The mode for Herdr ASCII's own palettes; other themes are dark or light by themselves.
+export function setMode(m) {
+  setShared("ascii.mode", m);
+  return setAppearance(m);
 }
 
 // "tui.gothic.light.off": skin, palette, mode, animations; any part may be "" or left out.
@@ -111,6 +119,13 @@ export function rolesFor(t = theme()) {
 
 // "#rrggbb" or "#rrggbbaa" -> "#rrggbb" + a
 export const alpha = (c, a) => c.slice(0, 7) + a;
+
+// A layer that fades from one colour to another over its parent (which is `relative`).
+// angle 90: left to right, 180: top to bottom; from/to: "#rrggbbaa"; start: where the fade begins, 0-1.
+export function fade(angle, from, to, start = 0) {
+  const all = PathBuilder.fill().add_polygon([[0, 0], ["100%", 0], ["100%", "100%"], [0, "100%"]], true).build();
+  return globalThis.window.paint_path(all, Background.linear_gradient(angle, Background.stop(from, start), Background.stop(to, 1))).absolute().inset_0();
+}
 
 // "Theme" -> "[ Theme ]" in the skin's brackets; tight: "[+]".
 export const btn = (label, tight = false, s = skin()) => tight ? `${s.l}${label}${s.r}` : `${s.l} ${label} ${s.r}`;
@@ -260,7 +275,8 @@ export function toggle(id, on, onClick) {
 
 // ---- popups
 
-export const PICKER = { width: 420, height: 474, at: { x: 8, y: 80 } };
+// height: a share of the window, the theme list scrolls.
+export const PICKER = { width: 600, height: 0.85, at: { x: 8, y: 52 } };
 
 // The picker opens right under the sidebar's [ Theme ] button, never at the pointer.
 // ponytail: fixed spot, assumes the sidebar stays on the left under the 46px brand block.

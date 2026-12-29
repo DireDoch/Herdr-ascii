@@ -1,7 +1,7 @@
 // -- This computer | main | 2 agents | 1 needs you ------ 04:12 | skin: ascii | ascii-dark | ^⇧P commands --
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, keys } from "herdr";
+import { spaces, agents, theme, run, keys, shared } from "herdr";
 import { skin, palette as currentPalette, isLight, fill, openPicker, chord } from "./skins.js";
 
 const clock = () => new Date().toTimeString().slice(0, 5);
@@ -19,6 +19,9 @@ export default class Status extends View {
     const needs = all.filter((a) => a.status === "blocked").length;
     const working = all.filter((a) => a.status === "working").length;
     const palette = keys().find((k) => k.section === "global" && k.action === "app.palette");
+    // The theme on screen (themes.js): one of our palettes shows its dark or light half.
+    const shown = shared("ascii.theme.shown");
+    const look = shown && shown.kind !== "builtin" ? shown.name : `${currentPalette().id}-${isLight() ? "light" : "dark"}`;
     const seg = (text, color) => div().flex_none().text_color(color).child(text);
     const sep = () => seg(s.v, t.dim);
     return h_flex().id("root").size_full().px(10).gap(6).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(12).whitespace_nowrap()
@@ -32,7 +35,7 @@ export default class Status extends View {
       .child(fill(s.h, t.dim))
       .child(seg(this.time, t.muted))
       .child(sep())
-      .child(div().id("skin").flex_none().text_color(t.accent).hover((x) => x.text_color(t.foreground)).on_click(() => openPicker()).child(`skin: ${s.id} ${s.v} ${currentPalette().id}-${isLight() ? "light" : "dark"}`))
+      .child(div().id("skin").flex_none().text_color(t.accent).hover((x) => x.text_color(t.foreground)).on_click(() => openPicker()).child(`skin: ${s.id} ${s.v} ${look}`))
       .child(sep())
       .child(div().id("palette").flex_none().text_color(t.dim).hover((x) => x.text_color(t.foreground)).on_click(() => run("app.palette"))
         .child(palette ? `${chord(palette.keys)} commands` : "commands"))
