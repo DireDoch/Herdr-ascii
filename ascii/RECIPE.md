@@ -197,8 +197,9 @@ pane headers and the status bar 12px.
   Manual (or Custom for one's own). When another theme comes up, its card scrolls
   into view.
 - **Theme editor** (in the same popup): name, 14 colours, a saturation/value square
-  and hue bar to drag, a HEX field, `[copy]`, `[undo all]`, and a small Herdr drawn
-  in the theme. Saved 250ms after the last change; live on screen when it is the
+  and hue bar to drag, a HEX field, `[copy]`, `[undo all]`, `Made from` (the theme it
+  was copied from: kept with it, editable, `none` for a blank start), and a small Herdr
+  drawn in the theme. Saved 250ms after the last change; live on screen when it is the
   theme in use. A colour too close to its background is shown adjusted, and says so.
 
   ![Theme page](theme-panel.png) ![Theme editor](theme-editor.png)
@@ -269,7 +270,8 @@ pane headers and the status bar 12px.
   contrast, the Herdr theme), `themefallback.js` (known palettes of a few official
   themes, only for when theirs can't be read), `omarchy.js` (where Omarchy keeps
   things, one `find` that lists it), `customthemes.js` (one's own, in
-  `data/ascii/themes.json`), `themelib.js` (all of them, cached by file date),
+  `data/ascii/themes.json`: `{ id, name, colors, sourceTheme? }`, the last one a library
+  id such as `official:nord`, never guessed from a name or colours), `themelib.js` (all of them, cached by file date),
   `themesync.js` (watches, decides what to show): all node-tested through an `io`
   object. `themes.js` joins them to Herdr; `themepanel.js` and `themeeditor.js` draw.
   The `tabs` part starts and stops the sync. Shared keys: `ascii.theme`

@@ -64,7 +64,7 @@ export class ThemePanel {
     this.choosing = false;
     this.attempt(cx, async () => { this.editor = new ThemeEditor(await createTheme(options), () => { this.editor = null; }); });
   }
-  copy(cx, x) { this.create(cx, { name: `${x.name} copy`, colors: x.palette }); }
+  copy(cx, x) { this.create(cx, { from: x.id }); }
   remove(cx, x) { this.confirming = null; this.attempt(cx, () => removeTheme(x.id)); }
   pick(cx, x) {
     if (this.choosing) return this.copy(cx, x);
