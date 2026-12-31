@@ -11,21 +11,17 @@ trap 'rm -rf "$tmp"' EXIT
 printf "%-12s " new-menu; herdr-app check ascii/mods/ascii-new-menu >/dev/null 2>&1 && echo ok || { echo FAILED; failed=1; }
 node tests/demo-fixtures.mjs > "$tmp/demo.js"
 DEMO_LIMITS=stale node tests/demo-fixtures.mjs > "$tmp/demo-stale.js"
-for role in sidebar tabs status pane picker sort games git:tree git:help git:branches git:search git:changes usage usage:stale budgets; do
+for role in sidebar tabs status pane picker sort games git:tree git:diff git:changes git:help git:branches git:search git:stashes usage usage:stale budgets; do
   rm -rf "$tmp/ascii" && cp -r ascii/mods/ascii "$tmp/ascii" && cp "$tmp/demo.js" "$tmp/ascii/demo.js"
   r=${role%%:*}; mode=${role#*:}
   [ "$mode" = stale ] && cp "$tmp/demo-stale.js" "$tmp/ascii/demo.js"
   sed -i "s/return p.role ??/return \"$r\" ??/" "$tmp/ascii/main.js"
-  [ "$mode" = changes ] && sed -i 's/props()?.mode === "changes"/true/' "$tmp/ascii/gitpanel.js"
-  cat >> "$tmp/ascii/gitpanel.js" <<'JS'
-import { demoGit } from "./demo.js";
-GitPanel.prototype.demo = demoGit;
+  # git:<box>: the tree with that box open (search typed). git:diff: a commit's diff, enlarged.
+  cat >> "$tmp/ascii/env/environment.js" <<JS
+import { demoGit } from "../demo.js";
+const box = ["help", "branches", "search", "stashes"].includes("$mode") ? { ...K.openBox("$mode"), query: "$mode" === "search" ? "login" : "" } : null;
+Environment.prototype.demo = function () { demoGit.call(this, "$mode" === "changes" ? "changes" : "tree", box, "$mode" === "diff"); };
 JS
-  # git:help / git:branches / git:search: the tree with that box open (search typed).
-  case "$mode" in help|branches|search) cat >> "$tmp/ascii/gitpanel.js" <<JS
-GitPanel.prototype.demo = function (cx) { demoGit.call(this, cx); this.box = { ...K.openBox("$mode"), query: "$mode" === "search" ? "login" : "" }; };
-JS
-  ;; esac
   cat >> "$tmp/ascii/usage.js" <<'JS'
 import { demoUsage } from "./demo.js";
 Usage.prototype.demo = demoUsage;

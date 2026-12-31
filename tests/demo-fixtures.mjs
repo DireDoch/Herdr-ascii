@@ -3,21 +3,38 @@
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import * as G from "../ascii/mods/ascii/gitdata.js";
+import * as R from "../ascii/mods/ascii/git/read.js";
+import { createGraph } from "../ascii/mods/ascii/git/graph.js";
+import { repo } from "./git-repo.mjs";
 import * as U from "../ascii/mods/ascii/usagedata.js";
 
 const F = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const read = (n) => readFileSync(F + n, "utf8");
 const run = ([c, a]) => { try { return execFileSync(c, a, { encoding: "utf8" }); } catch (e) { return e.stdout ?? ""; } };
 const H = F + "home";
-// The remotes fixture: branch tips and pushes for the minimap; total > loaded
-// so the overview draws unexplored history and the [more] button.
-const rows = G.parseGraph(read("git-log-remotes.txt"), ["origin"]);
+// A real little repository: a merge, tags, a stash, and one file in each state.
+const undo = [], r = repo({ after: (f) => undo.push(f) });
+r.write("src/login.js", "export const login = 1;\n"); r.write("old name.txt", "same\ntext\nhere\n"); r.git("add", "."); r.git("commit", "-qm", "Initial commit");
+r.git("tag", "v0.1"); r.git("switch", "-qc", "feature/login");
+r.write("src/login.js", "export const login = 2;\n\tif (true) {}\n"); r.git("commit", "-qam", "Login form\n\nA longer explanation of what changes and why it is needed here.");
+r.git("switch", "-q", "main"); r.write("docs.md", "# Docs\n"); r.git("add", "."); r.git("commit", "-qm", "Docs");
+r.git("merge", "-q", "--no-ff", "-m", "Merge feature/login", "feature/login"); r.git("tag", "v1.0"); r.git("update-ref", "refs/remotes/origin/main", "HEAD");
+r.write("docs.md", "# Docs, stashed\n"); r.git("stash", "-q");
+r.git("mv", "old name.txt", "new name.txt"); r.write("docs.md", "# Docs, edited\nmore\n"); r.write("notes.txt", "to do\n");
+const ask = (args, parse) => parse(r.run(args).stdout);
+const commits = ask(R.historyArgs(), R.parseHistory), status = ask(R.statusArgs(), R.parseStatus), merge = commits.find((c) => c.refs.tags.includes("v1.0"));
+const file = { path: "docs.md" };
 const git = {
-  rows, commits: rows.map((r, i) => (r.commit ? i : -1)).filter((i) => i >= 0),
-  detail: G.parseShow(read("git-show-merge.txt")), status: G.parseStatus(read("git-status.z")), root: "/work/app", total: 40, at: 2,
-  stats: { staged: G.parseNumstat(read("git-numstat-staged.z")), unstaged: G.parseNumstat(read("git-numstat-unstaged.z")) },
+  repo: {
+    root: "/work/app", cwd: "/work/app", loaded: true, error: null, ended: true, all: true, version: 1, commits, graph: createGraph().append(commits), lanes: 3,
+    status, stats: { staged: ask(R.changesArgs({ staged: true }), R.parseNumstat), unstaged: ask(R.changesArgs({ staged: false }), R.parseNumstat) },
+    states: R.repoStates(status, [{ kind: "rebase", step: 2, total: 5 }, { kind: "bisect" }]), head: ask(R.messageArgs("HEAD"), R.parseMessage),
+    refs: ask(R.refListArgs(), R.parseRefList), stashes: ask(R.stashArgs(), R.parseStashes),
+  },
+  detail: { message: ask(R.messageArgs(merge.hash), R.parseMessage), files: ask(R.filesArgs(merge.hash, merge.parents[0]), R.parseFiles) },
+  merge: merge.hash, diff: ask(R.changeDiffArgs("unstaged", file), R.parseDiff),
 };
+undo.forEach((f) => f());
 const codex = U.codexSessions(run(U.codexCommand(H, 100000)));
 const usage = {
   days: 30, at: Date.now(), claude: U.claudeRecords(run(U.claudeCommand(H, 100000))), codex, codexLimits: codex[0].limits,
@@ -36,5 +53,13 @@ if (process.env.DEMO_LIMITS !== "stale") {
 }
 console.log(`const GIT = ${JSON.stringify(git)};
 const USAGE = ${JSON.stringify(usage)};
-export function demoGit() { Object.assign(this, JSON.parse(JSON.stringify(GIT))); }
+export function demoGit(mode, box, expanded) {
+  const { repo, detail, merge, diff } = JSON.parse(JSON.stringify(GIT)), key = (c, p) => c.hash + ":" + (c.parents[p] ?? "");
+  Object.assign(this.s.repo = { ...this.s.repo, ...repo }, { detailKey: key, indexOf: (h) => repo.commits.findIndex((c) => c.hash === h) });
+  this.mode = () => mode; this.settle();
+  const at = this.now();
+  if (mode === "tree") { at.index = repo.commits.findIndex((c) => c.hash === merge) + 1; at.sel = merge; at.detail = { key: key(repo.commits[at.index - 1], 0), data: detail }; }
+  else { at.index = this.changeRows().findIndex((r) => r.key === "unstaged:docs.md"); at.sel = "unstaged:docs.md"; }
+  at.diff = { key: "demo", data: diff }; at.expanded = expanded; this.box = box;
+}
 export function demoUsage() { this.data = JSON.parse(JSON.stringify(USAGE)); this.known = [{ key: "gemini", name: "Gemini", icon: "icons/gemini.svg", tint: true, installed: true }]; }`);

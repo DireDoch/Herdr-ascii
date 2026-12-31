@@ -14,22 +14,28 @@ const fields = (text) => text.split("\0").filter(Boolean).map((line) => line.rep
 
 // ---- history ----
 
-export function historyArgs({ all = true, limit = 300 } = {}) {
-  return [...READ, "log", "-z", "--date-order", "--no-show-signature", "--decorate=full", `-n${limit}`, "--format=%H%x1f%P%x1f%D%x1f%an%x1f%at%x1f%s", ...(all ? ["--all"] : [])];
+// skip: go on after that many commits. tips: more commits to start from (older stashes,
+// which no ref points at).
+export function historyArgs({ all = true, limit = 300, skip = 0, tips = [] } = {}) {
+  return [...READ, "log", "-z", "--date-order", "--no-show-signature", "--decorate=full", `-n${limit}`, ...(skip ? [`--skip=${skip}`] : []), "--format=%H%x1f%P%x1f%D%x1f%an%x1f%at%x1f%s", ...(all ? ["--all", ...tips] : []), "--"];
 }
 // -> [{ hash, parents, grafted, refs, author, at, subject }], newest first.
 // grafted: a shallow clone stops here; the commit has parents, but not on this disk.
 export function parseHistory(text) {
   return fields(text).map(([hash, parents, names, author, at, ...subject]) => {
-    const { grafted, ...refs } = parseNames(names);
+    const { grafted, refs } = names ? parseNames(names) : PLAIN;
     return { hash, parents: parents ? parents.split(" ") : [], grafted, refs, author, at: Number(at), subject: subject.join(US) };
   });
 }
+// Most commits have no name: they share this one. On a long history, one set of empty
+// lists per commit makes the script engine stop long enough to miss a frame.
+const PLAIN = parseNames("");
 // The full ref names next to a commit; other: neither branch nor tag (refs/pull/...).
 function parseNames(names) {
-  const out = { grafted: false, head: false, branch: null, branches: [], remotes: [], tags: [], stash: false, other: [] };
+  let grafted = false;
+  const out = { head: false, branch: null, branches: [], remotes: [], tags: [], stash: false, other: [] };
   for (let name of names.split(", ").filter(Boolean)) {
-    if (name === "grafted") { out.grafted = true; continue; }
+    if (name === "grafted") { grafted = true; continue; }
     if (name === "replaced") continue;
     if (name === "HEAD") { out.head = true; continue; }
     if (name.startsWith("HEAD -> ")) { out.head = true; name = name.slice(8); out.branch = name.replace("refs/heads/", ""); }
@@ -41,7 +47,7 @@ function parseNames(names) {
     else if (name === "refs/stash") out.stash = true;
     else out.other.push(name);
   }
-  return out;
+  return { grafted, refs: out };
 }
 
 // ---- work tree ----
