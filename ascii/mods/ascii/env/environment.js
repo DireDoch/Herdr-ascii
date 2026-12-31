@@ -7,11 +7,15 @@
 import { View, div } from "gpui-kit";
 import { h_flex, VirtualListScrollHandle } from "gpui-base";
 import { theme, props, home, settings, window, spaces, openOverlay, checking } from "herdr";
-import { location, tilde, panelMode, switchPanelMode, panelTab, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
+import { animated, location, tilde, panelMode, switchPanelMode, panelTab, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
 import { Repo } from "../git/repo.js";
 import * as K from "./keys.js";
 import * as W from "./rows.js";
 import { place } from "./layout.js";
+import { chosen } from "../themes.js";
+import { completePalette, paletteFromHerdr } from "../themecolors.js";
+import { sceneFor } from "../scene/index.js";
+import Stage from "../scene/stage.js";
 import { inks } from "./inks.js";
 import { ROW, inside, cell, rest, button } from "./frame.js";
 import { headView } from "./head.js";
@@ -46,8 +50,11 @@ export default class Environment extends View {
     cx.timer.after(100, () => this.handle.focus());
     if (checking()) { this.space = "check"; this.s = { repo: NO_REPO, tree: place0(), changes: place0() }; this.demo?.(cx); return; }
     // A tab stays with the space it was opened in; an overlay goes with the active one.
-    const space = spaces().find((s) => s.active)?.id ?? null, asked = props()?.mode; // mode: tabs saved by older versions
+    // Herdr starts the tabs of every space at once: it was told which one is its own.
+    this.own = !this.overlay && spaces().some((s) => s.id === props()?.space) ? props().space : null;
+    const space = this.own ?? this.active(), asked = props()?.mode; // mode: tabs saved by older versions
     if (space && asked && !gitOf(space).mode) setGit(space, { mode: asked });
+    this.stage = cx.new(Stage, { feed: () => this.scene() });
     this.enter(space, cx);
     cx.timer.every(250, (cx) => this.pulse(cx));
   }
@@ -89,14 +96,29 @@ export default class Environment extends View {
     this.s = null;
   }
 
+  active() { return spaces().find((s) => s.active)?.id ?? null; }
   mode() { return gitMode(this.space); }
   now() { return this.s[this.mode()]; }
-  shown() { return this.overlay || (spaces().find((s) => s.active)?.id === this.space && Boolean(panelTab("git", this.space)?.active)); }
+  shown() { return this.overlay || (this.active() === this.space && Boolean(panelTab("git", this.space)?.active)); }
+
+  // What the scene needs to know; null while nobody can see it. Its frames are those of
+  // this size with nothing enlarged: reading a diff never moves the picture.
+  scene() {
+    if (!this.s || !this.sized || window()?.visible === false || !this.shown()) return null;
+    const rects = place(this.size);
+    if (!rects.clear) return null;
+    const now = Date.now();
+    if (!this.art || now - this.art.at > 500) {
+      const theme0 = chosen(), palette = completePalette(theme0?.palette ?? {}) ?? paletteFromHerdr(theme());
+      this.art = { at: now, scene: sceneFor(theme0), palette };
+    }
+    return { scene: this.art.scene, palette: this.art.palette, size: this.size, rects, still: !animated(), covered: !this.rects().clear };
+  }
 
   // Four looks a second at what costs nothing; git only when something changed.
   pulse(cx) {
     if (window()?.visible === false || !this.shown()) return;
-    const active = spaces().find((s) => s.active)?.id ?? null;
+    const active = this.active();
     if (this.overlay && active !== this.space) return this.enter(active, cx);
     const repo = this.s.repo;
     if (repo === NO_REPO) return;
@@ -382,9 +404,13 @@ export default class Environment extends View {
     const list = { repo, sel: at.index, on: where === "list" && !this.box, scroll: this.scroll[`${mode}.list`], pick: (key, cx) => this.pickRow(key, cx) };
     return div().id("git-environment").relative().size_full().overflow_hidden().bg(c.ground).text_color(c.text).text_size(12).whitespace_nowrap()
       .font_family(settings().font_family ?? "JetBrains Mono") // a fixed-width one: lines are cut by counting letters
-      .on_size_change((s, cx) => { this.size = { width: s.width / zoom, height: s.height / zoom }; cx.notify(); })
+      .on_size_change((s, cx) => {
+        // A tab saved before it was told: the first time it shows, its space is the active one.
+        if (!this.sized && !this.overlay && !this.own && this.active() !== this.space) this.enter(this.active(), cx);
+        this.sized = true; this.size = { width: s.width / zoom, height: s.height / zoom }; cx.notify(); })
       .track_focus(this.handle).key_context("GitEnvironment").on_key_down((e, cx) => this.key_down(e, cx))
       .on_action("git::tab", (_e, cx) => this.key_down({ key: "tab" }, cx)).on_action("git::escape", (_e, cx) => this.key_down({ key: "escape" }, cx))
+      .children(this.stage && place(this.size).clear ? [this.stage] : [])
       .child(headView(r.head, {
         repo, mode, right, path: `${repo.on ? `${repo.on}:` : ""}${tilde(repo.root ?? repo.cwd ?? "", home())}`, showStates: this.states,
         onMode: (m, cx) => this.setMode(m, cx), onStates: (_e, cx) => { this.states = !this.states; cx.notify(); },
@@ -392,18 +418,18 @@ export default class Environment extends View {
       .child(mode === "tree" ? treeView(r.list, { ...list, work: this.work(), toggleAll: (_e, cx) => this.act("all", cx) }, c)
         : changesView(r.list, { ...list, rows: this.changeRows(), commitTool: () => openOverlay({ mod: "changes", kind: "dialog", width: 0.8, height: 0.85 }) }, c))
       .children(r.detail ? [this.detailView(r.detail, where !== "list" && !this.box, c)] : [])
-      .child(h_flex().absolute().left(r.keys.x).top(r.keys.y).w(r.keys.w).h(r.keys.h).text_size(11)
-        .child(rest(this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c.onGround)))
+      .child(h_flex().absolute().left(r.keys.x).top(r.keys.y).w(r.keys.w).h(r.keys.h).px(8).bg(c.glass).text_size(11)
+        .child(rest(this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c.muted)))
       .children(this.box ? [boxView({ x: r.list.x, y: r.list.y, w: r.head.w, h: r.keys.y - r.list.y }, { box: this.box, data: repo, loaded: repo.commits.length, pick: (hash, cx) => { this.box = null; this.goto(hash, cx); } }, c)] : []);
   }
 
   detailView(rect, on, c) {
-    const at = this.now(), tree = this.mode() === "tree", commit = this.commit();
-    if (tree && !at.expanded) return commitView(rect, { title: commit ? `Commit ${commit.hash.slice(0, 7)}` : this.work() ? "Uncommitted changes" : "Detail", rows: this.detailRows(rect), file: at.file, on, scroll: this.scroll["tree.detail"], pick: (key, cx) => this.pickDetail(key, cx) }, c);
+    const at = this.now(), tree = this.mode() === "tree", commit = this.commit(), solid = !this.rects().clear;
+    if (tree && !at.expanded) return commitView(rect, { title: commit ? `Commit ${commit.hash.slice(0, 7)}` : this.work() ? "Uncommitted changes" : "Detail", rows: this.detailRows(rect), file: at.file, on, solid, scroll: this.scroll["tree.detail"], pick: (key, cx) => this.pickDetail(key, cx) }, c);
     const file = tree ? at.detail?.data?.files?.[at.file] : this.changeRows()[at.index];
     const title = !file || file.head ? "Diff" : tree ? `${file.path}   ${W.count(file)}${commit?.parents.length > 1 ? `   against parent ${at.parent + 1}` : ""}` : `${file.path}   ${file.kind}`;
     return diffView(rect, {
-      id: tree ? "tree-diff" : "changes-diff", title, on, rows: this.diffRows(rect), scroll: this.scroll[`${this.mode()}.diff`], wait: at.diff ? "Reading the diff..." : "Nothing selected.",
+      id: tree ? "tree-diff" : "changes-diff", title, on, solid, rows: this.diffRows(rect), scroll: this.scroll[`${this.mode()}.diff`], wait: at.diff ? "Reading the diff..." : "Nothing selected.",
       right: [button("enlarge", at.expanded ? "reduce" : "enlarge", c.muted, c, (_e, cx) => { if (at.expanded) return this.back(cx); at.focus = "detail"; this.deeper(cx); })],
     }, c);
   }

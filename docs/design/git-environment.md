@@ -3,7 +3,7 @@
 Document vivant : constats, décisions, idées rejetées, questions ouvertes.
 Mis à jour à chaque tour de questions. Aucun code avant accord sur les décisions structurantes.
 
-Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 6)**. PR 1 et 2 fusionnées, PR 3 et 4 en revue.
+Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 6)**. PR 1 à 4 fusionnées ; PR 5 (moteur, scène de repli) et 6 (Tokyo Night) livrées ensemble.
 
 ## 1. Constats (phase 1)
 
@@ -203,6 +203,8 @@ Pour Tokyo Night, Miasma et toutes les suivantes :
 1. **Illustration fixe** : composition, proportions, détails, couleurs, reconnaissance du sujet, zones de sécurité. Approbation de l'utilisateur **avant** toute animation.
 2. **Animation** : mouvements, effets d'ambiance, signaux Git. Seconde approbation.
 
+Exception du 2026-12-31 : pour Tokyo Night, l'utilisateur a demandé de livrer et de fusionner une fois testé, en la suivant dans son Herdr. La règle reste entière pour Miasma et les suivantes.
+
 Les concepts des 23 autres scènes sont approuvés en liste avant leur développement. Même exigence pour toutes : identité propre et mouvements adaptés au sujet, jamais une variation de couleurs ni une illustration générique.
 
 ## 4. Idées rejetées
@@ -237,8 +239,8 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `env/inks.js` | couleurs du thème, lisibles sur les cadres | oui |
 | `env/environment.js` | vue racine : mode, sélection, focus | non |
 | `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js`, `env/boxes.js`, `env/frame.js` | cadres | non |
-| `scene/kit.js` | bruit, dégradés, tramage, grille | oui |
-| `scene/build.js` | scène + palette + taille → SVG du fond et des planches | oui |
+| `scene/kit.js` | bruit, temps, tramage, grille → SVG | oui |
+| `scene/build.js` | scène + palette + taille → images et position des acteurs | oui |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
 | `scene/index.js` | thème → scène, repli compris | oui |
 | `scenes/<slug>.js` | une scène par fichier | oui |
@@ -251,33 +253,29 @@ L'actuel `layoutLanes` regroupe des branches au-delà de 6 couloirs : il ne conv
 ```js
 export default {
   id: "tokyo-night",
-  roles: { sky: "background", tower: "orange", ... },  // rôle -> couleur du thème
-  pose: 12,                                            // battement de l'image représentative
-  compose({ cols, rows, clear, frames, rng }) {
+  pose: 212,                                    // battement de l'image représentative
+  compose({ w, h, clear, open, p }) {           // en cellules ; p : palette du thème
     return {
-      paint(g) {},              // fond fixe, sur toute la grille
-      subject: { x, y, w, h },  // doit tenir dans `clear`
-      zones: [{ id, x, y, w, h, steps, every, draw(g, step) }],
-      glyphs: [{ x, y, text, role, steps?, every? }],
-      events: { commit: {...}, merge: {...} },         // zones jouées une fois
-      idle: [{ zone, min, max }],                      // actions rares, en secondes
-      dirty: [...],                                    // ambiance « non commité »
+      subject: { x, y, w, h },                  // tient dans `clear`
+      *paint(g) {},                             // image fixe, sur toute la grille ; rend la main souvent
+      sprites: { train: { w, h, steps, draw(g, step) } },
+      actors: [{ sprite, x, y, period, every, step(t), alpha(t), dx(t), dy(t) }], // de l'arrière vers l'avant
     };
   },
 };
 ```
-- Aucune couleur en dur : seulement des rôles.
-- Déterministe : même taille, même palette, même image.
-- `clear` et `frames` viennent de `env/layout.js` ; la scène s'y adapte.
-- Une zone mobile ne recouvre jamais un cadre. Boucle : l'étape suivant la dernière est la première.
-- L'image représentative est l'étape `pose` des mêmes zones, peinte dans le fond.
-- Cellule de 5 px, agrandie sur les grands panneaux pour rester sous environ 25 000 cellules.
-- Budget de départ : 20 000 cellules × étapes au total, à ajuster par la mesure.
+- Aucune couleur propre : seulement celles du thème et leurs mélanges (testé avec un thème gris).
+- Déterministe : même taille, même palette, même image. Chaque mouvement est une fonction pure du battement ; sa boucle se ferme donc par construction.
+- `clear` et `open` viennent de `env/layout.js`. `open` est tout ce qu'aucun cadre ne couvre : rien ne bouge en dehors.
+- Déplacer ou faire varier l'opacité d'une petite image coûte moins cher qu'une planche d'étapes : `steps` ne sert qu'à ce qui change de forme.
+- L'image représentative est l'étape `pose` des mêmes acteurs, peinte dans l'image fixe.
+- Cellule de 4 px, agrandie sur les grands panneaux pour rester sous environ 42 000 cellules.
+- L'image fixe est écrite deux fois : entière à 40 % de sa taille (vue à travers les cadres, opaques à 90 %) et nette dans `open`. Un diff agrandi est sur un cadre opaque.
+- Ajouter une scène : un fichier dans `scenes/`, une ligne dans `scene/index.js`.
 
 ### Horloge
-- Un seul timer, 125 ms, dans `stage.js`. Il ne notifie que si une étape change.
-- En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées, zone dégagée absente ou recouverte et aucune autre zone visible.
-- Les glyphes animés suivent la même horloge ; pas de `.frames` ni de `.loop`.
+- Un seul timer, 125 ms, dans `stage.js`. Il ne notifie que si quelque chose change. Les mouvements lents changent un battement sur deux (4 i/s) ; seuls les rapides (`every: 1`) vont à 8.
+- En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées, zone dégagée absente ou recouverte.
 
 ### Changement de thème
 Préparation par tranches hors rendu, annulable. L'ancienne scène reste jusqu'à ce que la nouvelle soit prête, puis les fichiers sont remplacés et l'horloge reprend. Échec : fond uni du thème, dashboard intact.
@@ -313,8 +311,8 @@ Chaque PR est utilisable seule, sur une branche `claude/…`, avec la CI verte. 
 | 2 | `sourceTheme` des thèmes Custom | l'origine survit au redémarrage |
 | 3 | Données Git et graphe (purs) | tests |
 | 4 | Environnement unique : deux modes, cadres, touches, fond uni ; retrait du donjon et de la minimap | le dashboard complet, sans art |
-| 5 | Moteur de scènes et scène de repli | animation, pause, mode fixe, mémoire |
-| 6 | Tokyo Night | l'image fixe, puis l'animation |
+| 5 ✓ | Moteur de scènes et scène de repli | animation, pause, mode fixe, mémoire |
+| 6 ✓ | Tokyo Night | l'image fixe, puis l'animation |
 | 7 | Miasma | l'image fixe, puis l'animation |
 | 8 | Signaux Git | un commit réel déclenche un seul événement |
 | 9 et + | Les 23 autres scènes, par lots de 3 ou 4 | chaque scène |

@@ -6,7 +6,7 @@ import { place, PAD } from "../ascii/mods/ascii/env/layout.js";
 import * as K from "../ascii/mods/ascii/env/keys.js";
 import * as W from "../ascii/mods/ascii/env/rows.js";
 import { inks } from "../ascii/mods/ascii/env/inks.js";
-import { contrast, readTheme } from "../ascii/mods/ascii/themecolors.js";
+import { contrast, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import * as R from "../ascii/mods/ascii/git/read.js";
 import { repo } from "./git-repo.mjs";
@@ -162,6 +162,9 @@ test("history loaded in slices is the history loaded at once, older stashes incl
 
 // ---- colours ----
 
+// A frame, as it looks over that colour of the scene.
+const over = (glass, behind) => mix(behind.slice(0, 7), glass.slice(0, 7), parseInt(glass.slice(7), 16) / 255);
+
 test("every text on a frame can be read (4.5:1), selected or not, in every theme", () => {
   const dir = new URL("../ascii/themes/", import.meta.url), home = new URL("./fixtures/omarchy/", import.meta.url);
   const themes = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f, JSON.parse(readFileSync(new URL(f, dir), "utf8"))]);
@@ -169,9 +172,8 @@ test("every text on a frame can be read (4.5:1), selected or not, in every theme
   assert.ok(themes.length > 11, "Omarchy fixtures are there too");
   for (const [name, th] of themes) {
     const colors = { ...Object.fromEntries(th.ansi.map((c, i) => [`ansi${i}`, c])), background: th.background, foreground: th.foreground, ...th.colors };
-    const c = inks(colors), { ground, frame, selected, hover, line, focus, onGround, lanes, ...texts } = c;
-    for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected]) assert.ok(contrast(color, bg) >= 4.5, `${name}: ${ink} ${color} on ${bg}`);
-    assert.ok(contrast(onGround, ground) >= 4.5, `${name}: keys line`);
+    const c = inks(colors), { ground, frame, selected, glass, hover, line, focus, lanes, ...texts } = c;
+    for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected, over(glass, colors.foreground), over(glass, colors.accent)]) assert.ok(contrast(color, bg) >= 4.5, `${name}: ${ink} ${color} on ${bg}`);
     for (const l of lanes) assert.ok(contrast(l, frame) >= 3, `${name}: lane ${l}`);
   }
 });

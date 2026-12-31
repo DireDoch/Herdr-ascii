@@ -53,6 +53,22 @@ Dans l'instance isolée, panneau d'environ 930 × 600 :
 
 Le point 2 n'est **pas encore démontré** avec de petites zones : avec de grandes planches, la mémoire oscillait entre 241 et 302 Mo. Si le cache de Herdr empêche de tenir la limite, le résultat sera signalé, pas la limite assouplie.
 
+### Résultats du 2026-12-31 (Tokyo Night)
+Instance isolée, 1920×1080 à l'échelle 1,6, plein écran (1200×675) sauf mention.
+
+| Mesure | Résultat |
+|---|---|
+| CPU, scène animée | 4,1 % (onglet : 4,1 %) ; 0,3 à 0,8 % sans elle ou onglet caché |
+| Redessins de la scène | environ 4 par seconde, 8 quand le train passe ; 0 si cachée, recouverte ou sans animation |
+| Redessins du dashboard | 0 en 15 s |
+| Mémoire à l'ouverture | +24 Mo (87 → 111) |
+| 10 changements de thème | **+84 Mo : au-dessus de la limite de 80** |
+| 16 changements de plus | encore +15 Mo, dont 9 sur les 15 derniers : la hausse ralentit sans s'annuler |
+
+Avec un seul grand fond net, chaque changement gardait environ 13 Mo (+113 Mo après 10) : d'où l'image en deux morceaux. Herdr ne rend pas cette mémoire, même panneau fermé ; seul un redémarrage la libère. En usage normal (peu de changements de thème) on reste loin de la limite.
+
+Non mesuré : changements d'espace répétés, GPU sous charge, batterie.
+
 ## Limite de Herdr à connaître
 Herdr repeint toute la fenêtre dès qu'un élément change. « Ne redessiner que les zones qui changent » se traduit donc par : seule la vue de la scène est recalculée, jamais le dashboard. 8 i/s est un maximum ; si rien ne bouge à un battement, rien n'est redessiné.
 
