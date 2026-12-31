@@ -53,12 +53,13 @@ pane headers and the status bar 12px.
   to the edge, status marker, `[|]` split right, `[-]` split down, `[Z]` zoom,
   `[x]` close, `+`. Corners and fill are accent on the focused pane, dim otherwise.
 - **Side panel**, 368px, hidden by default: Herdr's `files` and `changes` in a stack
-  (`[ Files]` opens it; Herdr's `changes` is reached from the Changes panel's `[diff & commit]`).
-- **Big panels: Changes, Git tree, Usage.** Each opens either as a full-window
+  (`[ Files]` opens it; Herdr's `changes` is reached from `diff & commit` in the Git environment).
+- **Big panels: the Git environment (`[ Changes]` and `[ Git tree]` open it in
+  that mode) and Usage.** Each opens either as a full-window
   overlay (dialog, no frame, 100% x 100%) or as a tab of its own named
-  `Changes` / `Git tree` / `Usage` whose only pane is the mod. The header's
+  `Git` / `Usage` whose only pane is the mod. The header's
   `[overlay|tab]` switch picks the way for all three (`ascii.panelMode`) and
-  moves the open panel over. Each panel, top to bottom, text 13, 10px padding,
+  moves the open panel over. Usage, top to bottom, text 13, 10px padding,
   1px `border`:
   - A 7-row ASCII **scene** for the palette (`scenes.js`): `dungeon` (default,
     top-down rooms: `#` walls, `.` floor, `,` moss, `+` doors, `=` chest, `o`
@@ -72,71 +73,32 @@ pane headers and the status bar 12px.
     the cursor animate with native `frames` (and a flame opacity `loop`);
     with `ascii.animations` false they stay on frame 0.
   - Header `+-- title -- ~/repo (branch ^ahead v behind) ------ [..] [r] [overlay|tab] [x] +`.
-  - **Changes**: `== staged (n) ==` (`done`), `== unstaged ==` (`blocked`),
-    `== untracked ==` (`muted`), `== conflicts ==` (`ansi1`); one 20px row per file:
-    code (`M A D R ?`), dim folder + name, `<- old` for renames, `+n` `-n`, and a
-    20-cell `++++---` bar scaled to the biggest file. Footer: files, `+add -del`,
-    upstream ahead/behind. `[diff & commit]` opens Herdr's own `changes` mod in
-    an 80% dialog (diff view and commit box).
-  - **Git tree**: `git log --graph --date-order --decorate --all` (400 commits),
-    every graph line kept as git drew it, lanes coloured per column like
-    Mermaid's gitGraph (accent, ansi5, ansi3, ansi2, ansi4, ...). Per commit row:
-    a 2-char Terraria **depth gutter** (`""` surface for the newest, `::` dirt,
-    `##` stone, `%%` cavern, `~~` lava for the oldest fifth), the graph with the
-    commit drawn as `@` HEAD (accent), `+` merge door (ansi5), `>` root stairs,
-    `$` tagged, `o` else; short hash (dim); `<- p1 p2` parents for merges (all
-    commits with `[x] parents`); refs as `@main` (HEAD), `[branch]`, `{origin/x}`,
-    `<tag>` (3 shown, then `+n`); subject; author's first name; age (`3d`).
-    Click or Enter: a 420px detail column with the hash, subject, body, author
-    and date, clickable parents, and the commit's `--stat` (`--numstat`, merges
-    against the first parent) with 14-cell bars. A legend line explains the
-    glyphs; a key line under it lists every key.
-  - **Git tree minimap**, above the list (which stays): Mermaid gitGraph style,
-    one row per lane, commits left (oldest) to right (newest). Lane 0 is HEAD's
-    first-parent line; each branch tip walks its first parents to where it
-    forked and takes the lowest lane free over that span (6 lanes at most, the
-    rest share the last). Lane labels (14 chars, lane colour) on the left; click
-    one to jump to that lane's newest tip. Glyphs: `@` HEAD, `$` tag, `^` pushed
-    (a remote-tracking ref points there), `+` merge, `o` / `O` (2-5) / `#` (6+)
-    commits in a cell, `-` the branch line, `\` fork, `/` merge back, `X` both,
-    `.` unexplored history (not loaded yet). Under the lanes a ruler: `=` (and
-    the `selected` background on every row) is what the list shows, `*` the
-    selection. Zoom: **overview** (`o`, fits the whole history: 2 chars a
-    commit when it fits, else one cell a bucket of commits, `1:50` under the
-    labels) and **zoom** (`z`, 2 chars a commit, follows the selection).
-    A nav line above it: `[overview o] [zoom z] [latest g] [HEAD h]`, `tips n/N:`
-    the branch tips as chips, `pushes u/U:` the remote-tracking refs as chips,
-    and `[400/12345 more m]` while history is left to load.
-    Left of the map a 4-char **mine shaft** through the strata (`""` `::` `##`
-    `%%` `~~`) with the `@-` **miner** at the selection's depth in the whole
-    history; he swings his pick (`@/ @- @\`, native `frames`) for 0.7 s after a move.
-    Right of it the **event box**: on a merge a door (`ansi5`), on a tag a chest
-    (`loot`), both on a tagged merge; each opens on arrival (4 native frames
-    at 160 ms for one cycle, then a single timer swaps in the open sprite); a caption
-    (`door: merge of 2`, `chest: <v1.0>`, `depth: stone 120/2400`). With
-    `ascii.animations` false: no `frames`, no timer, the open sprites.
-  - **Git tree keys** (`gitkeys.js`: one table runs them and writes the `?`
-    help, and a test checks that no key has two actions). Only while the panel
-    has focus; anything with ctrl/alt/cmd held goes on to Herdr, whose own
-    bindings (`keys.json`) are all ctrl/alt/F-keys, so no bare key clashes.
-    - Move: `k` / Up newer, `j` / Down older; PgUp / PgDn a screen; `g` / Home
-      latest; `G` / End oldest (loads the rest, up to 20 000); `h` HEAD; `n` /
-      `N` (or `]` / `[`) next / previous branch tip; `u` / `U` (or `}` / `{`)
-      next / previous push (a commit a remote-tracking ref points at); `<` first
-      parent, `>` nearest child.
-    - Map: `o` overview; `z` overview <-> zoom; `c` centre map and list on the
-      selection; Left / Right one map cell; `m` load 1000 more. Mouse: click
-      jumps (centred; loads that far in unexplored history), drag scrubs, the
-      wheel steps a cell (down = older); the box follows the list's scroll.
-    - Show: Enter opens the details; `d` shows / hides them; `b` branches, `t`
-      tags, `+` merge commits, `/` search (hash prefix, or every word in message
-      + author; loaded commits only); `a` all branches; `p` parent hashes; `?`
-      the help; `r` refresh; Esc closes the panel.
-    - In a box (`b` `t` `+` `/` `?`) every key goes to the box: typing filters,
-      Up / Down choose, Enter jumps there, Esc closes the box only.
-    - Asked-for keys already taken, so moved: parent / child `[` `]` (already
-      branch tips) -> `<` `>`; merges `m` (already "load more") -> `+`; closing
-      the details with Esc (already "close the panel") -> `d`.
+  - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
+    text 12, theme colours only (the skin has no effect), 1px frames on a plain
+    ground, where the illustrated scenes will go. One per space, always the same
+    places (`env/layout.js`):
+    - **Head**, two lines: folder, branch `→ upstream ↑n ↓n`, HEAD and its age;
+      `1 Changes` `2 Git tree`, counts (in conflict, staged, modified, untracked,
+      stashes), and on the right what is in progress (`CONFLICTS 1 +1`, `REBASE
+      2/5`...; most urgent first, a click lists all).
+    - **List** on the left. *Git tree*: "uncommitted: n files" when there are any,
+      then one 20px row per commit: exact graph (one lane per line still open,
+      14px, closer when there are many), names (HEAD's branch filled, branches,
+      `◆ tags`, remotes, stashes; 1 or 2, then `+n`), message, author, age, hash.
+      A merge and HEAD are hollow, a root is square. *Changes*: conflicts, staged,
+      unstaged, untracked; a file in two states has two rows.
+    - **Clear zone** (top right, 42% wide) and **detail** under it: the commit's
+      message, hash, author, parents and files, or the file's diff. `enlarge` or
+      Enter gives the diff the clear zone too.
+    - Under 880x340 of room the detail opens on demand over the clear zone; under
+      700x220 there is no clear zone and it opens under the list.
+    - **Keys** (`env/keys.js`: one table runs them, writes `?` and the bottom line;
+      a key has one meaning everywhere). Move `j k ↑ ↓ PgUp PgDn g G`; history `h`
+      HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
+      parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
+      Tab list / detail, Esc back (diff, detail, list, closed); `b t s + /`
+      branches, tags, stashes, merges, search; `y` copy, `r` refresh, `?` help.
+    - Mode, selection and scroll are kept per space while Herdr runs.
   - **Usage** (only local files, see Built from): `== subscriptions & limits ==`
     with the program icon (`svg`/`image` of Herdr's icon, else a letter):
     Claude Code plan from `~/.claude.json` (`organizationType`, tier), 5h/7d
@@ -291,29 +253,25 @@ pane headers and the status bar 12px.
   one at a time across copies, never under `herdr-app check`; skipped when no
   budget is set.
 - Big panels: `panels.js` (scene painter, `ink(role)` colours, header,
-  toggles, overlay/tab opening, `location()`), `gitpanel.js` (role `git`,
-  `props.mode` `changes` | `tree`), `usage.js` (role `usage`), and pure,
-  node-testable `gitdata.js`, `gitmap.js` (minimap, navigation, miner), `usagedata.js`, `scenes.js`. Colours go through
+  overlay/tab opening, `location()`), `usage.js` (role `usage`), and pure,
+  node-testable `usagedata.js`, `scenes.js`. Colours go through
   `ink(role)`: semantic roles (`bold`, `secondary`, `added`, `staged`, `head`,
   `tag`, ...) and scene roles (`wall`, `flame`, `glass1`, `moss`, ...). It takes the
   palette roles from `rolesFor(theme())` in `skins.js` first, else Herdr theme
   names. Palette id: `palette().id` from `skins.js`.
-  - `git/read.js` (what we ask git and how its answers read: history, status, files of
-    a commit against a chosen parent, diffs, branches, tags, stashes, operation in
-    progress) and `git/graph.js` (exact lanes, no cap) are pure and tested against real
-    repositories in `tests/git-*.test.mjs`. The panels only use part of `read.js` so far;
-    the single Git environment (`docs/design/git-environment.md`) will use all of it.
-  - Git: `git --no-optional-locks -c core.fsmonitor=false ...` (never writes
-    `.git`): `rev-parse --show-toplevel --absolute-git-dir`, `status
-    --porcelain=v1 -z --branch --untracked-files=all`, `diff [--cached]
-    --numstat -z`, `remote`, `log --graph ... --format=%x1f%H%x1f%P%x1f%D...`,
-    `show --numstat --diff-merges=first-parent`, `rev-list --count [--all|HEAD]`
-    (the overview's size; again only when the newest commit or `all` changed,
-    or after a minute). `log -n` starts at 400 and grows by 1000 (`m`), or to
-    a jumped-to commit plus 200, capped at 20 000. In the active space's focused
-    pane folder, on its machine (`exec {on}`), 10s timeout each. Refreshes on
-    open, when `watchFolder` sees the repo (Changes) or the git dir (tree)
-    change (at most every 1.5s), and every 15s, never while the window is inactive.
+  - Git environment (role `git`): `env/environment.js` (the view: selection, focus,
+    keys), `env/{head,tree,changes,detail,boxes,frame}.js` (drawing), and pure,
+    node-tested `env/{layout,keys,rows,inks}.js`, `git/read.js` (what we ask git and
+    how its answers read), `git/graph.js` (exact lanes, no cap). `git/repo.js` loads,
+    watches and caches a repository. Shared key `ascii.git`:
+    `{ <space id>: { mode, cwd } }`.
+  - Git only reads (`--no-optional-locks -c core.fsmonitor=false ...`), on the
+    space's machine, 15s timeout. One look: `rev-parse`, `status`, `diff --numstat`
+    twice, `for-each-ref`, `stash list`, `show -s HEAD`, and a `grep` of the
+    operation in progress; `log` only when a ref, a stash or HEAD changed: 300
+    commits, then 1000 at a time near the end of the list, up to 20 000. When
+    `watchFolder` sees a change (at most every 1.5s), else every 15s, only while
+    shown. Details and diffs are read 80 ms after the last move, and kept.
   - Usage: `find ~/.claude/projects -name '*.jsonl' -mtime -30 -exec grep
     -HnoE <fields> {} +` (only model, message id, request id, the four usage
     counters, timestamp, cwd, session id: never message text), de-duplicated by
@@ -404,15 +362,15 @@ pane headers and the status bar 12px.
   running across midnight lands in the day of its last token event. Spaces on
   another machine get no bar (their logs aren't local). Past 7.5 MiB of grep
   output the count is low and the label gets a `+`.
-- The minimap's lane / ruler / viewport logic is pure (`gitmap.js`, tested in
-  `tests/gitmap.test.mjs` against `tests/fixtures/git-log-remotes.txt`). The
-  panel reads the list's scroll through a `VirtualListScrollHandle` every 250 ms
-  (idle while the window is hidden or unfocused)
-  (`offset()` is only readable from a timer or a handler) and maps clicks with
-  `local_position / bounds` times the map's character count, so zoom never
-  breaks it. A one-shot animation is native `frames` for one cycle plus one
-  timer to end it (AGENTS.md: animate natively, timers are for data); `frames`
-  run on a shared clock, so the door may start a frame or two in.
+- A virtual list's rows can't have `on_click`: the row throws and the list is empty.
+  Use `on_item_click(key)` on the list. `herdr-app check` doesn't catch it.
+- `scroll_to_item(i, "top")` only scrolls as far as it takes to show the row; to put
+  a row first, ask for the last one that should be visible (`scrollTo`).
+- Tab and Escape never reach `on_key_down` in an overlay: bind them with
+  `cx.bind_keys` in a `key_context` of your own and use `on_action`.
+- A long history is many objects: with one set of empty lists per commit, garbage
+  collection paused 114 ms on 12 000 commits and Herdr dropped the frame
+  (`interrupted`). Rows share them instead (19 ms at worst).
 - `herdr-app check` loads no props: `tests/check-roles.sh` checks every role
   from a copy, with the fixtures plugged into the panels through `demo()`.
 

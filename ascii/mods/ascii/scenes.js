@@ -185,13 +185,3 @@ export function drawScene(name, cols, rows = 7, seed = 1) {
     return runs;
   });
 }
-
-// Depth texture for the git tree's left gutter (Terraria strata): newest
-// commits sit on the surface, the oldest down by the lava.
-export const STRATA_TEXTURE = {
-  surface: { ch: "\"", role: "grass" },
-  dirt: { ch: ":", role: "dirt" },
-  stone: { ch: "#", role: "wall" },
-  cavern: { ch: "%", role: "wall2" },
-  underworld: { ch: "~", role: "lava" },
-};

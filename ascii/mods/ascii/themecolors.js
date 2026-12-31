@@ -20,7 +20,7 @@ export function contrast(a, b) {
 }
 const inkOn = (bg) => (contrast("#ffffff", bg) > contrast("#000000", bg) ? "#ffffff" : "#000000");
 // `c`, moved toward black or white only as far as it takes to reach `min` on every bg.
-function readable(c, bgs, min) {
+export function readable(c, bgs, min) {
   const ok = (x) => bgs.every((bg) => contrast(x, bg) >= min);
   const ink = inkOn(bgs[0]);
   for (let k = 0; k < 1; k += 0.05) { const x = mix(c, ink, k); if (ok(x)) return x; }

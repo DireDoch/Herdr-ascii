@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import * as G from "../ascii/mods/ascii/gitdata.js";
+import * as G from "../ascii/mods/ascii/git/read.js";
 import * as U from "../ascii/mods/ascii/usagedata.js";
 import * as S from "../ascii/mods/ascii/scenes.js";
 
@@ -16,42 +16,6 @@ const read = (name) => readFileSync(F + name, "utf8");
 const HOME = F + "home";
 const run = ([cmd, args]) => { try { return execFileSync(cmd, args, { encoding: "utf8" }); } catch (e) { return e.stdout ?? ""; } };
 const FOREVER = 100000; // days: fixture files never age out
-
-test("graph: every git line kept, commits parsed", () => {
-  const text = read("git-log-graph.txt");
-  const rows = G.parseGraph(text, ["origin"]);
-  assert.equal(rows.length, text.trim().split("\n").length);
-  const commits = rows.filter((r) => r.commit);
-  assert.equal(commits.length, 8);
-  const head = commits.find((r) => r.commit.refs.head).commit;
-  assert.equal(head.subject, "Hotfix");
-  assert.equal(head.refs.branch, "main");
-  const merge = commits.find((r) => r.commit.merge).commit;
-  assert.equal(merge.parents.length, 2);
-  assert.deepEqual(merge.refs.tags, ["v1.0"]);
-  assert.ok(commits.at(-1).commit.root);
-  // The lane prefix is exactly what git drew.
-  assert.equal(rows[2].graph, "|/");
-  assert.deepEqual(G.graphRuns("| * |").map((r) => [r.kind, r.lane]), [["edge", 0], ["space", -1], ["node", 1], ["space", -1], ["edge", 2]]);
-});
-
-test("refs: HEAD, branches with slashes, remotes, tags", () => {
-  const r = G.parseRefs("HEAD -> claude/x, origin/main, origin/HEAD, tag: v2, feature/y", ["origin"]);
-  assert.equal(r.branch, "claude/x");
-  assert.deepEqual(r.branches, ["claude/x", "feature/y"]);
-  assert.deepEqual(r.remotes, ["origin/main"]);
-  assert.deepEqual(r.tags, ["v2"]);
-  assert.ok(G.parseRefs("HEAD").detached);
-});
-
-test("show: merge stat against its first parent, root commit", () => {
-  const m = G.parseShow(read("git-show-merge.txt"));
-  assert.equal(m.parents.length, 2);
-  assert.deepEqual(m.files, [{ path: "login.js", add: 2, del: 0, binary: false }]);
-  const r = G.parseShow(read("git-show-root.txt"));
-  assert.equal(r.parents.length, 0);
-  assert.equal(r.files[0].path, "a.txt");
-});
 
 test("status + numstat: staged, unstaged, untracked, renames", () => {
   const s = G.parseStatus(read("git-status.z"));
@@ -65,13 +29,6 @@ test("status + numstat: staged, unstaged, untracked, renames", () => {
   assert.ok("docs.txt" in staged);
   assert.deepEqual(G.parseNumstat(read("git-numstat-unstaged.z"))["a.txt"], { add: 1, del: 0, binary: false });
   assert.deepEqual(G.parseStatus("## main...origin/main [ahead 2, behind 1]\0"), { ...G.parseStatus(""), branch: "main", upstream: "origin/main", ahead: 2, behind: 1 });
-});
-
-test("stat bar and strata", () => {
-  assert.deepEqual(G.statBar(3, 1, 8, 4), { plus: "++++++", minus: "--" });
-  assert.deepEqual(G.statBar(1, 0, 8, 100), { plus: "+", minus: "" }); // never less than one cell
-  assert.equal(G.stratum(0, 100), "surface");
-  assert.equal(G.stratum(99, 100), "underworld");
 });
 
 test("claude: dedup per reply, usage keys only from message.usage, ignores tool input and tool results", () => {

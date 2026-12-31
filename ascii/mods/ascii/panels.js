@@ -1,4 +1,4 @@
-// Shared bits of the big panels (Changes, Git tree, Usage): colours for scene
+// Shared bits of the big panels (the Git environment, Usage): colours for scene
 // roles, the scene painter, the panel frame, where the active space lives, and
 // how a panel opens: a full-window overlay or a tab of its own, as the person
 // picks (`ascii.panelMode`: "overlay" | "tab", switched from any panel header).
@@ -40,10 +40,6 @@ const FALLBACK = {
   dirt: "ansi3", ore: "ansi11", water: "ansi12", lava: "ansi1", loot: "ansi11",
 };
 
-// Lane colours, as Mermaid's gitGraph gives each branch its own.
-const LANES = ["accent", "ansi5", "ansi3", "ansi2", "ansi4", "ansi1", "ansi6", "ansi13", "ansi11", "ansi12"];
-export const laneInk = (lane, t = theme()) => (lane < 0 ? t.dim : t[LANES[lane % LANES.length]] ?? t.foreground);
-
 // Per scene, roles that should look different (the church's purple flames).
 const SCENE_INK = { church: { flame: "ansi13", wax: "foreground", wall: "border" }, crt: { glow: "accent", text: "accent", scan: "border" }, forest: { glow: "ansi11", wall: "border" } };
 
@@ -82,13 +78,6 @@ export function rule(label, t = theme(), color = t.dim) {
   return h_flex().flex_none().gap(4).text_color(color).whitespace_nowrap().child(`${s.rule}${s.rule} ${label} `).child(Skins.fill(s.rule, t.dim));
 }
 
-// [x] label / [ ] label: a small toggle, bold colour when on, greyed when off.
-export function toggle(id, label, on, action, t = theme()) {
-  return div().id(id).flex_none().text_color(on ? ink("bold", t) : t.dim).hover((x) => x.text_color(t.foreground))
-    .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click(action).child(`[${on ? "x" : " "}] ${label}`);
-}
-
 // [ label ]
 export function button(id, label, action, t = theme(), color = t.muted) {
   return div().id(id).flex_none().text_color(color).hover((x) => x.text_color(ink("bold", t)))
@@ -96,12 +85,12 @@ export function button(id, label, action, t = theme(), color = t.muted) {
     .on_click(action).child(`[${label}]`);
 }
 
-// Where the active space works now: its focused pane's folder, else its first
-// pane's, else the space's folder; `on` is its machine (null: this computer).
-export function location() {
-  const space = spaces().find((s) => s.active), f = focused();
-  const pane = f?.pane ? panes().find((p) => p.pane === f.pane && p.terminal) : null;
+// Where a space works now (default: the active one): its focused pane's folder, else its
+// first pane's, else the space's folder; `on` is its machine (null: this computer).
+export function location(id) {
+  const space = spaces().find((s) => (id ? s.id === id : s.active)), f = focused();
   const tabs = new Set(space?.tabs.map((x) => x.id));
+  const pane = f?.pane ? panes().find((p) => p.pane === f.pane && p.terminal && tabs.has(p.tab)) : null;
   const first = panes().find((p) => tabs.has(p.tab) && p.cwd);
   return { cwd: pane?.cwd || first?.cwd || space?.folder || null, on: space?.machine ?? null, space };
 }
@@ -114,50 +103,71 @@ export function tilde(path, home) {
 
 // ---- Opening a panel: overlay or tab -------------------------------------
 
+// `names`: the tab's name first, then names older versions gave it.
 export const PANELS = {
-  changes: { title: "Changes", props: { role: "git", mode: "changes" } },
-  tree: { title: "Git tree", props: { role: "git", mode: "tree" } },
-  usage: { title: "Usage", props: { role: "usage" } },
+  git: { names: ["Git", "Changes", "Git tree"], props: { role: "git" } },
+  usage: { names: ["Usage"], props: { role: "usage" } },
 };
 export const panelMode = () => (shared("ascii.panelMode") === "tab" ? "tab" : "overlay");
 const overlayKey = (id) => `ascii.overlay.${id}`;
 
-// The tab showing panel `id` in the active space: a tab named like the panel
-// whose only pane is this mod.
-function panelTab(id) {
-  const space = spaces().find((s) => s.active);
-  const p = PANELS[id];
-  return space?.tabs.find((c) => c.named && c.name === p.title && panes().some((x) => x.tab === c.id && x.mod === "ascii")) ?? null;
+// The tab showing panel `id` in a space (default: the active one): a tab named like the
+// panel whose only pane is this mod.
+export function panelTab(id, spaceId) {
+  const space = spaces().find((s) => (spaceId ? s.id === spaceId : s.active));
+  return space?.tabs.find((c) => c.named && PANELS[id].names.includes(c.name) && panes().some((x) => x.tab === c.id && x.mod === "ascii")) ?? null;
 }
 
-// Is panel `id` showing? (lights its tab-bar toggle)
-export function isOpen(id) {
+function panelOpen(id) {
   if (panelMode() === "tab") return Boolean(panelTab(id)?.active);
   return Boolean(shared(overlayKey(id)));
 }
 
-// Click on a tab-bar toggle: open the panel the chosen way, or close it.
-export function togglePanel(id) {
-  const p = PANELS[id];
+function openPanel(id) {
+  const { names, props } = PANELS[id];
   if (panelMode() === "tab") {
     const tab = panelTab(id);
-    if (tab?.active) return run("tab.close", { id: tab.id });
-    if (tab) return run("tab.select", { id: tab.id });
-    return run("tab.new", { name: p.title, mod: "ascii", props: p.props });
+    return tab ? run("tab.select", { id: tab.id }) : run("tab.new", { name: names[0], mod: "ascii", props });
   }
-  const open = shared(overlayKey(id));
-  if (open) { closeOverlay(open); setShared(overlayKey(id), null); return; }
   // Only one big overlay at a time.
   for (const other of Object.keys(PANELS)) {
     const o = shared(overlayKey(other));
     if (o) { closeOverlay(o); setShared(overlayKey(other), null); }
   }
-  setShared(overlayKey(id), openOverlay({ mod: "ascii", kind: "dialog", frame: "none", width: 1, height: 1, props: { ...p.props, panel: id } }));
+  setShared(overlayKey(id), openOverlay({ mod: "ascii", kind: "dialog", frame: "none", width: 1, height: 1, props: { ...props, panel: id } }));
 }
 
-// From inside a panel: close it (overlay) or its tab.
+// ---- The Git environment: one panel, two modes, each space its own ----
+// `ascii.git`: { [space id]: { mode: "changes" | "tree", cwd } }, cwd being where it was opened.
+
+export const gitOf = (space) => shared("ascii.git")?.[space] ?? {};
+export const gitMode = (space) => (gitOf(space).mode === "changes" ? "changes" : "tree");
+export function setGit(space, value) {
+  const now = shared("ascii.git") ?? {}, alive = new Set(spaces().map((s) => s.id));
+  setShared("ascii.git", { ...Object.fromEntries(Object.entries(now).filter(([id]) => alive.has(id))), [space]: { ...now[space], ...value } });
+}
+
+const activeSpace = () => spaces().find((s) => s.active)?.id;
+const isGitMode = (id) => id === "changes" || id === "tree";
+
+// Is that tab-bar toggle on? changes, tree (the Git environment in that mode) or usage.
+export function isOpen(id) {
+  return isGitMode(id) ? panelOpen("git") && gitMode(activeSpace()) === id : panelOpen(id);
+}
+
+// Click on a tab-bar toggle: open it the chosen way, or close it. With the Git
+// environment open in its other mode, only the mode changes.
+export function togglePanel(id) {
+  if (isOpen(id)) return closePanel(isGitMode(id) ? "git" : id);
+  if (!isGitMode(id)) return openPanel(id);
+  const space = activeSpace(), open = panelOpen("git");
+  if (space) setGit(space, open ? { mode: id } : { mode: id, cwd: location().cwd });
+  if (!open) openPanel("git");
+}
+
+// Close it (overlay) or its tab, from inside the panel or from the tab bar.
 export function closePanel(id) {
-  const o = props()?.overlay;
+  const o = props()?.overlay ?? (panelMode() === "overlay" ? shared(overlayKey(id)) : null);
   if (o) { closeOverlay(o); if (shared(overlayKey(id)) === o) setShared(overlayKey(id), null); return; }
   const tab = panelTab(id);
   if (tab) run("tab.close", { id: tab.id });
@@ -169,16 +179,19 @@ export function forgetOverlay(id) {
   if (o && shared(overlayKey(id)) === o) setShared(overlayKey(id), null);
 }
 
-// The header switch: [overlay|tab]. Switching moves the open panel over.
+// Panels open as m ("overlay" | "tab") from now on; the open one moves over.
+export function switchPanelMode(id, m) {
+  if (panelMode() === m) return;
+  closePanel(id);
+  setShared("ascii.panelMode", m);
+  openPanel(id);
+}
+
+// The header switch: [overlay|tab].
 export function modeSwitch(id, t = theme()) {
   const mode = panelMode();
   const opt = (m) => div().id(`mode-${id}-${m}`).flex_none().text_color(mode === m ? ink("bold", t) : t.dim).hover((x) => x.text_color(t.foreground))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click(() => {
-      if (mode === m) return;
-      closePanel(id);
-      setShared("ascii.panelMode", m);
-      togglePanel(id);
-    }).child(m);
+    .on_click(() => switchPanelMode(id, m)).child(m);
   return h_flex().flex_none().gap(0).text_color(t.dim).child("[").child(opt("overlay")).child("|").child(opt("tab")).child("]");
 }

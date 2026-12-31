@@ -12,6 +12,11 @@ export function createGraph() {
   const lanes = []; // lane -> hash its line is going to, or null when free
   const free = () => { const i = lanes.indexOf(null); return i < 0 ? lanes.length : i; };
 
+  // The same few lists of lanes come back row after row: kept once, not once per commit
+  // (see PLAIN in read.js). Rows are never changed, so sharing is safe.
+  const lists = new Map();
+  const once = (list) => { const key = list.join(); if (!lists.has(key)) lists.set(key, list); return lists.get(key); };
+
   function row({ hash, parents }) {
     const into = [], through = [];
     lanes.forEach((to, i) => { if (to === hash) into.push(i); else if (to !== null) through.push(i); });
@@ -26,7 +31,7 @@ export function createGraph() {
       return to;
     });
     while (lanes.length && lanes.at(-1) === null) lanes.pop();
-    return { lane, into, out, through, width: Math.max(lane, ...into, ...out, ...through) + 1 };
+    return { lane, into: once(into), out: once(out), through: once(through), width: Math.max(lane, ...into, ...out, ...through) + 1 };
   }
 
   return {

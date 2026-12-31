@@ -3,7 +3,7 @@
 Document vivant : constats, décisions, idées rejetées, questions ouvertes.
 Mis à jour à chaque tour de questions. Aucun code avant accord sur les décisions structurantes.
 
-Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 6)**. PR 1 et 2 fusionnées, PR 3 en revue.
+Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 6)**. PR 1 et 2 fusionnées, PR 3 et 4 en revue.
 
 ## 1. Constats (phase 1)
 
@@ -22,7 +22,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - `gitpanel.js` (605 lignes) mêle données, navigation et rendu. `gitdata.js`, `gitmap.js` et `gitkeys.js` sont purs et testés : réutilisables.
 - `scenes.js` : bandeau de 7 lignes, motifs répétés, scène choisie par mots-clés dans le nom du thème ; repli sur « dungeon ». Plusieurs thèmes partagent donc une scène.
 - Changes : liste des fichiers, sans diff. Le bouton `[diff & commit]` ouvre le mod Herdr `changes`, dont le commit lance `git add -A`.
-- Git tree : sur la capture du 30/12 à 18:53, la liste des commits n'apparaît pas (16 commits annoncés, zone vide). Bug probable de hauteur de liste, **cause non confirmée**.
+- Git tree : sur la capture du 30/12 à 18:53, la liste des commits n'apparaît pas (16 commits annoncés, zone vide). Cause confirmée le 31/12 : `on_click` est interdit dans les lignes d'une liste virtuelle, qui reste alors vide. Corrigé par la PR 4.
 - Lecture seule existante : `--no-optional-locks`, fsmonitor coupé, `watchFolder` + délai de 1,5 s, repli toutes les 15 s. Fonctionne aussi pour un espace distant (sans watch).
 - Touches : `gitkeys.js` est la table unique (exécution + aide `?`). Herdr garde ctrl/alt/cmd.
 - Panneau observé : environ 117 colonnes × 24 lignes à la taille de texte actuelle.
@@ -160,6 +160,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 
 ### D17. Touches (Q17)
 - Conservées : `j/k`, `/`, `b`, `t`, `n/N`, `g`, `h`, `r`, `?`. Ajoutées : `1`/`2`, `Tab`, `Entrée`, `Échap`, `y`, `s`. Supprimées : `o`, `z`, `←`, `→`.
+- Précisé par la PR 4 : `u/U`, `</>`, `+`, `a`, `G` restent aussi ; `p` choisit le parent comparé ; `c`, `d` et `m` disparaissent (centrage de la minimap, détail toujours accessible, chargement automatique).
 - Même touche, même sens dans les deux modes. `Tab` ne perd jamais la sélection.
 
 | Contexte | `j/k` | `Entrée` | `Tab` | `Échap` |
@@ -232,8 +233,10 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `git/signals.js` | ancien et nouvel état → signaux à jouer | oui |
 | `env/layout.js` | taille du panneau → cadres, zone dégagée, repli | oui |
 | `env/keys.js` | table contexte × touche, aide comprise | oui |
+| `env/rows.js` | données Git → lignes des listes, du détail et des diffs | oui |
+| `env/inks.js` | couleurs du thème, lisibles sur les cadres | oui |
 | `env/environment.js` | vue racine : mode, sélection, focus | non |
-| `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js` | cadres | non |
+| `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js`, `env/boxes.js`, `env/frame.js` | cadres | non |
 | `scene/kit.js` | bruit, dégradés, tramage, grille | oui |
 | `scene/build.js` | scène + palette + taille → SVG du fond et des planches | oui |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
@@ -297,7 +300,9 @@ Préparation par tranches hors rendu, annulable. L'ancienne scène reste jusqu'�
 - Clone partiel : le dernier commit connu est marqué `grafted`. Ses parents existent mais ne sont pas sur le disque ; l'interface le dit, sans le présenter comme une racine ni comparer ses fichiers à rien.
 - Parent pas encore chargé : sa ligne reste ouverte vers le bas.
 - Les réglages git de la personne (signatures, couleurs, diff externe…) ne changent pas ce qui est lu.
-- Mesuré dans le moteur JS de Herdr : graphe de 300 commits 1 ms, de 10 000 commits environ 40 ms ; diff de 4 900 lignes 4 ms. La lecture par git d'un grand dépôt reste à mesurer (PR 4).
+- Mesuré dans le moteur JS de Herdr : graphe de 300 commits 1 ms, de 10 000 commits environ 40 ms ; diff de 4 900 lignes 4 ms.
+- Mesuré à l'écran (PR 4), dépôt de 12 000 commits et 919 branches : 41 lignes dessinées en 5 à 8 ms, 19 ms au pire (ramasse-miettes). Dépôt synthétique aux fichiers minuscules : un grand arbre de travail reste non mesuré.
+- Les stashes plus anciens que `stash@{0}` ne sont pointés par aucune référence : ils sont donnés à `git log` comme départs supplémentaires.
 
 ### Découpage en PR
 Chaque PR est utilisable seule, sur une branche `claude/…`, avec la CI verte. L'utilisateur fusionne. Une PR ne commence pas en contournant la validation dont elle dépend.
