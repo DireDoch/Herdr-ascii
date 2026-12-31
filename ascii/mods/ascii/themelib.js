@@ -36,6 +36,8 @@ export function createLibrary(io, { builtin = () => [] } = {}) {
 
   const all = () => [...omarchy, ...builtin(), ...custom.all()];
   const get = (id) => all().find((x) => x.id === id) ?? null;
+  // Where a copy of x comes from: a copy of a copy goes back to the first theme.
+  const origin = (x) => (x?.kind === "custom" ? x.sourceTheme : x?.id);
   // Omarchy's files are the theme author's or Omarchy's, never ours to change.
   async function own(id) {
     if (!String(id).startsWith("custom:")) throw new Error("this theme is read-only: copy it first");
@@ -66,9 +68,19 @@ export function createLibrary(io, { builtin = () => [] } = {}) {
     async create({ name, from, colors } = {}) {
       const base = from ? get(from) : null;
       if (from && !base) throw new Error("this theme no longer exists");
-      return get(await custom.create({ name: name || (base && `${base.name} copy`), colors: colors ?? base?.palette }));
+      return get(await custom.create({ name: name || (base && `${base.name} copy`), colors: colors ?? base?.palette, sourceTheme: origin(base) }));
     },
-    async update(id, change) { await own(id); await custom.update(id, change); return get(id); },
+    // sourceTheme: a theme's id, or null for none; left out, it stays as it is.
+    async update(id, change) {
+      await own(id);
+      const from = change.sourceTheme;
+      if (from && from !== get(id)?.sourceTheme) {
+        if (from.startsWith("custom:")) throw new Error("one's own theme can't be an origin");
+        if (!get(from)) throw new Error("this theme no longer exists");
+      }
+      await custom.update(id, change);
+      return get(id);
+    },
     async remove(id) { await own(id); await custom.remove(id); },
   };
 }

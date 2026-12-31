@@ -1,5 +1,6 @@
 // The person's own Herdr themes: one JSON file in Herdr's home, next to nothing of
-// Omarchy's. `io` as in themelib.js. A theme is { id, name, colors } (a palette).
+// Omarchy's. `io` as in themelib.js. A theme is { id, name, colors, sourceTheme? }:
+// a palette, and the library id of the theme it was copied from.
 import { toHex, completePalette, herdrTheme, isLight } from "./themecolors.js";
 
 export const BLANK = { background: "#16181d", foreground: "#d7dae0", accent: "#7aa2f7" };
@@ -54,16 +55,17 @@ export function createCustomThemes(io) {
     async load() { list = parse(await io.readTextFile(path())); },
     all: () => list.map((t) => {
       const palette = completePalette(t.colors);
-      return { id: t.id, kind: "custom", name: t.name || "Untitled", palette, theme: herdrTheme(palette), light: isLight(palette) };
+      return { id: t.id, kind: "custom", name: t.name || "Untitled", palette, theme: herdrTheme(palette), light: isLight(palette), sourceTheme: typeof t.sourceTheme === "string" ? t.sourceTheme : null };
     }),
-    create: ({ name, colors }) => change((themes) => {
+    create: ({ name, colors, sourceTheme }) => change((themes) => {
       let n = Date.now();
       while (themes.some((t) => t.id === `custom:${n.toString(36)}`)) n++;
       const theme = { id: `custom:${n.toString(36)}`, name: freeName(themes, clean(name) || "My Theme"), colors: completePalette(colors ?? BLANK) };
+      if (sourceTheme) theme.sourceTheme = sourceTheme;
       themes.push(theme);
       return theme.id;
     }),
-    update: (id, { name, colors = {} }) => {
+    update: (id, { name, colors = {}, sourceTheme }) => {
       const hexes = {};
       for (const [k, v] of Object.entries(colors)) {
         if (!toHex(v)) return Promise.reject(new Error(`${k}: a colour is written #rrggbb`));
@@ -72,6 +74,8 @@ export function createCustomThemes(io) {
       return change((themes) => {
         const theme = find(themes, id);
         if (clean(name) && clean(name) !== theme.name) theme.name = freeName(themes.filter((t) => t !== theme), clean(name));
+        if (sourceTheme) theme.sourceTheme = sourceTheme;
+        else if (sourceTheme === null) delete theme.sourceTheme;
         const next = { ...theme.colors, ...hexes };
         for (const [shade, from] of Object.entries(DERIVED)) if (!hexes[shade] && from.some((k) => hexes[k] && hexes[k] !== theme.colors[k])) delete next[shade];
         theme.colors = completePalette(next);

@@ -94,6 +94,49 @@ test("a copy of an Omarchy theme is a new theme of one's own, saved across resta
   assert.deepEqual(m.omarchyFiles(), before);
 });
 
+test("a copy remembers the theme it was made from, across edits and restarts", async (t) => {
+  const { m, lib } = await open(t);
+  const copy = await lib.create({ from: "official:nord" });
+  assert.equal(copy.sourceTheme, "official:nord");
+  await lib.update(copy.id, { name: "Tokyo", colors: { background: "#000011" } });
+  const restarted = createLibrary(m.io);
+  await restarted.refresh();
+  assert.equal(restarted.get(copy.id).sourceTheme, "official:nord");
+});
+
+test("a copy of one's own theme keeps the first theme's origin", async (t) => {
+  const { lib } = await open(t);
+  const first = await lib.create({ from: "user:my-mocha" });
+  await lib.remove((await lib.create({ from: first.id })).id);
+  assert.equal((await lib.create({ from: first.id })).sourceTheme, "user:my-mocha");
+});
+
+test("the origin is never guessed: a blank theme has none, whatever its name and colours", async (t) => {
+  const { m, lib } = await open(t);
+  const nord = lib.get("official:nord");
+  assert.equal((await lib.create({ name: "Nord", colors: nord.palette })).sourceTheme, null);
+  // A theme saved before origins were kept.
+  const file = `${m.app}/data/ascii/themes.json`, saved = JSON.parse(await m.io.readTextFile(file));
+  m.put(file, JSON.stringify({ themes: [{ id: "custom:old", name: "Nord", colors: saved.themes[0].colors }] }));
+  await lib.refresh();
+  assert.equal(lib.get("custom:old").sourceTheme, null);
+});
+
+test("the origin can be set, changed and cleared on one's own themes", async (t) => {
+  const { m, lib } = await open(t);
+  const a = await lib.create({ name: "A" });
+  assert.equal((await lib.update(a.id, { sourceTheme: "official:nord" })).sourceTheme, "official:nord");
+  assert.equal((await lib.update(a.id, { sourceTheme: "user:my-mocha" })).name, "A");
+  await assert.rejects(lib.update(a.id, { sourceTheme: "official:no-such-theme" }), /no longer exists/);
+  await assert.rejects(lib.update(a.id, { sourceTheme: a.id }), /own/);
+  assert.equal(lib.get(a.id).sourceTheme, "user:my-mocha");
+  // The origin's theme is uninstalled: what was recorded stays.
+  m.remove(`${m.user}/my-mocha`);
+  await lib.refresh();
+  assert.equal((await lib.update(a.id, { name: "B", sourceTheme: "user:my-mocha" })).sourceTheme, "user:my-mocha");
+  assert.equal((await lib.update(a.id, { sourceTheme: null })).sourceTheme, null);
+});
+
 test("a new theme can start blank, and names never clash", async (t) => {
   const { lib } = await open(t);
   const a = await lib.create({}), b = await lib.create({}), c = await lib.create({ name: "  Deep   Sea " });
