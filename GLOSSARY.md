@@ -1,0 +1,46 @@
+# Herdr ASCII
+
+L'habillage de Herdr et son environnement Git illustré.
+
+## Language
+
+**Environnement Git** :
+L'espace unique qui réunit la scène et les informations Git du dépôt actif.
+_Avoid_: panneau Git, dashboard ASCII
+
+**Mode** :
+Ce que montre la zone centrale de l'environnement Git : Changes (travail non commité) ou Git tree (historique).
+_Avoid_: onglet, vue
+
+**Scène** :
+Illustration originale, avec son sujet et ses mouvements propres, qui sert de fond à l'environnement Git.
+_Avoid_: bannière, backdrop, animation
+
+**Sujet** :
+L'élément d'une scène qui doit rester reconnaissable et visible (la tour, les grenouilles).
+
+**Zone dégagée** :
+La partie de l'environnement Git qu'aucune information ne couvre, réservée au sujet.
+_Avoid_: safe area, espace vide
+
+**Image représentative** :
+L'instant choisi d'une scène, montré quand les animations sont coupées.
+_Avoid_: image statique, fallback
+
+**Scène de repli** :
+La scène neutre des thèmes qui n'ont pas la leur.
+
+**Thème d'origine** :
+Le thème à partir duquel un thème Custom a été créé ; il en détermine la scène.
+_Avoid_: thème parent, base
+
+**Skin** :
+Le jeu de caractères du reste de l'habillage (ASCII, TUI, DOS, CRT, Rogue) ; sans effet sur l'environnement Git.
+_Avoid_: thème, look
+
+**Signal** :
+Un changement réel du dépôt transmis à la scène : nouveau commit, merge, ou présence de changements non commités.
+_Avoid_: événement Git, trigger
+
+**Panneau de détail** :
+Le cadre qui montre ce qui est sélectionné dans la liste ; il peut s'agrandir pour lire un diff.
