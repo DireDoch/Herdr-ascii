@@ -1,9 +1,8 @@
 // Pure git parsing for the Changes and Git tree panels: no herdr imports, so
 // tests/ can run it under node. Everything here turns git's text into rows.
 
-// Reads that write nothing under .git (no index refresh, no lock, no fsmonitor
-// cookie): a watch on .git would otherwise see our own reads and loop.
-export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false", "-c", "color.ui=never"];
+import { READ } from "./git/read.js";
+export { READ, parseStatus, parseNumstat } from "./git/read.js"; // shared with the Git environment
 
 const US = "\x1f";
 // One line per graph row; commit rows carry these fields after the graph prefix.
@@ -88,57 +87,6 @@ export const STRATA = ["surface", "dirt", "stone", "cavern", "underworld"];
 export function stratum(index, total) {
   if (total <= 1) return STRATA[0];
   return STRATA[Math.min(STRATA.length - 1, Math.floor((index / total) * STRATA.length))];
-}
-
-// git status --porcelain=v1 -z --branch -> { branch, upstream, ahead, behind, staged, unstaged, untracked, conflicts }
-export function parseStatus(text) {
-  const out = { branch: null, upstream: null, ahead: 0, behind: 0, detached: false, staged: [], unstaged: [], untracked: [], conflicts: [] };
-  const entries = text.split("\0");
-  for (let i = 0; i < entries.length; i++) {
-    const e = entries[i];
-    if (!e) continue;
-    if (e.startsWith("## ")) {
-      const head = e.slice(3);
-      const m = /^(.*?)(?:\.\.\.(\S+))?(?: \[(.*)\])?$/.exec(head);
-      const name = m?.[1] ?? head;
-      if (name.startsWith("HEAD (no branch)")) out.detached = true;
-      else out.branch = name.replace(/^No commits yet on /, "");
-      out.upstream = m?.[2] ?? null;
-      for (const part of (m?.[3] ?? "").split(", ")) {
-        const a = /^ahead (\d+)/.exec(part), b = /^behind (\d+)/.exec(part);
-        if (a) out.ahead = +a[1];
-        if (b) out.behind = +b[1];
-      }
-      continue;
-    }
-    const x = e[0], y = e[1], path = e.slice(3);
-    // A rename/copy carries its old path as the next entry.
-    let from = null;
-    if (x === "R" || x === "C") from = entries[++i] ?? null;
-    if (x === "?" && y === "?") { out.untracked.push({ path, code: "?" }); continue; }
-    if (x === "!" ) continue;
-    if (x === "U" || y === "U" || (x === "A" && y === "A") || (x === "D" && y === "D")) { out.conflicts.push({ path, code: "U" }); continue; }
-    if (x !== " ") out.staged.push({ path, code: x, from });
-    if (y !== " ") out.unstaged.push({ path, code: y });
-  }
-  return out;
-}
-
-// git diff --numstat -z -> { path: { add, del, binary } }
-// With -z a rename is "a\td\t\0old\0new\0"; plain entries are "a\td\tpath\0".
-export function parseNumstat(text) {
-  const out = {};
-  const parts = text.split("\0");
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i];
-    if (!p) continue;
-    const m = /^(-|\d+)\t(-|\d+)\t(.*)$/s.exec(p);
-    if (!m) continue;
-    let path = m[3];
-    if (path === "") { i += 2; path = parts[i] ?? ""; }
-    out[path] = { add: m[1] === "-" ? 0 : +m[1], del: m[2] === "-" ? 0 : +m[2], binary: m[1] === "-" };
-  }
-  return out;
 }
 
 // One commit's details: `git show` with SHOW_FORMAT then --numstat lines.
