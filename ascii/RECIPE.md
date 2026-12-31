@@ -74,8 +74,8 @@ pane headers and the status bar 12px.
     with `ascii.animations` false they stay on frame 0.
   - Header `+-- title -- ~/repo (branch ^ahead v behind) ------ [..] [r] [overlay|tab] [x] +`.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
-    text 12, theme colours only (the skin has no effect), 1px frames on a plain
-    ground, where the illustrated scenes will go. One per space, always the same
+    text 12, theme colours only (the skin has no effect), 1px frames, 90% opaque, over
+    an illustrated scene that goes with the theme. One per space, always the same
     places (`env/layout.js`):
     - **Head**, two lines: folder, branch `→ upstream ↑n ↓n`, HEAD and its age;
       `1 Changes` `2 Git tree`, counts (in conflict, staged, modified, untracked,
@@ -92,6 +92,11 @@ pane headers and the status bar 12px.
       Enter gives the diff the clear zone too.
     - Under 880x340 of room the detail opens on demand over the clear zone; under
       700x220 there is no clear zone and it opens under the list.
+    - **Scene** (`scene/`, one file each in `scenes/`): `tokyo-night` for that theme and
+      the custom ones made from it, `ridges` (mountains in mist) for all others. Stars,
+      clouds, windows, beacons and a train every two minutes or so; still with
+      Animations off. Its pictures are written to `mods/ascii-scene/` (made again when
+      missing; safe to delete).
     - **Keys** (`env/keys.js`: one table runs them, writes `?` and the bottom line;
       a key has one meaning everywhere). Move `j k ↑ ↓ PgUp PgDn g G`; history `h`
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
@@ -265,6 +270,11 @@ pane headers and the status bar 12px.
     how its answers read), `git/graph.js` (exact lanes, no cap). `git/repo.js` loads,
     watches and caches a repository. Shared key `ascii.git`:
     `{ <space id>: { mode, cwd } }`.
+  - Scenes: `scene/stage.js` (the nested view, its clock and files), and pure,
+    node-tested `scene/{kit,build,index}.js` and `scenes/*.js`. To add one: a file
+    there, a line in `scene/index.js`; the contract is at the top of `scene/build.js`.
+    When a scene draws differently, raise `VERSION` in `stage.js`: pictures on disk are
+    kept until their key changes.
   - Git only reads (`--no-optional-locks -c core.fsmonitor=false ...`), on the
     space's machine, 15s timeout. One look: `rev-parse`, `status`, `diff --numstat`
     twice, `for-each-ref`, `stash list`, `show -s HEAD`, and a `grep` of the

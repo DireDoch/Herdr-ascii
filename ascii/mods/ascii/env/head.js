@@ -20,7 +20,7 @@ export function headView(rect, { repo, path, mode, right, showStates, onMode, on
   const [first, ...others] = repo.states;
   const states = first && div().id("states").flex_none().px(6).bg(c.warn).text_color(c.frame)
     .on_click(onStates).child(showStates ? repo.states.map(stateText).join(" · ") : `${stateText(first)}${others.length ? ` +${others.length}` : ""}`);
-  return v_flex().id("git-head").absolute().left(rect.x).top(rect.y).w(rect.w).h(rect.h).px(8).justify_center().gap(4).bg(c.frame).border(1).border_color(c.line).overflow_hidden()
+  return v_flex().id("git-head").absolute().left(rect.x).top(rect.y).w(rect.w).h(rect.h).px(8).justify_center().gap(4).bg(c.glass).border(1).border_color(c.line).overflow_hidden()
     .child(h_flex().h(20).gap(12).items_center()
       .child(div().min_w(0).truncate().text_color(c.strong).child(path))
       .child(cell(branch, c.branch)).child(cell(follows, c.remote))

@@ -127,7 +127,7 @@ function openPanel(id) {
   const { names, props } = PANELS[id];
   if (panelMode() === "tab") {
     const tab = panelTab(id);
-    return tab ? run("tab.select", { id: tab.id }) : run("tab.new", { name: names[0], mod: "ascii", props });
+    return tab ? run("tab.select", { id: tab.id }) : run("tab.new", { name: names[0], mod: "ascii", props: { ...props, space: activeSpace() } });
   }
   // Only one big overlay at a time.
   for (const other of Object.keys(PANELS)) {
