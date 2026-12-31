@@ -298,6 +298,11 @@ pane headers and the status bar 12px.
   `tag`, ...) and scene roles (`wall`, `flame`, `glass1`, `moss`, ...). It takes the
   palette roles from `rolesFor(theme())` in `skins.js` first, else Herdr theme
   names. Palette id: `palette().id` from `skins.js`.
+  - `git/read.js` (what we ask git and how its answers read: history, status, files of
+    a commit against a chosen parent, diffs, branches, tags, stashes, operation in
+    progress) and `git/graph.js` (exact lanes, no cap) are pure and tested against real
+    repositories in `tests/git-*.test.mjs`. The panels only use part of `read.js` so far;
+    the single Git environment (`docs/design/git-environment.md`) will use all of it.
   - Git: `git --no-optional-locks -c core.fsmonitor=false ...` (never writes
     `.git`): `rev-parse --show-toplevel --absolute-git-dir`, `status
     --porcelain=v1 -z --branch --untracked-files=all`, `diff [--cached]

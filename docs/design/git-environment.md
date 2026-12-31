@@ -3,7 +3,7 @@
 Document vivant : constats, décisions, idées rejetées, questions ouvertes.
 Mis à jour à chaque tour de questions. Aucun code avant accord sur les décisions structurantes.
 
-Statut : **phase 2, conception approuvée le 2026-12-30 ; développement par PR (section 6)** (2026-12-30).
+Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 6)**. PR 1 et 2 fusionnées, PR 3 en revue.
 
 ## 1. Constats (phase 1)
 
@@ -292,6 +292,12 @@ Préparation par tranches hors rendu, annulable. L'ancienne scène reste jusqu'�
 - Détail et diff lus à la sélection, avec léger délai, annulés si la sélection change, mis en cache par hash.
 - Diff limité à 1 Mio ou 5 000 lignes ; au-delà, résumé.
 - Une réponse identique à la précédente ne redessine rien.
+- `exec` rend au plus 8 Mio ; historique lu par tranches.
+- Noms de références complets (`--decorate=full`) : une branche locale `origin/x` n'est jamais prise pour une distante.
+- Clone partiel : le dernier commit connu est marqué `grafted`. Ses parents existent mais ne sont pas sur le disque ; l'interface le dit, sans le présenter comme une racine ni comparer ses fichiers à rien.
+- Parent pas encore chargé : sa ligne reste ouverte vers le bas.
+- Les réglages git de la personne (signatures, couleurs, diff externe…) ne changent pas ce qui est lu.
+- Mesuré dans le moteur JS de Herdr : graphe de 300 commits 1 ms, de 10 000 commits environ 40 ms ; diff de 4 900 lignes 4 ms. La lecture par git d'un grand dépôt reste à mesurer (PR 4).
 
 ### Découpage en PR
 Chaque PR est utilisable seule, sur une branche `claude/…`, avec la CI verte. L'utilisateur fusionne. Une PR ne commence pas en contournant la validation dont elle dépend.
