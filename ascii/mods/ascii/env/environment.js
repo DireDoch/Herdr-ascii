@@ -6,7 +6,7 @@
 // what belongs to the window: the keyboard, the scroll handles, the timer.
 import { View, div } from "gpui-kit";
 import { h_flex, VirtualListScrollHandle } from "gpui-base";
-import { theme, props, home, settings, window, spaces, openOverlay, checking } from "herdr";
+import { theme, props, home, settings, window, spaces, openOverlay, checking, shared, setShared } from "herdr";
 import { animated, location, tilde, panelMode, switchPanelMode, panelTab, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
 import { Repo } from "../git/repo.js";
 import * as K from "./keys.js";
@@ -14,8 +14,8 @@ import * as W from "./rows.js";
 import { place } from "./layout.js";
 import Stage from "../scene/stage.js";
 import { wanted, early, lastSize } from "../scene/store.js";
-import { skin } from "../skins.js";
-import { inks } from "./inks.js";
+import { skin, tellPicked } from "../skins.js";
+import { inks, levelOf, nextLevel } from "./inks.js";
 import { ROW, inside, cell, rest, button } from "./frame.js";
 import { headView } from "./head.js";
 import { treeView } from "./tree.js";
@@ -106,9 +106,9 @@ export default class Environment extends View {
   // this size with nothing enlarged: reading a diff never moves the picture, nor stops it.
   scene(fresh) {
     if (!this.s || !(this.sized || this.guess) || early() || window()?.visible === false || !this.shown()) return null;
-    const at = Date.now();
+    const at = Date.now(), level = levelOf(shared("ascii.scenery"));
     if (fresh || !this.art || at - this.art.at > 500) this.art = { at, ...wanted(this.size) };
-    return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated() };
+    return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated(), veil: level.veil && this.inks().veils[level.id], hidden: level.veil === 1 };
   }
 
   // Four looks a second at what costs nothing; git only when something changed.
@@ -312,6 +312,7 @@ export default class Environment extends View {
         if (text) { cx.write_to_clipboard(text); this.say(`copied ${text}`, cx); }
         return;
       }
+      case "scenery": { const { id: level } = nextLevel(shared("ascii.scenery")); setShared("ascii.scenery", level); tellPicked(); return this.say(`scenery: ${level}`, cx); }
       case "refresh": this.box = null; if (!this.overlay) setGit(this.space, { cwd: null }); return this.again(cx);
       case "back": return this.back(cx);
     }
@@ -392,8 +393,10 @@ export default class Environment extends View {
 
   // ---- drawing ----
 
+  inks() { return this.keep("inks", [JSON.stringify(theme())], () => inks(theme())); }
+
   render(cx) {
-    const c = this.keep("inks", [JSON.stringify(theme())], () => inks(theme())), { repo } = this.s, mode = this.mode(), at = this.now(), r = this.rects();
+    const c = this.inks(), { repo } = this.s, mode = this.mode(), at = this.now(), r = this.rects();
     const zoom = settings().zoom ?? 1, where = this.where();
     const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode("git", m));
     const right = [button("refresh", "refresh", c.muted, c, (_e, cx) => this.act("refresh", cx)), h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab")), button("close", "close", c.muted, c, () => closePanel("git"))];

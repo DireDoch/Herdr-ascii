@@ -161,6 +161,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 ### D17. Touches (Q17)
 - Conservées : `j/k`, `/`, `b`, `t`, `n/N`, `g`, `h`, `r`, `?`. Ajoutées : `1`/`2`, `Tab`, `Entrée`, `Échap`, `y`, `s`. Supprimées : `o`, `z`, `←`, `→`.
 - Précisé par la PR 4 : `u/U`, `</>`, `+`, `a`, `G` restent aussi ; `p` choisit le parent comparé ; `c`, `d` et `m` disparaissent (centrage de la minimap, détail toujours accessible, chargement automatique).
+- Ajoutée ensuite : `v`, la visibilité du décor (plein, doux, discret, caché), la même dans tous les skins et gardée dans `ascii.scenery`. C'est un voile de la couleur du fond posé sur la scène : le texte ne peut qu'y gagner. Caché, rien n'est dessiné et l'horloge attend.
 - Même touche, même sens dans les deux modes. `Tab` ne perd jamais la sélection.
 
 | Contexte | `j/k` | `Entrée` | `Tab` | `Échap` |

@@ -1,6 +1,7 @@
 // The scene on screen: a view of its own under the Git environment, so a beat redraws this
 // and never the dashboard. It asks `feed()` what to show: null when nobody can see it, else
-// { scene, size, rects, palette, skin, still } (store.js, wanted).
+// { scene, size, rects, palette, skin, still, veil, hidden } (store.js, wanted). veil: a colour
+// laid over the scene, or nothing; hidden: nothing drawn, and the clock waits.
 //
 // A picture Herdr already has (ahead.js, or seen before) is there in the very frame that asks
 // for it. Else the scene on screen stays until the next one is ready under it. Herdr keeps the
@@ -46,6 +47,8 @@ export default class Stage extends View {
     this.drawn = now.rev;
     const f = this.feed(extra);
     if (!f) return;
+    this.veil = f.veil; this.hidden = f.hidden;
+    if (f.hidden) { this.started = true; if (this.seen !== "hidden") { this.seen = "hidden"; cx.notify(); } return; }
     const key = keyOf(f);
     this.recall(f, key);
     this.drawn = now.rev; this.started = true;
@@ -54,7 +57,7 @@ export default class Stage extends View {
     if (key !== now.on?.key && key !== this.failed && !(now.job && Date.now() - now.job.at < DEAD) && Date.now() - this.since >= (now.on && !fits(now.on, f) ? SETTLE : 0)) this.prepare(cx, key, f);
     if (now.on && !f.still && !extra) now.beat++;
     this.size = f.size;
-    const seen = `${now.rev} ${f.size.width} ${f.size.height} ${this.looksOf(now.on).map((l) => l.pic ? `${l.pic}${l.x},${l.y},${l.w},${l.h},${l.step},${l.dx},${l.dy}` : `${l.alpha},${l.step},${l.alpha ? l.x : 0},${l.alpha ? l.y : 0}`).join(" ")}`;
+    const seen = `${now.rev} ${f.veil} ${f.size.width} ${f.size.height} ${this.looksOf(now.on).map((l) => l.pic ? `${l.pic}${l.x},${l.y},${l.w},${l.h},${l.step},${l.dx},${l.dy}` : `${l.alpha},${l.step},${l.alpha ? l.x : 0},${l.alpha ? l.y : 0}`).join(" ")}`;
     if (seen !== this.seen) { this.seen = seen; cx.notify(); }
   }
 
@@ -106,13 +109,16 @@ export default class Stage extends View {
 
   render() {
     const f = this.started ? null : this.feed(); // the panel's first frame comes before the first beat
-    if (f) { this.size = f.size; this.recall(f, keyOf(f)); }
+    if (f) { this.size = f.size; this.veil = f.veil; this.hidden = f.hidden; }
+    if (this.hidden) return div().absolute().inset_0();
+    if (f) { this.recall(f, keyOf(f)); }
     // Its sharp part goes over the old scene: it shows the moment Herdr has read it. The rest
     // waits under it.
     const { on, next } = now, over = on && next;
     return div().absolute().inset_0().overflow_hidden()
       .children(next ? [this.picture(next, over ? "back" : null)] : [])
       .children(on ? [this.picture(on)] : [])
-      .children(over ? [this.picture(next, "front")] : []);
+      .children(over ? [this.picture(next, "front")] : [])
+      .children(this.veil ? [div().absolute().inset_0().bg(this.veil)] : []);
   }
 }

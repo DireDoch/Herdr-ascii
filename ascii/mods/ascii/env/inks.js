@@ -6,6 +6,11 @@ import { mix, readable } from "../themecolors.js";
 // THICK: the detail's, which can lie over the scene's subject, as bright as a text.
 export const GLASS = 0.5, THICK = 0.73;
 export const SCENERY = 0.5; // the brightest of the scenery, from the background (0) to the text (1)
+// How much of the scenery shows (key v): a veil of ground over it, so text only gets easier to
+// read. Hidden: nothing is drawn and nothing moves.
+export const LEVELS = [{ id: "full", veil: 0 }, { id: "soft", veil: 0.4 }, { id: "faint", veil: 0.7 }, { id: "hidden", veil: 1 }];
+export const levelOf = (id) => LEVELS.find((l) => l.id === id) ?? LEVELS[0];
+export const nextLevel = (id) => LEVELS[(LEVELS.indexOf(levelOf(id)) + 1) % LEVELS.length];
 // A colour with alpha, as it looks over `bg`.
 const over = (c, bg) => (c.length > 7 ? mix(bg, c.slice(0, 7), parseInt(c.slice(7, 9), 16) / 255) : c);
 const LANES = ["accent", "ansi5", "ansi3", "ansi2", "ansi4", "ansi1", "ansi6", "ansi13", "ansi11", "ansi12"];
@@ -16,10 +21,11 @@ export function inks(t) {
   // Frames let a little of the scene through: text is checked against the most that can show.
   const most = Math.max((1 - GLASS) * SCENERY, 1 - THICK) + 0.005; // rounding
   const behind = [mix(frame, over(t.foreground, frame), most), mix(frame, over(t.accent, frame), most)];
+  const sheet = (k) => ground + Math.round(k * 255).toString(16).padStart(2, "0");
   const veil = (k) => frame + Math.round(k * 255).toString(16).padStart(2, "0");
   const text = (c) => readable(over(c, frame), [frame, selected, ...behind], 4.5);
   return {
-    ground, frame, glass: veil(GLASS), thick: veil(THICK), selected, hover, line: over(t.border, frame), focus: over(t.accent, frame),
+    ground, veils: Object.fromEntries(LEVELS.map((l) => [l.id, sheet(l.veil)])), frame, glass: veil(GLASS), thick: veil(THICK), selected, hover, line: over(t.border, frame), focus: over(t.accent, frame),
     text: text(t.foreground), strong: text(t.foreground), muted: text(t.muted), accent: text(t.accent),
     good: text(t.ansi2), bad: text(t.ansi1), warn: text(t.ansi3),
     branch: text(t.ansi4), remote: text(t.ansi6), tag: text(t.ansi3), stash: text(t.ansi5), merge: text(t.ansi5), commit: text(t.foreground),

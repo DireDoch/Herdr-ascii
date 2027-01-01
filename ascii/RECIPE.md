@@ -108,7 +108,8 @@ pane headers and the status bar 12px.
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
       parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
       Tab list / detail, Esc back (diff, detail, list, closed); `b t s + /`
-      branches, tags, stashes, merges, search; `y` copy, `r` refresh, `?` help.
+      branches, tags, stashes, merges, search; `v` how much of the scenery shows (full, soft, faint,
+      hidden; kept in `ascii.scenery`), `y` copy, `r` refresh, `?` help.
     - Mode, selection and scroll are kept per space while Herdr runs.
   - **Usage** (only local files, see Built from): `== subscriptions & limits ==`
     with the program icon (`svg`/`image` of Herdr's icon, else a letter):
