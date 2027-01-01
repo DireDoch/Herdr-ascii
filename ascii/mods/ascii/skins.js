@@ -29,9 +29,15 @@ export const isLight = () => settings()?.dark === false;
 export const animations = () => shared("ascii.animations") !== false;
 export const setAnimations = (on) => setShared("ascii.animations", Boolean(on));
 
+// Settled as soon as a skin or a theme is picked, for who can't wait for its next beat.
+let waiting = [];
+export const picked = () => new Promise((done) => waiting.push(done));
+export function tellPicked() { const all = waiting; waiting = []; for (const done of all) done(); }
+
 export function applySkin(s) {
   if (!s.ready) return;
   setShared("ascii.skin", s.id);
+  tellPicked();
 }
 
 // Both halves of the layout's theme get this palette; the mode picks which one shows.

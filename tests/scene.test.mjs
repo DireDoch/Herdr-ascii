@@ -140,3 +140,20 @@ test("tools: the cell grows with the panel; rare events stay in their slot; nois
   assert.ok(Math.abs(wave(0, 40) - wave(40, 40)) < 1e-9 && wave(20, 40) === 1);
   for (let y = 0; y < 3; y += 0.7) assert.ok(Math.abs(noise(0.3, y, 1, 6) - noise(6.3, y, 1, 6)) < 1e-9);
 });
+
+test("Node's pictures are those Herdr would draw, each set with its key", async () => {
+  const { execFileSync } = await import("node:child_process"), { mkdtempSync, readFileSync: read, readdirSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
+  const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height }, rects = place(size);
+  try {
+    for (const scene of all) {
+      const jobs = [{ set: "a", key: "one", skin: "ascii" }, { set: "b", key: "two", skin: "dos" }];
+      execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, scene: scene.id, size, rects, palette: DARK, still: false, jobs })]);
+      for (const { set, key, skin } of jobs) {
+        const p = planned(scene, SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, set, name), "utf8");
+        assert.equal(at("key.txt"), key); assert.equal(at("back.svg"), made.back); assert.equal(at("front.svg"), made.front);
+        Object.keys(p.sprites).forEach((name, i) => assert.equal(at(`${i}.svg`), made.sheets[name]));
+        assert.ok(readdirSync(join(folder, set)).every((name) => !name.endsWith(".new")));
+      }
+    }
+  } finally { rmSync(folder, { recursive: true }); }
+});

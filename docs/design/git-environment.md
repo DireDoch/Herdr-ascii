@@ -246,6 +246,7 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `scene/cells.js` | matières → caractères : formes, trames, braille, SVG | oui |
 | `scene/profiles.js` | un profil par skin | oui |
 | `scene/glyphs.js` | contours des caractères, générés par `tools/scene-glyphs.py` | oui |
+| `scene/draw.mjs` | les mêmes images, faites par Node et écrites sur le disque | oui |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
 | `scene/index.js` | thème → scène, repli compris | oui |
 | `scenes/<slug>.js` | une scène par fichier | oui |
@@ -299,7 +300,7 @@ export default {
 - En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées. Ouvrir un détail ou un diff, changer de mode ou de taille ne l'arrête pas.
 
 ### Changement de thème, de skin ou de taille
-Préparation par tranches hors rendu, annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Six jeux d'images, un par skin et un de plus, le plus ancien étant remplacé : revenir à un skin, un thème ou une taille récents ne redessine rien. C'est aussi ce qui borne la mémoire, car Herdr ne libère pas une image remplacée. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
+Préparation par Node (`scene/draw.mjs`) ; sans Node, par tranches hors rendu dans Herdr, plus lentement. Une fois la scène affichée, les autres skins sont dessinés d'avance. Un skin déjà vu revient dès qu'on le choisit, sans attendre le battement suivant (`picked()` dans `skins.js`). Annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Six jeux d'images, un par skin et un de plus, le plus ancien étant remplacé : revenir à un skin, un thème ou une taille récents ne redessine rien. C'est aussi ce qui borne la mémoire, car Herdr ne libère pas une image remplacée. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
 
 ### Signaux déjà traités
 - Mémoire persistante par arbre de travail (machine + dossier git) : branche et hash de HEAD.

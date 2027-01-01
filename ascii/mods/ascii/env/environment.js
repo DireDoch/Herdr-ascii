@@ -55,7 +55,7 @@ export default class Environment extends View {
     this.own = !this.overlay && spaces().some((s) => s.id === props()?.space) ? props().space : null;
     const space = this.own ?? this.active(), asked = props()?.mode; // mode: tabs saved by older versions
     if (space && asked && !gitOf(space).mode) setGit(space, { mode: asked });
-    this.stage = cx.new(Stage, { feed: () => this.scene() });
+    this.stage = cx.new(Stage, { feed: (fresh) => this.scene(fresh) });
     this.enter(space, cx);
     cx.timer.every(250, (cx) => this.pulse(cx));
   }
@@ -104,11 +104,11 @@ export default class Environment extends View {
 
   // What the scene needs to know; null while nobody can see it. Its frames are those of
   // this size with nothing enlarged: reading a diff never moves the picture, nor stops it.
-  scene() {
+  scene(fresh) {
     if (!this.s || !this.sized || window()?.visible === false || !this.shown()) return null;
     const rects = place(this.size);
     const now = Date.now();
-    if (!this.art || now - this.art.at > 500) {
+    if (fresh || !this.art || now - this.art.at > 500) {
       const theme0 = chosen(), palette = completePalette(theme0?.palette ?? {}) ?? paletteFromHerdr(theme());
       this.art = { at: now, scene: sceneFor(theme0), palette };
     }

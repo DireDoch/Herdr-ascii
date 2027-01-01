@@ -289,6 +289,8 @@ pane headers and the status bar 12px.
     there, a line in `scene/index.js`; the contract is at the top of `scene/build.js`.
     A scene with `letters: true` names materials, never characters: `scene/cells.js` reads
     3x6 samples a cell, `scene/profiles.js` has each skin choose the character and its colour.
+    Pictures are made by `node scene/draw.mjs`, over ten times faster than Herdr's engine;
+    without Node, `stage.js` makes them itself.
     Characters are drawn as outlines from `scene/glyphs.js`, made by
     `uvx --from fonttools python ascii/tools/scene-glyphs.py` (JetBrains Mono, OFL): add one
     to `SET` there before using it.
