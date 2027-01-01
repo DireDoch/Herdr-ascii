@@ -5,7 +5,8 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { theme, notify } from "herdr";
-import { skin, fill, fade, btn } from "./skins.js";
+import { action, skin, fill, fade, btn } from "./skins.js";
+import { actionOf } from "./env/inks.js";
 import { completePalette, herdrTheme, toHex, toHsv, fromHsv } from "./themecolors.js";
 import { updateTheme, library } from "./themes.js";
 
@@ -115,8 +116,8 @@ export class ThemeEditor {
 
   render() {
     const t = theme(), s = skin(), shown = herdrTheme(completePalette(this.palette)), color = this.palette[this.field()];
-    const link = (id, label, tip, action, ink = t.muted) => div().id(id).flex_none().text_color(ink).cursor_pointer().tooltip(tip)
-      .hover((h) => h.text_color(t.accent)).on_click(action).child(btn(label, true, s));
+    const link = (id, label, tip, run) => div().id(id).flex_none().text_color(action(t)).cursor_pointer().tooltip(tip)
+      .hover((h) => h.text_color(t.foreground)).on_click(run).child(btn(label, true, s));
     const box = (state, w) => Input.new(state).w(w).h(24).px(6).border(1).border_color(t.input).bg(t.background).text_size(13).text_color(t.foreground);
 
     const row = ([k, label], i) => h_flex().id(`ed-${k}`).flex_none().h(22).px(4).gap(8).items_center().cursor_pointer().whitespace_nowrap()
@@ -195,7 +196,7 @@ export class ThemeEditor {
 
   // A little Herdr: sidebar with a selected space, a pane with program output, buttons.
   preview(h, s) {
-    const c = h.colors, a = h.ansi;
+    const c = h.colors, a = h.ansi, press = actionOf({ ...Object.fromEntries(a.map((x, i) => [`ansi${i}`, x])), background: h.background, foreground: h.foreground, ...c });
     const text = (label, ink) => div().flex_none().text_color(ink).child(label);
     const mark = (ch, ink) => text(`${s.ml}${ch}${s.mr}`, ink);
     const line = (...kids) => h_flex().gap(6).px(6).h(18).items_center().children(kids);
@@ -205,13 +206,13 @@ export class ThemeEditor {
         .child(line(text(s.check[0], c.accent), text("herdr", h.foreground), div().flex_1(), mark(s.spin[0], c.working)).bg(c.selected))
         .child(line(text(s.check[1], c.dim), text("website", c.muted), div().flex_1(), mark(s.blocked, c.blocked)))
         .child(line(text(s.check[1], c.dim), text("notes", c.muted), div().flex_1(), mark(s.done, c.done)))
-        .child(line(text(btn("Settings", false, s), c.muted))))
+        .child(line(text(btn("Settings", false, s), press))))
       .child(v_flex().flex_1().min_w(0).h_full().p(6).gap(2)
         .child(h_flex().gap(4).text_color(c.accent).child(`${s.tl}${s.h}${s.h} zsh`).child(text("~/herdr", c.dim)).child(fill(s.h, c.accent)).child(s.tr))
         .child(line(text("$ git status", h.foreground)))
         .child(line(text("+ added", a[2]), text("~ changed", a[3]), text("- removed", a[1])))
         .child(line(text("main", a[4]), text("v1.2", a[5]), text("src/app.js", a[6])))
         .child(line(div().px(4).bg(h.selection).text_color(h.foreground).child("selected text")))
-        .child(line(div().px(8).bg(c.accent).text_color(c.accent_foreground).child("Save"), div().px(8).border(1).border_color(c.input).bg(c.raised).text_color(h.foreground).child("Cancel"))));
+        .child(line(div().px(8).bg(press).text_color(h.background).child("Save"), div().px(8).border(1).border_color(press).text_color(press).child("Cancel"))));
   }
 }

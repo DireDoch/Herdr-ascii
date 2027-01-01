@@ -4,7 +4,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, closeOverlay, openOverlay, theme, shared, agents, run, appHome, readTextFile, writeTextFile, checking } from "herdr";
-import { skin, fill, alpha } from "./skins.js";
+import { action, skin, fill, alpha } from "./skins.js";
 import { GAMES, emptyStore, parseStore, serializeStore, addScore, recentAverage, mergeStores } from "./records.js";
 
 const ORDER = ["reaction", "sequence"];
@@ -185,14 +185,14 @@ export default class Games extends View {
     const fmt = (g, v) => (v == null ? "--" : g === "reaction" ? `${v} ms` : `lvl ${v}`);
 
     const tab = (g, i) => div().id(`gm-tab-${g}`).flex_none()
-      .text_color(g === this.game ? t.accent : t.muted).hover((x) => x.text_color(t.foreground))
+      .text_color(g === this.game ? t.foreground : action(t)).hover((x) => x.text_color(t.foreground))
       .on_mouse_down("left", stop)
       .on_click((_e, cx) => { this.switchTo(g); cx.notify(); })
       .child(g === this.game ? `[*${GAMES[g].name}]` : `[ ${GAMES[g].name}]`);
 
     const header = h_flex().flex_none().gap(4).items_center().text_color(t.dim)
       .child(`${s.tl}${s.h}${s.h} games `).child(fill(s.h, t.dim))
-      .child(div().id("gm-close").flex_none().text_color(t.dim).hover((x) => x.text_color(t.foreground))
+      .child(div().id("gm-close").flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground))
         .on_mouse_down("left", stop).on_click(() => closeOverlay(props().overlay)).child("[x]"))
       .child(s.tr);
 
@@ -209,7 +209,7 @@ export default class Games extends View {
       .child(div().flex_none().child(`[${s.blocked}]`).when(animated(), (el) => el.loop("opacity", { from: 0.4, to: 1, period: 1000 })))
       .child(div().flex_1().min_w(0).truncate().child(`${blocked[0].program?.name ?? blocked[0].title} in ${blocked[0].space_name} needs you`
         + (blocked.length > 1 ? ` (+${blocked.length - 1})` : "")))
-      .child(div().flex_none().hover((x) => x.text_color(t.foreground)).child("[ go ]"));
+      .child(div().flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground)).child("[ go ]"));
 
     const body = this.celebrate ? this.drawRecord(t) : this.game === "reaction" ? this.drawReaction(t, stop) : this.drawSequence(t, stop);
 

@@ -2,7 +2,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, run, theme, openOverlay, layout, shared } from "herdr";
-import { marker } from "./skins.js";
+import { action, marker } from "./skins.js";
 import { isOpen, togglePanel } from "./panels.js";
 import { startThemes, stopThemes, followChoice } from "./themes.js";
 import Ahead from "./scene/ahead.js";
@@ -43,7 +43,7 @@ export default class Tabs extends View {
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     const panelButton = (id, name) => {
       const on = panel && !panel.hidden && body?.active === id;
-      return div().id(`panel-${id}`).flex_none().text_color(on ? t.accent : t.muted).hover((x) => x.text_color(t.foreground))
+      return div().id(`panel-${id}`).flex_none().text_color(on ? t.foreground : action(t)).hover((x) => x.text_color(t.foreground))
         .on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
@@ -54,7 +54,7 @@ export default class Tabs extends View {
     // Changes, Git tree, Usage: full-window overlays or tabs (panels.js).
     const bigButton = (id, name) => {
       const on = isOpen(id);
-      return div().id(`big-${id}`).flex_none().text_color(on ? t.accent : t.muted).hover((x) => x.text_color(t.foreground))
+      return div().id(`big-${id}`).flex_none().text_color(on ? t.foreground : action(t)).hover((x) => x.text_color(t.foreground))
         .on_mouse_down("left", stop)
         .on_click(() => togglePanel(id))
         .child(on ? `[*${name}]` : `[ ${name}]`);
@@ -62,7 +62,7 @@ export default class Tabs extends View {
     return h_flex().id("root").size_full().px(10).gap(8).items_center().bg(t.chrome).border_b(1).border_color(t.border).text_size(13)
       .on_scroll_wheel((e) => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).gap(8).items_center().overflow_x_scrollbar().children(tabs.map(tab))
-        .child(div().id("tab-new").flex_none().text_color(t.dim).hover((x) => x.text_color(t.accent))
+        .child(div().id("tab-new").flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground))
           .on_mouse_down("left", stop)
           .on_click(() => openOverlay({ mod: "ascii-new-menu", kind: "popup", frame: "none", width: 250, height: 512 })).child("[+]")))
       .when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files")))

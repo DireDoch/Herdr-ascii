@@ -79,8 +79,8 @@ export function rule(label, t = theme(), color = t.dim) {
 }
 
 // [ label ]
-export function button(id, label, action, t = theme(), color = t.muted) {
-  return div().id(id).flex_none().text_color(color).hover((x) => x.text_color(ink("bold", t)))
+export function button(id, label, action, t = theme(), color = Skins.action(t)) {
+  return div().id(id).flex_none().text_color(color).hover((x) => x.text_color(t.foreground))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
     .on_click(action).child(`[${label}]`);
 }
@@ -201,7 +201,7 @@ export function switchPanelMode(id, m) {
 // The header switch: [overlay|tab]. leaving: runs just before the panel moves.
 export function modeSwitch(id, t = theme(), leaving = null) {
   const mode = panelMode();
-  const opt = (m) => div().id(`mode-${id}-${m}`).flex_none().text_color(mode === m ? ink("bold", t) : t.dim).hover((x) => x.text_color(t.foreground))
+  const opt = (m) => div().id(`mode-${id}-${m}`).flex_none().text_color(mode === m ? t.foreground : Skins.action(t)).hover((x) => x.text_color(t.foreground))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
     .on_click(() => { if (m !== mode) leaving?.(); switchPanelMode(id, m); }).child(m);
   return h_flex().flex_none().gap(0).text_color(t.dim).child("[").child(opt("overlay")).child("|").child(opt("tab")).child("]");

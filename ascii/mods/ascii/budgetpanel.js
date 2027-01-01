@@ -9,7 +9,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, closeOverlay, theme, shared, setShared } from "herdr";
-import { skin, alpha, fill, popupBox } from "./skins.js";
+import { action, skin, alpha, fill, popupBox } from "./skins.js";
 import * as B from "./budgets.js";
 import { fmt } from "./usagedata.js";
 import { config, saveConfig, spaceList, rows, scan, budgetBar, levelColor, usage } from "./budgetstate.js";
@@ -59,13 +59,13 @@ export default class Budgets extends View {
     const section = (label) => h_flex().h(18).text_color(t.dim).child(`${s.tl}${s.h}${s.h} ${label} `).child(fill(s.h, t.dim)).child(s.tr);
     const cursor = (i) => div().w(10).flex_none().text_color(t.accent).child(i === this.at ? ">" : " ");
     const pill = (id, label, on, onClick) => div().id(id).flex_none().px(6).h(18).flex().items_center()
-      .bg(on ? t.accent : alpha(t.dim, "00")).text_color(on ? t.accent_foreground : t.dim)
-      .hover((x) => x.text_color(on ? t.accent_foreground : t.foreground)).on_click(onClick).child(label);
+      .bg(on ? action(t) : alpha(t.dim, "00")).text_color(on ? t.background : action(t))
+      .hover((x) => x.text_color(on ? t.background : t.foreground)).on_click(onClick).child(label);
     const stepper = (i, label) => h_flex().gap(4).items_center()
-      .child(div().id(`dn-${i}`).flex_none().text_color(t.dim).hover((x) => x.text_color(t.accent))
+      .child(div().id(`dn-${i}`).flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground))
         .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; this.change(list[i], -1); cx.notify(); }).child(s.l + "-" + s.r))
       .child(div().w(64).flex_none().text_color(t.foreground).child(i === this.at && this.typed ? `${this.typed}_` : label))
-      .child(div().id(`up-${i}`).flex_none().text_color(t.dim).hover((x) => x.text_color(t.accent))
+      .child(div().id(`up-${i}`).flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground))
         .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; this.change(list[i], 1); cx.notify(); }).child(s.l + "+" + s.r));
     const line = (i, id) => h_flex().id(id).w_full().min_w(0).overflow_hidden().px(6).h(22).gap(8).items_center()
       .when(i === this.at, (el) => el.bg(alpha(t.accent, "2e")))

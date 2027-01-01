@@ -8,7 +8,7 @@ import { marker } from "./skins.js";
 import * as U from "./usagedata.js";
 import { PRICES, fmtUsd, costNote } from "./prices.js";
 import { rule, closePanel, forgetOverlay } from "./panels.js";
-import { Scenery, bottomLine, inSight, turnVisibility, waysToOpen } from "./env/scenery.js";
+import { Scenery, bottomLine, inSight, over, turnShown, waysToOpen } from "./env/scenery.js";
 import { place } from "./env/layout.js";
 import { token } from "./env/keys.js";
 import { CHAR, frame, cell, rest, empty, button } from "./env/frame.js";
@@ -96,19 +96,20 @@ export default class Usage extends View {
         const tok = token(e);
         if (tok === "escape") closePanel("usage");
         else if (tok === "r") this.refresh(cx);
-        else if (tok === "v") { turnVisibility(); cx.notify(); }
+        else if (turnShown(tok)) cx.notify();
         else return;
         cx.stop_propagation();
       })
       .child(this.scenery.stage)
-      .child(v_flex().id("usage-head").absolute().left(r.head.x).top(r.head.y).w(r.head.w).h(r.head.h).px(8).justify_center().gap(4).bg(c.glass).border(1).border_color(c.line).overflow_hidden()
-        .child(h_flex().h(20).gap(12).items_center().child(rest("Agent usage", c.strong))
-          .child(button("refresh", this.loading ? "reading..." : "refresh", c.muted, c, (_e, cx) => this.refresh(cx)))
-          .child(waysToOpen("usage", c))
-          .child(button("close", "close", c.muted, c, () => closePanel("usage"))))
-        .child(h_flex().h(20).items_center().child(rest(d ? `local logs · last ${d.days}d · updated ${new Date(d.at).toTimeString().slice(0, 5)}` : "local logs", c.muted))))
-      .child(frame("usage-main", r.list, { title: r.detail ? "Limits and tokens" : "Usage", thick: !r.clear }, list, c))
-      .children(r.detail ? [frame("usage-more", r.detail, { title: "Agents and models", thick: !r.clear }, body("usage-more-body", more), c)] : [])
+      .children(over(div().absolute().inset_0()
+        .child(v_flex().id("usage-head").absolute().left(r.head.x).top(r.head.y).w(r.head.w).h(r.head.h).px(8).justify_center().gap(4).bg(c.glass).border(1).border_color(c.line).overflow_hidden()
+          .child(h_flex().h(20).gap(12).items_center().child(rest("Agent usage", c.strong))
+            .child(button("refresh", this.loading ? "reading..." : "refresh", c, (_e, cx) => this.refresh(cx)))
+            .child(waysToOpen("usage", c))
+            .child(button("close", "close", c, () => closePanel("usage"))))
+          .child(h_flex().h(20).items_center().child(rest(d ? `local logs · last ${d.days}d · updated ${new Date(d.at).toTimeString().slice(0, 5)}` : "local logs", c.muted))))
+        .child(frame("usage-main", r.list, { title: r.detail ? "Limits and tokens" : "Usage", thick: !r.clear }, list, c))
+        .children(r.detail ? [frame("usage-more", r.detail, { title: "Agents and models", thick: !r.clear }, body("usage-more-body", more), c)] : [])))
       .child(bottomLine(r.keys, "r refresh   Esc close", c));
   }
 
