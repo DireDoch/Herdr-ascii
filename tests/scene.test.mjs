@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SCENES, FALLBACK, sceneFor } from "../ascii/mods/ascii/scene/index.js";
-import { plan, look, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
+import { plan, look, looks, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
 import { PROFILES, profileFor } from "../ascii/mods/ascii/scene/profiles.js";
@@ -155,6 +155,14 @@ test("each skin plays it its own way: by whole characters, within its means, few
     looks.set(skin, sheets);
     if (skin === "dos") assert.ok(new Set((sheets.alt + run(build(p)).front).match(/#[0-9a-f]{6}/g)).size <= 17);
     motionFor(skin, { p: DARK, cols: P.cols, rows: P.rows, view: { x: 100, y: 10, w: 90, h: 20 } }).at(150); // a scene that names nothing
+  }
+});
+
+test("every scene says what moves, in letters or with actors, before the first beat too", () => {
+  for (const scene of all) for (const beat of [null, 0, 7, 500]) {
+    const p = planned(scene, SIZES[1]), list = looks(p, beat);
+    assert.ok(Array.isArray(list) && list.length, `${scene.id} at ${beat}`);
+    if (!p.moves) assert.equal(list.length, p.actors.length);
   }
 });
 

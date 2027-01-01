@@ -5,11 +5,21 @@ import { readFileSync, readdirSync } from "node:fs";
 import { place, PAD } from "../ascii/mods/ascii/env/layout.js";
 import * as K from "../ascii/mods/ascii/env/keys.js";
 import * as W from "../ascii/mods/ascii/env/rows.js";
-import { inks, SCENERY } from "../ascii/mods/ascii/env/inks.js";
+import { inks, SCENERY, LEVELS, levelOf, nextLevel } from "../ascii/mods/ascii/env/inks.js";
 import { contrast, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import * as R from "../ascii/mods/ascii/git/read.js";
 import { repo } from "./git-repo.mjs";
+
+// ---- scenery ----
+
+test("v goes round the levels of scenery, each dimmer than the last, anything unknown is full", () => {
+  assert.deepEqual(LEVELS.map((l) => l.id), ["full", "soft", "faint", "hidden"]);
+  for (let i = 1; i < LEVELS.length; i++) assert.ok(LEVELS[i].veil > LEVELS[i - 1].veil);
+  assert.deepEqual([undefined, "soft", "faint", "hidden", "?"].map((id) => nextLevel(id).id), ["soft", "faint", "hidden", "full", "soft"]);
+  assert.equal(levelOf(null).id, "full");
+  for (const where of ["list", "detail", "diff"]) for (const mode of ["tree", "changes"]) assert.equal(K.resolve("v", where, mode), "scenery");
+});
 
 // ---- layout ----
 
@@ -172,7 +182,7 @@ test("every text on a frame can be read (4.5:1), selected or not, in every theme
   assert.ok(themes.length > 11, "Omarchy fixtures are there too");
   for (const [name, th] of themes) {
     const colors = { ...Object.fromEntries(th.ansi.map((c, i) => [`ansi${i}`, c])), background: th.background, foreground: th.foreground, ...th.colors };
-    const { ground, frame, selected, glass, thick, hover, line, focus, lanes, ...texts } = inks(colors);
+    const { ground, veils, frame, selected, glass, thick, hover, line, focus, lanes, ...texts } = inks(colors);
     const seen = [colors.foreground, colors.accent].flatMap((c) => [over(thick, c), over(glass, mix(frame, c.slice(0, 7), SCENERY))]);
     for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected, ...seen]) assert.ok(contrast(color, bg) >= 4.5, `${name}: ${ink} ${color} on ${bg}`);
     for (const l of lanes) assert.ok(contrast(l, frame) >= 3, `${name}: lane ${l}`);
