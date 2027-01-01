@@ -12,7 +12,7 @@ import { completePalette, paletteFromHerdr } from "../themecolors.js";
 import { animated, panelMode } from "../panels.js";
 import { skin } from "../skins.js";
 
-const FOLDER = "mods/ascii-scene", VERSION = 6; // VERSION: up when kit.js or a scene draws differently
+const FOLDER = "mods/ascii-scene", VERSION = 7; // VERSION: up when kit.js or a scene draws differently
 const SLICE = 7, REST = 5, MOST = 120; // ms: work, pause; folders kept
 export const LOAD = 450; // ms Herdr may take to read pictures
 // ---- what to show

@@ -5,15 +5,15 @@
 // mode or going to another space and back finds it as it was. This view only holds
 // what belongs to the window: the keyboard, the scroll handles, the timer.
 import { View, div } from "gpui-kit";
-import { h_flex, VirtualListScrollHandle } from "gpui-base";
+import { VirtualListScrollHandle } from "gpui-base";
 import { props, home, settings, window, spaces, openOverlay, checking } from "herdr";
-import { location, tilde, panelMode, switchPanelMode, panelTab, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
+import { location, tilde, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
 import { Repo } from "../git/repo.js";
 import * as K from "./keys.js";
 import * as W from "./rows.js";
 import { place } from "./layout.js";
-import { Scenery, inSight, sceneryButton, turnVisibility } from "./scenery.js";
-import { ROW, inside, cell, rest, button } from "./frame.js";
+import { Scenery, bottomLine, inSight, turnVisibility, waysToOpen } from "./scenery.js";
+import { ROW, inside, button } from "./frame.js";
 import { headView } from "./head.js";
 import { treeView } from "./tree.js";
 import { changesView } from "./changes.js";
@@ -382,8 +382,7 @@ export default class Environment extends View {
   render(cx) {
     const c = this.scenery.inks(), { repo } = this.s, mode = this.mode(), at = this.now(), r = this.rects();
     const where = this.where();
-    const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode("git", m));
-    const right = [button("refresh", "refresh", c.muted, c, (_e, cx) => this.act("refresh", cx)), h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab")), button("close", "close", c.muted, c, () => closePanel("git"))];
+    const right = [button("refresh", "refresh", c.muted, c, (_e, cx) => this.act("refresh", cx)), waysToOpen("git", c), button("close", "close", c.muted, c, () => closePanel("git"))];
     const list = { repo, sel: at.index, on: where === "list" && !this.box, thick: !place(this.size).clear, scroll: this.scroll[`${mode}.list`], pick: (key, cx) => this.pickRow(key, cx) };
     return div().id("git-environment").relative().size_full().overflow_hidden().bg(c.ground).text_color(c.text).text_size(12).whitespace_nowrap()
       .font_family(settings().font_family ?? "JetBrains Mono") // a fixed-width one: lines are cut by counting letters
@@ -401,8 +400,7 @@ export default class Environment extends View {
       .child(mode === "tree" ? treeView(r.list, { ...list, work: this.work(), toggleAll: (_e, cx) => this.act("all", cx) }, c)
         : changesView(r.list, { ...list, rows: this.changeRows(), commitTool: () => openOverlay({ mod: "changes", kind: "dialog", width: 0.8, height: 0.85 }) }, c))
       .children(r.detail ? [this.detailView(r.detail, where !== "list" && !this.box, c)] : [])
-      .child(h_flex().absolute().left(r.keys.x).top(r.keys.y).w(r.keys.w).h(r.keys.h).pl(8).gap(8).items_center().bg(c.glass).text_size(11)
-        .child(rest(this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c.muted)).child(sceneryButton(c)))
+      .child(bottomLine(r.keys, this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c))
       .children(this.box ? [boxView({ x: r.list.x, y: r.list.y, w: r.head.w, h: r.keys.y - r.list.y }, { box: this.box, data: repo, loaded: repo.commits.length, pick: (hash, cx) => { this.box = null; this.goto(hash, cx); } }, c)] : []);
   }
 

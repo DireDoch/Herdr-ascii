@@ -42,7 +42,7 @@ export function plan(scene, size, rects, p, skin) {
   const x = view.x - GAP, y = view.y - GAP; // with the gaps around it, to the pixel
   const clip = { x: x / cell, y: y / cell, w: (size.width - x) / cell, h: (view.h + 2 * GAP) / cell };
   const parts = scene.compose({ w, h, clear: inCells(view), p });
-  return { scene, cell, w, h, clip, pose: scene.pose, ...parts };
+  return { scene, cell, w, h, clip, p, pose: scene.pose, ...parts };
 }
 
 // The same, in letters. Its unit is the sample, so everything after this holds for both.
@@ -116,5 +116,7 @@ export function* build(plan, { still = false } = {}) {
       if (s.alpha > 0) base += `<svg x="${s.x}" y="${s.y}" width="${sprite.w}" height="${sprite.h}" overflow="hidden"><g opacity="${s.alpha}">${own(drawn[a.sprite][s.step], `a${i}`)}</g></svg>`;
     });
   }
-  return { back: svg({ x: 0, y: 0, w, h }, cell * BACK, base), front: svg(o, cell, base), sheets };
+  // As for letters: what lies under text is kept calm.
+  const tone = calm(plan.p.background, plan.p.foreground, SCENERY);
+  return { back: svg({ x: 0, y: 0, w, h }, cell * BACK, base.replace(/#[0-9a-f]{6}\b/g, tone)), front: svg(o, cell, base), sheets };
 }

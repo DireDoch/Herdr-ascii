@@ -1,5 +1,5 @@
-// The scene on screen: a view of its own under the Git environment, so a beat redraws this
-// and never the dashboard. It asks `feed()` what to show: null when nobody can see it, else
+// The scene on screen: a view of its own under a big panel (env/scenery.js), so a beat redraws this
+// and never the panel. It asks `feed()` what to show: null when nobody can see it, else
 // { scene, size, rects, palette, skin, still, veil, hidden } (store.js, wanted). veil: a colour
 // laid over the scene, or nothing; hidden: nothing drawn, and the clock waits.
 //
@@ -16,7 +16,7 @@ const SETTLE = 350, DEAD = 6000; // ms: how long a new size must hold
 // Shared by every copy of the view: one clock, and what is on screen. on, next: entries of
 // store.js; next is already drawn, under `on`. job: the preparation under way. A view that
 // closes takes its work with it, without a word: a job not heard of for DEAD ms is over.
-const now = { on: null, next: null, job: null, beat: null, rev: 0 };
+const now = { on: null, next: null, job: null, beat: null, moved: 0, rev: 0 };
 const fits = (e, f) => e && e.width === f.size.width && e.height === f.size.height;
 
 export default class Stage extends View {
@@ -55,7 +55,8 @@ export default class Stage extends View {
     if (key !== this.asked) { this.asked = key; this.since = Date.now(); }
     if (Date.now() - this.since >= SETTLE) keepSize(f.size);
     if (key !== now.on?.key && key !== this.failed && !(now.job && Date.now() - now.job.at < DEAD) && Date.now() - this.since >= (now.on && !fits(now.on, f) ? SETTLE : 0)) this.prepare(cx, key, f);
-    if (now.on && !f.still && !extra) now.beat++;
+    // Two copies in sight never make it go twice as fast.
+    if (now.on && !f.still && !extra && Date.now() - now.moved > BEAT / 2) { now.beat++; now.moved = Date.now(); }
     this.size = f.size;
     const seen = `${now.rev} ${f.veil} ${f.size.width} ${f.size.height} ${this.looksOf(now.on).map((l) => l.pic ? `${l.pic}${l.x},${l.y},${l.w},${l.h},${l.step},${l.dx},${l.dy}` : `${l.alpha},${l.step},${l.alpha ? l.x : 0},${l.alpha ? l.y : 0}`).join(" ")}`;
     if (seen !== this.seen) { this.seen = seen; cx.notify(); }
@@ -110,7 +111,7 @@ export default class Stage extends View {
   render() {
     const f = this.started ? null : this.feed(); // the panel's first frame comes before the first beat
     if (f) { this.size = f.size; this.veil = f.veil; this.hidden = f.hidden; }
-    if (this.hidden) return div().absolute().inset_0();
+    if (this.hidden || (!f && !this.started)) return div().absolute().inset_0();
     if (f) { this.recall(f, keyOf(f)); }
     // Its sharp part goes over the old scene: it shows the moment Herdr has read it. The rest
     // waits under it.

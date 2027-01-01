@@ -1,13 +1,15 @@
 // The scene behind a big panel (the Git environment, Usage, Images), and how much of it shows:
 // one value for all of them, set by `v`, by the button at the bottom right, or by the slider
 // of the look picker. Every panel shows the very same picture, so the others cost nothing.
-import { props, settings, shared, setShared, spaces, theme, window } from "herdr";
+import { panes, props, settings, shared, setShared, spaces, theme, window } from "herdr";
 import { div } from "gpui-kit";
+import { h_flex } from "gpui-base";
 import Stage from "../scene/stage.js";
 import { wanted, early, lastSize } from "../scene/store.js";
 import { place } from "./layout.js";
-import { animated, panelTab } from "../panels.js";
+import { PANELS, animated, panelMode, panelTab, switchPanelMode } from "../panels.js";
 import { skin, tellPicked } from "../skins.js";
+import { button, cell, rest } from "./frame.js";
 import { inks, visibilityOf, nextVisibility, levelName, veilOf } from "./inks.js";
 
 export const visibility = () => visibilityOf(shared("ascii.scenery"));
@@ -23,8 +25,13 @@ let over = null;
 // Is that panel, in a tab or an overlay, what the person sees?
 export function inSight(id, space = props()?.space) {
   if (props()?.overlay) return true;
-  const active = spaces().find((s) => s.active)?.id ?? null;
-  return (!space || active === space) && Boolean(panelTab(id, active)?.active);
+  const all = spaces(), here = all.find((s) => s.active), mine = all.some((s) => s.id === space);
+  if (!here || (mine && here.id !== space)) return false;
+  const named = panelTab(id, here.id);
+  if (named) return named.active;
+  // The person renamed it: a tab of ours that bears no panel's name.
+  const tab = here.tabs.find((x) => x.active);
+  return Boolean(tab) && !Object.values(PANELS).some((p) => p.names.includes(tab.name)) && panes().some((p) => p.tab === tab.id && p.mod === "ascii");
 }
 
 // One per panel, made in its init. shown: () => is the panel in sight. Put `stage` first among
@@ -63,6 +70,16 @@ export class Scenery {
     return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated(), veil: n < 100 && veilOf(this.inks().ground, n), hidden: n === 0 };
   }
 }
+
+// overlay | tab, the one in use lit.
+export function waysToOpen(id, c) {
+  const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode(id, m));
+  return h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab"));
+}
+
+// A panel's bottom line, at r: what its keys do, and the button.
+export const bottomLine = (r, text, c) => h_flex().absolute().left(r.x).top(r.y).w(r.w).h(r.h).pl(8).gap(8).items_center().bg(c.glass).text_size(11)
+  .child(rest(text, c.muted)).child(sceneryButton(c));
 
 // The button at the far right of a panel's bottom line: the key, and how much shows now.
 export function sceneryButton(c) {

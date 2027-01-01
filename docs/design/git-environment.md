@@ -161,7 +161,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 ### D17. Touches (Q17)
 - Conservées : `j/k`, `/`, `b`, `t`, `n/N`, `g`, `h`, `r`, `?`. Ajoutées : `1`/`2`, `Tab`, `Entrée`, `Échap`, `y`, `s`. Supprimées : `o`, `z`, `←`, `→`.
 - Précisé par la PR 4 : `u/U`, `</>`, `+`, `a`, `G` restent aussi ; `p` choisit le parent comparé ; `c`, `d` et `m` disparaissent (centrage de la minimap, détail toujours accessible, chargement automatique).
-- Ajoutée ensuite : `v`, la visibilité du décor (plein, doux, discret, caché), la même dans tous les skins et gardée dans `ascii.scenery`. C'est un voile de la couleur du fond posé sur la scène : le texte ne peut qu'y gagner. Caché, rien n'est dessiné et l'horloge attend.
+- Ajoutée ensuite : `v`, la visibilité du décor, de 0 à 100 % (niveaux nommés : plein, doux, discret, caché), gardée dans `ascii.scenery`. Un bouton tout à droite de la ligne du bas montre la touche et le niveau ; le curseur est dans les paramètres (`ctrl-shift-s`, Look). Une seule valeur pour tous les skins et pour Git, Usage et Images, qui montrent la même image. C'est un voile de la couleur du fond posé sur la scène : le texte ne peut qu'y gagner. Caché, rien n'est dessiné et l'horloge attend.
 - Même touche, même sens dans les deux modes. `Tab` ne perd jamais la sélection.
 
 | Contexte | `j/k` | `Entrée` | `Tab` | `Échap` |
@@ -197,7 +197,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - Checkout, amend et rebase ne produisent aucun événement.
 
 ### D22. Anciennes mini-scènes (Q22)
-- `scenes.js` reste pour le panneau Usage et les cartes du sélecteur de thème. Une dernière PR pourra y mettre des aperçus des nouvelles scènes.
+- `scenes.js` reste pour les cartes du sélecteur de thème. Une dernière PR pourra y mettre des aperçus des nouvelles scènes.
 
 ### D23. Validation artistique obligatoire (Q23)
 Pour Tokyo Night, Miasma et toutes les suivantes :
@@ -239,7 +239,8 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `env/layout.js` | taille du panneau → cadres, zone dégagée, repli | oui |
 | `env/keys.js` | table contexte × touche, aide comprise | oui |
 | `env/rows.js` | données Git → lignes des listes, du détail et des diffs | oui |
-| `env/inks.js` | couleurs du thème, lisibles sur les cadres | oui |
+| `env/inks.js` | couleurs du thème, lisibles sur les cadres ; niveaux de visibilité | oui |
+| `env/scenery.js` | la scène derrière Git, Usage et Images : taille, vue, visibilité, bouton | non |
 | `env/environment.js` | vue racine : mode, sélection, focus | non |
 | `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js`, `env/boxes.js`, `env/frame.js` | cadres | non |
 | `scene/kit.js` | bruit, temps, tramage, grille → SVG | oui |
@@ -255,7 +256,7 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `scene/index.js` | thème → scène, repli compris | oui |
 | `scenes/<slug>.js` | une scène par fichier | oui |
 
-Le dashboard ne connaît que `stage.js`, à qui il donne taille, zone dégagée, cadres, palette et signaux. Ajouter une scène = un fichier dans `scenes/` et une ligne dans `scene/index.js`.
+Un panneau ne connaît que `env/scenery.js`, qui donne à `stage.js` taille, zone dégagée, cadres, palette et signaux. Ajouter une scène = un fichier dans `scenes/` et une ligne dans `scene/index.js`.
 
 L'actuel `layoutLanes` regroupe des branches au-delà de 6 couloirs : il ne convient pas à un graphe exact, d'où `git/graph.js`. Les liens sont tracés en vecteur (`paint_path`), ligne par ligne de la liste.
 

@@ -1,4 +1,4 @@
-// Where everything goes in the Git environment, from the panel's size alone (never the
+// Where everything goes in the Git environment and Usage, from the panel's size alone (never the
 // theme). Pure, node-tested. Rectangles are { x, y, w, h } in the px a mod writes.
 //
 //   full    list on the left; clear zone over the detail on the right

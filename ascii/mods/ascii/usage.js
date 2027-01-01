@@ -3,12 +3,12 @@
 // can't read locally says so instead of guessing.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { exec, readTextFile, theme, home, settings, window, agents, spaces, panes, knownAgents, checking } from "herdr";
+import { exec, readTextFile, home, settings, window, agents, spaces, panes, knownAgents, checking } from "herdr";
 import { marker } from "./skins.js";
 import * as U from "./usagedata.js";
 import { PRICES, fmtUsd, costNote } from "./prices.js";
-import { rule, panelMode, switchPanelMode, closePanel, forgetOverlay } from "./panels.js";
-import { Scenery, inSight, sceneryButton, turnVisibility } from "./env/scenery.js";
+import { rule, closePanel, forgetOverlay } from "./panels.js";
+import { Scenery, bottomLine, inSight, turnVisibility, waysToOpen } from "./env/scenery.js";
 import { place } from "./env/layout.js";
 import { token } from "./env/keys.js";
 import { CHAR, frame, cell, rest, empty, button } from "./env/frame.js";
@@ -83,7 +83,6 @@ export default class Usage extends View {
 
   render(cx) {
     const c = this.scenery.inks(), r = place(this.scenery.size), d = this.data;
-    const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode("usage", m));
     const body = (id, rows) => v_flex().id(id).flex_1().min_h(0).gap(5).pl(8).pr(SIDES - 8).pb(8).overflow_y_scrollbar().children(rows);
     const error = this.error ? [div().whitespace_normal().text_color(c.bad).child(this.error)] : [];
     const { main, more } = d ? this.sections(d, r.list.w - 2 - SIDES, c) : { main: error.length ? [] : [empty("Reading local logs...", c)], more: [] };
@@ -105,13 +104,12 @@ export default class Usage extends View {
       .child(v_flex().id("usage-head").absolute().left(r.head.x).top(r.head.y).w(r.head.w).h(r.head.h).px(8).justify_center().gap(4).bg(c.glass).border(1).border_color(c.line).overflow_hidden()
         .child(h_flex().h(20).gap(12).items_center().child(rest("Agent usage", c.strong))
           .child(button("refresh", this.loading ? "reading..." : "refresh", c.muted, c, (_e, cx) => this.refresh(cx)))
-          .child(h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab")))
+          .child(waysToOpen("usage", c))
           .child(button("close", "close", c.muted, c, () => closePanel("usage"))))
         .child(h_flex().h(20).items_center().child(rest(d ? `local logs · last ${d.days}d · updated ${new Date(d.at).toTimeString().slice(0, 5)}` : "local logs", c.muted))))
       .child(frame("usage-main", r.list, { title: r.detail ? "Limits and tokens" : "Usage", thick: !r.clear }, list, c))
       .children(r.detail ? [frame("usage-more", r.detail, { title: "Agents and models", thick: !r.clear }, body("usage-more-body", more), c)] : [])
-      .child(h_flex().absolute().left(r.keys.x).top(r.keys.y).w(r.keys.w).h(r.keys.h).pl(8).gap(8).items_center().bg(c.glass).text_size(11)
-        .child(rest("r refresh   Esc close", c.muted)).child(sceneryButton(c)));
+      .child(bottomLine(r.keys, "r refresh   Esc close", c));
   }
 
   // What the frames hold, as rows. width: the main frame's, for its bars.
@@ -198,7 +196,7 @@ export default class Usage extends View {
       const spent = sess ? sum.bySession.find((x) => x.key === sess.session) : null;
       return v_flex().id(`agent-${a.address}`)
         .child(h_flex().gap(8).items_center()
-          .child(marker(a.status, `u-${a.address}`))
+          .child(marker(a.status, `u-${a.address}`, { working: c.working, blocked: c.unstaged, done: c.staged, dim: c.muted }))
           .child(this.icon(a.program, c))
           .child(div().max_w(130).min_w(0).truncate().child(a.program?.name ?? a.title))
           .child(rest(`${a.space_name} / ${a.tab_name}`, c.muted)))

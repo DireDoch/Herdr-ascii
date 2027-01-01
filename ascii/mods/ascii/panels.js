@@ -1,4 +1,4 @@
-// Shared bits of the big panels (the Git environment, Usage): colours for scene
+// Shared bits of the big panels (the Git environment, Usage, Images): colours for scene
 // roles, the scene painter, the panel frame, where the active space lives, and
 // how a panel opens: a full-window overlay or a tab of its own, as the person
 // picks (`ascii.panelMode`: "overlay" | "tab", switched from any panel header).
@@ -23,7 +23,7 @@ export function paletteId() {
 
 // Theme colour for a semantic role: the palette's own roles (skins.js
 // `rolesFor`, PALETTES.md) first, then panel/scene roles mapped to theme names.
-export function ink(name, t = theme()) {
+function ink(name, t = theme()) {
   const fromArt = Skins.rolesFor(t)[name];
   if (typeof fromArt === "string" && fromArt.startsWith("#")) return fromArt;
   return t[FALLBACK[name]] ?? t[name] ?? t.foreground;

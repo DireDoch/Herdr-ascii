@@ -143,9 +143,10 @@ export function fill(ch, color) {
 
 // [|] working (spins), [!] blocked (pulses), [+] done, [ ] idle; no status: empty.
 // Animations off: the first spinner frame, no pulse.
-export function marker(status, id) {
+// t: other colours, where it lies over something else than the theme's ground.
+export function marker(status, id, t = theme()) {
   if (!status) return div();
-  const s = skin(), t = theme(), anim = animations();
+  const s = skin(), anim = animations();
   const m = (c) => `${s.ml}${c}${s.mr}`;
   const el = div().id(`mk-${id}`).flex_none().whitespace_nowrap();
   if (status === "working") {
