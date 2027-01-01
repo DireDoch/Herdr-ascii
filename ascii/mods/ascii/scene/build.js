@@ -82,6 +82,9 @@ export function look(a, plan, t) {
   return { step: a.step ? a.step(u) % (sprite.steps ?? 1) : 0, alpha: a.alpha ? Math.round(a.alpha(u) * 20) / 20 : 1, x: a.x + (a.dx?.(u) ?? 0), y: a.y + (a.dy?.(u) ?? 0) };
 }
 
+// What moves at beat t: items of motion.js for a scene in letters, else its actors' looks.
+export const looks = (plan, t) => (plan.moves ? plan.moves(t ?? 0) : plan.actors.map((a) => look(a, plan, t ?? plan.pose)));
+
 function* steps(sprite) {
   const all = [];
   for (let s = 0; s < (sprite.steps ?? 1); s++) { const g = grid(sprite.w, sprite.h); sprite.draw(g, s); all.push(yield* body(g)); yield; }

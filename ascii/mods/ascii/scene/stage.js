@@ -6,7 +6,7 @@
 // for it. Else the scene on screen stays until the next one is ready under it. Herdr keeps the
 // memory of every picture it has read: see docs/design/animation-benchmark.md.
 import { View, div, image } from "gpui-kit";
-import { BEAT, look } from "./build.js";
+import { BEAT, looks } from "./build.js";
 import { picks } from "../skins.js";
 import { LOAD, keyOf, load, inMemory, make, keepSize, back, front } from "./store.js";
 
@@ -39,12 +39,7 @@ export default class Stage extends View {
     if (!old || now.on === old || (old.key !== key && now.on?.look === old.look)) return;
     now.on = old; now.next = null; now.job = null; now.beat ??= old.plan.pose; now.rev++;
   }
-  // What moves at this beat: items of motion.js for a scene in letters, else its actors' looks.
-  looksOf(e) {
-    if (!e || e.still) return [];
-    if (e.plan.moves) return e.plan.moves(now.beat ?? 0);
-    e.plan.actors.map((a) => look(a, e.plan, now.beat ?? e.plan.pose));
-  }
+  looksOf(e) { return e && !e.still ? looks(e.plan, now.beat) : []; }
 
   // extra: between two beats, because the look just changed.
   tick(cx, extra = false) {
