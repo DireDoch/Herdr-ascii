@@ -5,6 +5,7 @@ import { spaces, agents, panes, run, theme, nextCommand, setAgentOrder, updates,
 import { skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker } from "./skins.js";
 import { applyLook } from "./themes.js";
 import { openGames } from "./games.js";
+import { togglePanel } from "./panels.js";
 import { startBudgets, budgetLine } from "./budgetstate.js";
 
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3 };
@@ -33,6 +34,7 @@ export default class Sidebar extends View {
         if (c === "picker") openPicker();
         else if (c.startsWith("look.")) applyLook(c.slice(5));
         else if (c === "games") openGames();
+        else if (c === "viewer") togglePanel("viewer");
       }
     });
     startBudgets(cx);

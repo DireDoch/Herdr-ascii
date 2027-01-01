@@ -9,13 +9,38 @@ you can also pick any installed Omarchy theme, or copy one and edit your own. Ea
 breathe, blink or twinkle with their agent's state. See
 [`ascii/PALETTES.md`](ascii/PALETTES.md).
 
+## Images
+
+`ctrl-shift-i`, the `[ Images]` button, or ctrl-click on a picture's or a PDF's path in
+a terminal: the folder on the left, the picture on the right, driven like
+[yazi](https://yazi-rs.github.io). `j`/`k` move, `h`/`l` leave or enter a folder, `J`/`K`
+turn pages, `+`/`-`/`0` zoom (or ctrl-wheel; drag to move around), `o` opens it in your
+usual program. The folder refreshes by itself. Only this computer's files.
+
+PNG, JPEG, GIF and WebP are drawn by Herdr itself. The rest needs a program, asked for by
+name when it's missing:
+
+| Files | Program |
+|---|---|
+| size of every picture; HEIC, AVIF, JXL, TIFF, PSD, XCF, EXR, RAW, ICO, TGA...; big or turned JPEG and PNG | ImageMagick |
+| PDF, AI | poppler |
+| SVG, SVGZ | librsvg |
+| EPS, PS | Ghostscript |
+| moving PNG and AVIF, GIF too big to play as it is | FFmpeg |
+| moving SVG (SMIL and CSS) | Chrome or Chromium, Node.js, FFmpeg |
+
+A moving SVG shows still at first, then moves once filmed (2 to 3 seconds for a short loop;
+up to 12 seconds of animation; kept for next time). Its scripts don't run and it gets no
+network. Animations follow the look picker's switch, and Herdr pauses them while its window
+isn't focused. Prepared pictures stay in `data/ascii-viewer/` for 3 days.
+
 ## Test
 
 ```sh
 python3 check.py                    # every skin x palette x mode: colours, contrast, glyphs
 herdr-app check ascii/mods/ascii    # the mod loads
 python3 tests/shots.py --launch     # opt-in: 50 screenshots from a throwaway window
-node --test tests/*.test.mjs        # pure logic: themes, Git environment, usage, budgets, games
+node --test tests/*.test.mjs        # pure logic, and the Images decoders on real files (skipped when not installed)
 bash tests/sync.test.sh             # sync.sh against a throwaway HERDR_APP_HOME
 bash tests/check-roles.sh           # every part of the mod renders (needs herdr-app)
 ```

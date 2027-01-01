@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 printf "%-12s " new-menu; herdr-app check ascii/mods/ascii-new-menu >/dev/null 2>&1 && echo ok || { echo FAILED; failed=1; }
 node tests/demo-fixtures.mjs > "$tmp/demo.js"
 DEMO_LIMITS=stale node tests/demo-fixtures.mjs > "$tmp/demo-stale.js"
-for role in sidebar tabs status pane picker sort games git:tree git:diff git:changes git:help git:branches git:search git:stashes usage usage:stale budgets; do
+for role in sidebar tabs status pane picker sort games git:tree git:diff git:changes git:help git:branches git:search git:stashes usage usage:stale budgets viewer viewer:error; do
   rm -rf "$tmp/ascii" && cp -r ascii/mods/ascii "$tmp/ascii" && cp "$tmp/demo.js" "$tmp/ascii/demo.js"
   r=${role%%:*}; mode=${role#*:}
   [ "$mode" = stale ] && cp "$tmp/demo-stale.js" "$tmp/ascii/demo.js"
@@ -25,6 +25,14 @@ JS
   cat >> "$tmp/ascii/usage.js" <<'JS'
 import { demoUsage } from "./demo.js";
 Usage.prototype.demo = demoUsage;
+JS
+  # The Images panel on a page of a document, and on a file it can't show.
+  cat >> "$tmp/ascii/view/viewer.js" <<JS
+Viewer.prototype.demo = function () {
+  this.folder = "/pics"; this.list = [{ name: "sub", dir: true }, { name: "a.pdf", dir: false, size: 2048, time: "1" }]; this.sel = 1;
+  if ("$mode" === "error") this.error = "damaged";
+  else this.pic = { image: "icons/claude.svg", w: 600, h: 800, page: 2, pages: 3, vector: true };
+};
 JS
   cat >> "$tmp/ascii/budgetstate.js" <<'JS'
 { const w = (p) => periodWindow(p), now = Date.now();

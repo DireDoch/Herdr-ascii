@@ -107,6 +107,7 @@ export function tilde(path, home) {
 export const PANELS = {
   git: { names: ["Git", "Changes", "Git tree"], props: { role: "git" } },
   usage: { names: ["Usage"], props: { role: "usage" } },
+  viewer: { names: ["Images"], props: { role: "viewer" } },
 };
 export const panelMode = () => (shared("ascii.panelMode") === "tab" ? "tab" : "overlay");
 const overlayKey = (id) => `ascii.overlay.${id}`;
@@ -159,10 +160,20 @@ export function isOpen(id) {
 // environment open in its other mode, only the mode changes.
 export function togglePanel(id) {
   if (isOpen(id)) return closePanel(isGitMode(id) ? "git" : id);
+  if (id === "viewer") setShared("ascii.viewer", null); // the active space's folder
   if (!isGitMode(id)) return openPanel(id);
   const space = activeSpace(), open = panelOpen("git");
   if (space) setGit(space, open ? { mode: id } : { mode: id, cwd: location().cwd });
   if (!open) openPanel("git");
+}
+
+// What the Images panel of the active space should show. `at` tells two requests apart.
+export const askFor = (path) => setShared("ascii.viewer", { path, at: Date.now(), space: activeSpace() });
+
+// Show a picture in the Images panel, opening it if needed.
+export function openImage(path) {
+  askFor(path);
+  if (!panelOpen("viewer")) openPanel("viewer");
 }
 
 // Close it (overlay) or its tab, from inside the panel or from the tab bar.
@@ -187,11 +198,11 @@ export function switchPanelMode(id, m) {
   openPanel(id);
 }
 
-// The header switch: [overlay|tab].
-export function modeSwitch(id, t = theme()) {
+// The header switch: [overlay|tab]. leaving: runs just before the panel moves.
+export function modeSwitch(id, t = theme(), leaving = null) {
   const mode = panelMode();
   const opt = (m) => div().id(`mode-${id}-${m}`).flex_none().text_color(mode === m ? ink("bold", t) : t.dim).hover((x) => x.text_color(t.foreground))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click(() => switchPanelMode(id, m)).child(m);
+    .on_click(() => { if (m !== mode) leaving?.(); switchPanelMode(id, m); }).child(m);
   return h_flex().flex_none().gap(0).text_color(t.dim).child("[").child(opt("overlay")).child("|").child(opt("tab")).child("]");
 }

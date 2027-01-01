@@ -47,7 +47,7 @@ pane headers and the status bar 12px.
 - **Tab bar, 32px**, `chrome` background, bottom border: `[ 1:Claude Code [|] ]`
   per tab (active in accent, others muted; unnamed tabs show their agent's or
   first pane's program name; ` Z` when zoomed), then `[+]` (dim). Right side:
-  `[ Files]` `[ Changes]` `[ Git tree]` `[ Usage]`, `[*Files]` when that panel is open.
+  `[ Files]` `[ Changes]` `[ Git tree]` `[ Usage]` `[ Images]`, `[*Files]` when that panel is open.
 - **Panes**: gap 4, radius 0, 1px `border`, focused pane 1px accent, framed even
   when alone. 24px header: `+--` program icon, name `--` folder (dim, `~` for home), a `-` fill
   to the edge, status marker, `[|]` split right, `[-]` split down, `[Z]` zoom,
@@ -264,6 +264,16 @@ pane headers and the status bar 12px.
   `tag`, ...) and scene roles (`wall`, `flame`, `glass1`, `moss`, ...). It takes the
   palette roles from `rolesFor(theme())` in `skins.js` first, else Herdr theme
   names. Palette id: `palette().id` from `skins.js`.
+  - Images (role `viewer`, `ctrl-shift-i`, `link.js` for ctrl-clicks on paths):
+    `view/viewer.js` (list, picture, keys; every selection raises `turn`, and work that
+    comes back for an older one is dropped), `view/decode.js` (runs the decoders, keeps
+    their pictures), and pure, node-tested `view/formats.js` (extension -> command),
+    `view/folder.js`, `view/fit.js`, `view/timeline.mjs`. `view/svgfilm.mjs` runs in Node,
+    outside Herdr: it films a moving SVG with headless Chrome into an animated WebP.
+    `image()` only reads inside Herdr's home, so originals are linked into
+    `data/ascii-viewer/`. Herdr plays GIF and WebP by itself, but only in a focused
+    window; it shows APNG still. `cx.notify()` throws inside `render`, and is lost in a task
+    spawned from it: react to shared state from a timer. There is no `Intl`.
   - Git environment (role `git`): `env/environment.js` (the view: selection, focus,
     keys), `env/{head,tree,changes,detail,boxes,frame}.js` (drawing), and pure,
     node-tested `env/{layout,keys,rows,inks}.js`, `git/read.js` (what we ask git and
@@ -315,7 +325,7 @@ pane headers and the status bar 12px.
   forest, crt; `themes/ascii.json` (the layout's own, a copy of ascii-dark). The
   layout's root theme is `{ "light": "ascii-light", "dark": "ascii" }`.
   `themes/ascii-live-dark.json` and `-light.json` are written while running: the
-  Omarchy or custom theme on screen, rewritten in place so only colours change. `keys.json`: `{"layout:ascii": {"ctrl-shift-s": "ascii.picker"}}`,
+  Omarchy or custom theme on screen, rewritten in place so only colours change. `keys.json`: `{"layout:ascii": {"ctrl-shift-s": "ascii.picker", "ctrl-shift-i": "ascii.viewer", ...}}`,
   delivered to the sidebar copy through `nextCommand()`; so is
   `herdr-app do ascii.look.<skin>.<palette>.<dark|light|auto>.<on|off>` (any part
   may be empty), which `tests/shots.py` uses.
@@ -328,10 +338,10 @@ pane headers and the status bar 12px.
   `setAgentOrder`, `openOverlay`/`closeOverlay`, `nextCommand`. Commands:
   `space.new|select`, `tab.select|rename|close`, `pane.focus|split|zoom|close`,
   `terminal.peek|pin`, `layout.show|hide|select|resize`, `app.theme|settings|palette`,
-  `mod.open` (`machine-add`), `tab.new {mod}`. Programs: only `git`, `find` and
+  `mod.open` (`machine-add`), `tab.new {mod}`. Programs (the Images panel's decoders apart, listed in README.md): only `git`, `find` and
   `grep`, locally or on the space's machine; files read only under the home
   folder (`readTextFile`), or by `sh` for Omarchy's `colors.toml`; files written:
-  `settings.json` (`appearance`, `theme_mode`), `data/ascii/themes.json` and
+  `settings.json` (`appearance`, `theme_mode`), `data/ascii-viewer/` (Images, 3 days), `data/ascii/themes.json` and
   `themes/ascii-live-*.json`, all in Herdr's own folder. No network.
 
 ## Watch out

@@ -11,7 +11,7 @@ Scène d'essai : 186 × 120 cellules de 5 px (930 × 600), eau animée sur 186 �
 | 150 éléments natifs désynchronisés | 10,5 % | 26 | 37 / 44 ms | 133 Mo | trop cher |
 | 80 `.frames` sur une horloge commune | 5,2 % | 14 | 88 / 125 ms | | **bien pour les petits détails** |
 | 10 `.loop` d'opacité | 6,8 % | 28 | 35 / 36 ms | | à limiter : impose environ 30 i/s |
-| GIF ou WebP animé | 1,2 % | **0** | | 517 / 833 Mo (cumulé) | rejeté : ne s'anime pas |
+| GIF ou WebP animé | 1,2 % | **0** | | 517 / 833 Mo (cumulé) | rejeté : ne s'anime pas (**faux**, voir la note) |
 | 60 PNG échangés par timer | 20 % | 23 | 42 / 58 ms | plus de 700 Mo (cumulé) | rejeté |
 | Texte recalculé par timer | 34 % | 8 | 124 / 128 ms | | rejeté |
 | `paint_path` par timer | 44 % | 7 | 147 / 150 ms | | rejeté |
@@ -19,6 +19,8 @@ Scène d'essai : 186 × 120 cellules de 5 px (930 × 600), eau animée sur 186 �
 | Couches de texte natives (tout) | 26 % | 16 | 81 / 122 ms | 150 Mo | rejeté |
 | **Fond SVG + planches, vue imbriquée** | **4,4 %** | **8,0** | **125 / 133 ms** | 233 Mo | **recommandé** |
 | Même chose sans vue imbriquée | 6,2 % | 11,6 | 86 / 94 ms | 236 Mo | la vue imbriquée évite de recalculer le dashboard |
+
+Note du 2026-12-31 : la fenêtre du banc n'était sans doute pas active (`window().active` vaut `false` dans sway sans écran ni clavier), et Herdr met les images animées en pause dans ce cas. Avec un clavier virtuel (`wtype -s 3000000`), GIF et WebP s'animent. Leur CPU et leur mémoire ci-dessus sont donc ceux d'une image figée.
 
 « Cumulé » : mesuré à la suite d'autres cas, donc surestimé. GPU : 1,7 % au plus dans tous les cas.
 

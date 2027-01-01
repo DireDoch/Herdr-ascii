@@ -1,6 +1,6 @@
 // Herdr ASCII: one mod, one part per place. Layout blocks pass props.role
 // (sidebar, tabs, status); a pane header gets props.pane; the popup gets props.overlay;
-// the big panels (git: the Git environment, usage) come as overlays or mod tabs with their role.
+// the big panels (git: the Git environment, usage, viewer: Images) come as overlays or mod tabs with their role.
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
 import Sidebar from "./sidebar.js";
@@ -12,9 +12,10 @@ import Sort from "./sort.js";
 import Environment from "./env/environment.js";
 import Usage from "./usage.js";
 import Games from "./games.js";
+import Viewer from "./view/viewer.js";
 import Budgets from "./budgetpanel.js";
 
-const PARTS = { sidebar: Sidebar, tabs: Tabs, status: Status, pane: Pane, picker: Picker, sort: Sort, git: Environment, usage: Usage, games: Games, budgets: Budgets };
+const PARTS = { sidebar: Sidebar, tabs: Tabs, status: Status, pane: Pane, picker: Picker, sort: Sort, git: Environment, usage: Usage, games: Games, budgets: Budgets, viewer: Viewer };
 
 function role() {
   const p = props() ?? {};
