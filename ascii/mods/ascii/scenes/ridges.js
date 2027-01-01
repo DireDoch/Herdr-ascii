@@ -7,10 +7,10 @@ import { luminance } from "../themecolors.js";
 export default {
   id: "ridges",
   pose: 300,
-  compose({ w, h, clear, open, p }) {
-    const bg = p.background, day = luminance(bg) > 0.4, u = clear.h, base = clear.y + clear.h;
+  compose({ w, h, clear, p }) {
+    const bg = p.background, day = luminance(bg) > 0.4, base = h - 3, u = base - clear.y, sky = clear.h;
     const ink = day ? p.foreground : p.darker_background, light = day ? mix(bg, "#ffffff", 0.6) : p.foreground, tint = mix(p.accent, p.foreground, 0.25);
-    const orb = { x: clear.x + clear.w * 0.66, y: clear.y + u * 0.34, r: clamp(u * 0.2, 4, 14) };
+    const orb = { x: clear.x + clear.w * 0.66, y: clear.y + sky * 0.36, r: clamp(Math.min(sky * 0.25, clear.w * 0.2), 4, 22) };
     // Far to near: where its line runs, how high it goes, how much of the ink it has.
     const RIDGES = [[0.62, 0.3, 0.018, 0.16], [0.74, 0.26, 0.026, 0.32], [0.86, 0.22, 0.04, 0.52], [1.0, 0.17, 0.065, 0.8]].map(([y, high, f, k], i) => {
       const color = day ? mix(bg, mix(ink, p.accent, 0.35 * (1 - k)), k * 0.8) : mix(mix(bg, tint, 0.3), ink, k), line = [];
@@ -20,22 +20,22 @@ export default {
       }
       return { color, line, edge: mix(color, day ? ink : light, day ? 0.35 : 0.24), grain: mix(color, day ? ink : tint, 0.22) };
     });
-    const cw = open.w + 8;
+    const cw = w + 8;
     const mist = (high, seed, n) => ({ w: cw, h: high, draw(g) {
       for (let y = 0; y < high; y++) for (let x = 0; x < cw; x++) {
         const U = (x / cw) * n, lane = Math.sin(Math.PI * (y + 0.5) / high), v = (fbm(U, y / high * 1.6, seed, 3, n) - 0.4) * 2.1 * lane;
         if (v > 0.05) g.tone(x, y, mix(bg, light, day ? 0.75 : 0.34), clamp(v, 0, 0.9), 0.45);
       }
     } });
-    const strip = (sprite, y, every) => [0, 1].map((k) => ({ sprite, x: open.x + k * cw - 2, y: Math.round(y), period: cw * 4 * every, dx: (t) => -Math.floor(t / every) / 4 }));
-    const trip = Math.ceil((open.w + 14) / 0.5), slot = trip + 180;
+    const strip = (sprite, y, every) => [0, 1].map((k) => ({ sprite, x: k * cw - 2, y: Math.round(y), period: cw * 4 * every, dx: (t) => -Math.floor(t / every) / 4 }));
+    const trip = Math.ceil((w + 14) / 0.5), slot = trip * 2 + 300;
     const birds = [[0, 0, 0], [5, 2.2, 3], [-4.5, 2.8, 5], [9.5, 4.6, 2]].map(([dx, dy, beat]) => ({
-      sprite: "bird", every: 1, x: open.x - 12 + dx, y: clear.y + u * 0.2 + dy, period: slot * 6, step: (t) => [0, 1, 2, 1][Math.floor((t + beat) / 2) % 4],
+      sprite: "bird", every: 1, x: -12 + dx, y: clear.y + u * 0.2 + dy, period: slot * 6, step: (t) => [0, 1, 2, 1][Math.floor((t + beat) / 2) % 4],
       alpha: (t) => (now(t, slot, trip, 12, 6) < 0 ? 0 : 1), dx: (t) => Math.max(0, now(t, slot, trip, 12, 6)) * 0.5, dy: (t) => Math.round(Math.sin(Math.max(0, now(t, slot, trip, 12, 6)) * 0.06) * 12) / 4,
     }));
     const size = Math.ceil(orb.r * 6), stars = [];
     for (let i = 0; !day && stars.length < 9 && i < 150; i++) {
-      const x = open.x + 2 + Math.floor(hash(i, 1, 601) * (open.w - 5)), y = open.y + 1 + Math.floor(hash(i, 2, 601) * u * 0.42), period = 36 + Math.floor(hash(i, 3, 601) * 60);
+      const x = 2 + Math.floor(hash(i, 1, 601) * (w - 5)), y = 1 + Math.floor(hash(i, 2, 601) * u * 0.42), period = 36 + Math.floor(hash(i, 3, 601) * 60);
       if (Math.hypot(x - orb.x, y - orb.y) > orb.r * 1.7 && RIDGES[0].line[clamp(x, 0, w - 1)] > y + 5) stars.push({ sprite: "star", x, y, period, alpha: (t) => 0.2 + 0.8 * wave(t, period, i * 7) });
     }
     return {
@@ -73,7 +73,7 @@ export default {
         }
       },
       sprites: {
-        halo: { w: size, h: size, draw(g) { g.glow(size / 2, size / 2, size / 2, size / 2, day ? p.accent : light, 0.3); } },
+        halo: { soft: true, w: size, h: size, draw(g) { g.glow(size / 2, size / 2, size / 2, size / 2, day ? p.accent : light, 0.3); } },
         high: mist(Math.round(u * 0.2), 160, 5), low: mist(Math.round(u * 0.17), 170, 4),
         bird: { w: 4, h: 3, steps: 3, draw(g, s) { const y = [0.4, 1.3, 2.1][s]; g.line([[0.4, y], [1.4, 1.1 + (s - 1) * 0.1], [2, 1.5], [2.6, 1.1 + (s - 1) * 0.1], [3.6, y]], day ? ink : mix(bg, "#000000", 0.45), 0.36); } },
         star: { w: 3, h: 3, draw(g) { g.dot(1, 1, p.bright_foreground, 1); } },

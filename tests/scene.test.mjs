@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SCENES, FALLBACK, sceneFor } from "../ascii/mods/ascii/scene/index.js";
-import { plan, look, build, cellFor, MOST, SLOW } from "../ascii/mods/ascii/scene/build.js";
+import { plan, look, build, cellFor, MOST, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { place } from "../ascii/mods/ascii/env/layout.js";
 import { completePalette, readTheme } from "../ascii/mods/ascii/themecolors.js";
@@ -32,8 +32,8 @@ for (const scene of all) {
         assert.doesNotMatch(text, /NaN|undefined|null|Infinity/, `${size} ${name}`);
       }
       assert.ok(p.w * p.h <= MOST * 1.05 && slices > 20);
-      const px = Object.values(p.sprites).reduce((n, s) => n + s.w * s.h * (s.steps ?? 1), 0) * p.cell ** 2;
-      assert.ok(px <= Math.max(500_000, size[0] * size[1] * 0.75), `${size}: sprites hold ${Math.round(px / 1000)}k px`);
+      const px = Object.values(p.sprites).reduce((n, s) => n + s.w * s.h * (s.steps ?? 1) * (s.soft ? SOFT ** 2 : 1), 0) * p.cell ** 2;
+      assert.ok(px <= Math.max(500_000, size[0] * size[1]), `${size}: sprites hold ${Math.round(px / 1000)}k px`);
     }
   });
 

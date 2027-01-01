@@ -74,8 +74,8 @@ pane headers and the status bar 12px.
     with `ascii.animations` false they stay on frame 0.
   - Header `+-- title -- ~/repo (branch ^ahead v behind) ------ [..] [r] [overlay|tab] [x] +`.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
-    text 12, theme colours only (the skin has no effect), 1px frames, 90% opaque, over
-    an illustrated scene that goes with the theme. One per space, always the same
+    text 12, theme colours only (the skin has no effect), 1px frames of glass
+    (`env/inks.js`) over an illustrated scene that fills the panel and goes with the theme. One per space, always the same
     places (`env/layout.js`):
     - **Head**, two lines: folder, branch `→ upstream ↑n ↓n`, HEAD and its age;
       `1 Changes` `2 Git tree`, counts (in conflict, staged, modified, untracked,
@@ -94,8 +94,9 @@ pane headers and the status bar 12px.
       700x220 there is no clear zone and it opens under the list.
     - **Scene** (`scene/`, one file each in `scenes/`): `tokyo-night` for that theme and
       the custom ones made from it, `ridges` (mountains in mist) for all others. Stars,
-      clouds, windows, beacons and a train every two minutes or so; still with
-      Animations off. Its pictures are written to `mods/ascii-scene/` (made again when
+      clouds, windows, beacons and a train every two minutes or so, moving under the frames too,
+      whatever is open; still with Animations off.
+      Text stays at 4.5:1 or more. Its pictures are written to `mods/ascii-scene/` (made again when
       missing; safe to delete).
     - **Keys** (`env/keys.js`: one table runs them, writes `?` and the bottom line;
       a key has one meaning everywhere). Move `j k ↑ ↓ PgUp PgDn g G`; history `h`

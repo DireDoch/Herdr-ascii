@@ -71,6 +71,18 @@ Avec un seul grand fond net, chaque changement gardait environ 13 Mo (+113 Mo ap
 
 Non mesuré : changements d'espace répétés, GPU sous charge, batterie.
 
+### Scène plein panneau (2026-12-31, second passage)
+Même instance, panneau de 819×532 (zoom 1,1) ou 1091×614 en overlay.
+
+| Mesure | Résultat |
+|---|---|
+| CPU, scène animée | 4,2 % en onglet, 4,4 % en overlay ; 0,8 % onglet caché |
+| Redessins de la scène | environ 4 par seconde, aussi avec un détail ou un diff ouvert ; 0 si cachée ou sans animation |
+| 10 changements de thème (6 thèmes) | +26 Mo (182 → 208) |
+| Overlay et onglet en alternance pendant la préparation | la scène de la bonne taille revient à chaque fois (3 essais) |
+
+Panneau plus petit que dans le tableau précédent : les chiffres de mémoire ne se comparent pas directement.
+
 ## Limite de Herdr à connaître
 Herdr repeint toute la fenêtre dès qu'un élément change. « Ne redessiner que les zones qui changent » se traduit donc par : seule la vue de la scène est recalculée, jamais le dashboard. 8 i/s est un maximum ; si rien ne bouge à un battement, rien n'est redessiné.
 

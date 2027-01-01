@@ -4,7 +4,7 @@ import { div } from "gpui-kit";
 import { count, plural } from "./rows.js";
 import { inside, frame, lines, line, cell, rest, empty, button } from "./frame.js";
 
-export function changesView(rect, { repo, rows, sel, on, scroll, pick, commitTool }, c) {
+export function changesView(rect, { repo, rows, sel, on, thick, scroll, pick, commitTool }, c) {
   const size = inside(rect), files = rows.filter((r) => !r.head).length;
   const row = (i) => {
     const r = rows[i];
@@ -18,7 +18,7 @@ export function changesView(rect, { repo, rows, sel, on, scroll, pick, commitToo
       .when(Boolean(r.from), (e) => e.child(div().flex_none().max_w(180).truncate().text_color(c.muted).child(`← ${r.from}`)))
       .children(r.binary ? [cell("binary", c.muted)] : r.add === undefined ? [] : [cell(`+${r.add}`, c.good), cell(`-${r.del}`, c.bad)]);
   };
-  return frame("git-changes", rect, { title: `Changes   ${plural(files, "file")}`, on, right: [button("commit-tool", "diff & commit", c.muted, c, commitTool)] },
+  return frame("git-changes", rect, { title: `Changes   ${plural(files, "file")}`, on, thick, right: [button("commit-tool", "diff & commit", c.muted, c, commitTool)] },
     rows.length ? lines("change-rows", size, { count: rows.length, key: (i) => rows[i].key, row, scroll, pick })
       : empty(repo.error ?? (repo.loaded ? "Nothing to commit, the working tree is clean." : "Looking at the working tree..."), c), c);
 }

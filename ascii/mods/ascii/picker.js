@@ -82,8 +82,7 @@ export default class ThemePicker extends View {
             .hover((x) => x.text_color(on ? t.accent_foreground : t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; setMode(m); cx.notify(); })
             .child(m === "auto" ? "auto (system)" : m);
-        })))
-        .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child("for the herdr ascii palettes"));
+        })));
       if (r.kind === "budgets") {
         const b = budgetConfig();
         return line(i, "budgets").text_color(t.foreground)
