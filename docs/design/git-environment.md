@@ -51,7 +51,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 
 ## 2. Contraintes acquises (brief)
 - Positions des informations Git identiques quel que soit le thème.
-- Skin ASCII sans effet sur cet environnement ; un seul système de thèmes, l'existant.
+- Skin sans effet sur les cadres et le texte de cet environnement ; un seul système de thèmes, l'existant. Révisé le 2027-01-01 : le skin choisit comment la scène est dessinée ([ADR 0002](../adr/0002-one-scene-five-profiles.md)).
 - Animations coupées : une image représentative fixe de la même scène.
 - Le graphe ne montre que des données Git réelles.
 - Scènes originales ; fichiers Omarchy jamais modifiés.
@@ -205,6 +205,8 @@ Pour Tokyo Night, Miasma et toutes les suivantes :
 
 Exception du 2026-12-31 : pour Tokyo Night, l'utilisateur a demandé de livrer et de fusionner une fois testé, en la suivant dans son Herdr. La règle reste entière pour Miasma et les suivantes.
 
+Révisé le 2027-01-01 : l'utilisateur a refusé cette animation, trop organique. Tokyo Night est refaite en caractères et repasse par les deux étapes ; elle reste fixe jusqu'à l'approbation de son image.
+
 Les concepts des 23 autres scènes sont approuvés en liste avant leur développement. Même exigence pour toutes : identité propre et mouvements adaptés au sujet, jamais une variation de couleurs ni une illustration générique.
 
 ## 4. Idées rejetées
@@ -241,6 +243,9 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js`, `env/boxes.js`, `env/frame.js` | cadres | non |
 | `scene/kit.js` | bruit, temps, tramage, grille → SVG | oui |
 | `scene/build.js` | scène + palette + taille → images et position des acteurs | oui |
+| `scene/cells.js` | matières → caractères : formes, trames, braille, SVG | oui |
+| `scene/profiles.js` | un profil par skin | oui |
+| `scene/glyphs.js` | contours des caractères, générés par `tools/scene-glyphs.py` | oui |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
 | `scene/index.js` | thème → scène, repli compris | oui |
 | `scenes/<slug>.js` | une scène par fichier | oui |
@@ -274,12 +279,27 @@ export default {
 - L'image fixe est écrite deux fois : entière à 40 % de sa taille (vue à travers les cadres) et nette autour de `clear`. Une lueur (`soft`) est gardée au quart de sa taille.
 - Ajouter une scène : un fichier dans `scenes/`, une ligne dans `scene/index.js`.
 
+### Scène en caractères
+```js
+export default {
+  id: "tokyo-night",
+  letters: true,
+  compose({ cols, rows, clear }) {              // en caractères de 1 x 2
+    return { subject, *paint(s, p) {} };        // en échantillons : 3 x 6 par caractère, carrés
+  },
+};
+```
+- La scène ne nomme que des matières et des lumières ; le profil du skin choisit le caractère. Un skin inconnu est dessiné en ASCII.
+- ASCII et Rogue : caractères imprimables sur 7 bits seulement. DOS : 16 couleurs au plus.
+- Caractère de 4 x 8 px, agrandi pour rester sous environ 21 000. Mêmes règles de contraste (`SCENERY`), de couleurs et de poids (1 Mio) que les autres scènes.
+- Pas encore d'acteurs : rien ne bouge, donc aucun battement ne redessine.
+
 ### Horloge
 - Un seul timer, 125 ms, dans `stage.js`. Il ne notifie que si quelque chose change. Les mouvements lents changent un battement sur deux (4 i/s) ; seuls les rapides (`every: 1`) vont à 8.
 - En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées. Ouvrir un détail ou un diff, changer de mode ou de taille ne l'arrête pas.
 
-### Changement de thème
-Préparation par tranches hors rendu, annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Deux jeux d'images servent à tour de rôle : revenir à la taille ou au thème d'avant ne redessine rien. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
+### Changement de thème, de skin ou de taille
+Préparation par tranches hors rendu, annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Six jeux d'images, un par skin et un de plus, le plus ancien étant remplacé : revenir à un skin, un thème ou une taille récents ne redessine rien. C'est aussi ce qui borne la mémoire, car Herdr ne libère pas une image remplacée. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
 
 ### Signaux déjà traités
 - Mémoire persistante par arbre de travail (machine + dossier git) : branche et hash de HEAD.
@@ -314,6 +334,7 @@ Chaque PR est utilisable seule, sur une branche `claude/…`, avec la CI verte. 
 | 4 | Environnement unique : deux modes, cadres, touches, fond uni ; retrait du donjon et de la minimap | le dashboard complet, sans art |
 | 5 ✓ | Moteur de scènes et scène de repli | animation, pause, mode fixe, mémoire |
 | 6 ✓ | Tokyo Night | l'image fixe, puis l'animation |
+| 6 bis | Tokyo Night en caractères, un profil par skin | l'image fixe dans les cinq skins ; l'animation ensuite |
 | 7 | Miasma | l'image fixe, puis l'animation |
 | 8 | Signaux Git | un commit réel déclenche un seul événement |
 | 9 et + | Les 23 autres scènes, par lots de 3 ou 4 | chaque scène |

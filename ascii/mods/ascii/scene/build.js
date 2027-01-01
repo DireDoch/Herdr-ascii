@@ -9,11 +9,17 @@
 //   actors    [{ sprite, x, y, period, step?(t), alpha?(t), dx?(t), dy?(t), every? }], back to
 //             front; t is the beat (8 a second). They repeat after `period` beats, and
 //             change every `every` beats: SLOW unless said, 1 for what goes fast.
+// A scene that says `letters` is drawn with characters instead, by the skin (cells.js,
+// profiles.js): compose({ cols, rows, clear }), in cells of 1 x 2, answers subject and
+// paint(samples, p). It has no actors yet: nothing moves.
 // p: the theme's palette under Omarchy's names. No colour of its own, only mixes of those.
 // The scene fills the panel and moves all over it: frames are glass. clear: where none of
 // them lies while nothing is enlarged.
 import { grid, body, svg } from "./kit.js";
+import { canvas, read, picture, calm, SW, SH } from "./cells.js";
+import { profileFor } from "./profiles.js";
 import { GAP } from "../env/layout.js";
+import { SCENERY } from "../env/inks.js";
 
 // Slow things move every other beat: half the redraws, and nobody can tell.
 export const SLOW = 2, BEAT = 125, CELL = 4, MOST = 42000;
@@ -21,8 +27,13 @@ export const SLOW = 2, BEAT = 125, CELL = 4, MOST = 42000;
 // The cell grows on a big panel, so a scene costs about the same everywhere.
 export const cellFor = ({ width, height }) => Math.max(CELL, Math.ceil(Math.sqrt((width * height) / MOST) * 2) / 2);
 
+// A character's width, in px: small enough to draw with, large enough to be read.
+export const LETTER = 4, MOST_LETTERS = 21000;
+export const letterFor = ({ width, height }) => Math.max(LETTER, Math.ceil(Math.sqrt((width * height) / 2 / MOST_LETTERS) * 2) / 2);
+
 // size: the panel's, in px. rects: env/layout.js's for that size, with nothing enlarged.
-export function plan(scene, size, rects, p) {
+export function plan(scene, size, rects, p, skin) {
+  if (scene.letters) return letters(scene, size, rects, p, skin);
   const cell = cellFor(size), w = Math.ceil(size.width / cell), h = Math.ceil(size.height / cell);
   const { view } = rects;
   const inCells = (r) => { const x = Math.ceil(r.x / cell), y = Math.ceil(r.y / cell); return { x, y, w: Math.floor((r.x + r.w) / cell) - x, h: Math.floor((r.y + r.h) / cell) - y }; };
@@ -30,6 +41,23 @@ export function plan(scene, size, rects, p) {
   const clip = { x: x / cell, y: y / cell, w: (size.width - x) / cell, h: (view.h + 2 * GAP) / cell };
   const parts = scene.compose({ w, h, clear: inCells(view), p });
   return { scene, cell, w, h, clip, pose: scene.pose, ...parts };
+}
+
+// The same, in letters. Its unit is the sample, so everything after this holds for both.
+function letters(scene, size, { view }, p, skin) {
+  const wide = letterFor(size), high = wide * 2, cols = Math.ceil(size.width / wide), rows = Math.ceil(size.height / high), cell = wide / SW;
+  const x = Math.ceil(view.x / wide), y = Math.ceil(view.y / high), clear = { x, y, w: Math.floor((view.x + view.w) / wide) - x, h: Math.floor((view.y + view.h) / high) - y };
+  const left = view.x - GAP, top = view.y - GAP, clip = { x: left / cell, y: top / cell, w: (size.width - left) / cell, h: (view.h + 2 * GAP) / cell };
+  return { scene, cell, w: cols * SW, h: rows * SH, cols, rows, clip, pose: 0, p, profile: profileFor(skin), sprites: {}, actors: [], ...scene.compose({ cols, rows, clear }) };
+}
+// What lies under text is kept calm; what stands in the clear has all its light.
+function* typed(plan) {
+  const { p, cols, rows, profile, clip: o } = plan, s = canvas(cols, rows);
+  yield* plan.paint(s, p);
+  const seen = yield* read(s, profile, p), x = Math.floor(o.x / SW), y = Math.floor(o.y / SH);
+  const back = yield* picture(seen, profile, { tone: calm(p.darker_background, p.foreground, SCENERY), rich: false });
+  const front = yield* picture(seen, profile, { part: { x, y, w: Math.ceil((o.x + o.w) / SW) - x, h: Math.ceil((o.y + o.h) / SH) - y } });
+  return { back: svg({ x: 0, y: 0, w: plan.w, h: plan.h }, plan.cell * BACK, back), front: svg(o, plan.cell, front), sheets: {} };
 }
 
 // What an actor looks like at a beat.
@@ -54,6 +82,7 @@ const own = (text, tag) => text.replace(/id="([wg]\d+)"/g, `id="$1${tag}"`).repl
 const BACK = 0.4;
 export const SOFT = 0.25;
 export function* build(plan, { still = false } = {}) {
+  if (plan.scene.letters) return yield* typed(plan);
   const { w, h, cell, clip: o } = plan, g = grid(w, h), drawn = {}, sheets = {};
   yield* plan.paint(g);
   let base = yield* body(g);

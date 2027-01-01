@@ -16,6 +16,7 @@ import { chosen } from "../themes.js";
 import { completePalette, paletteFromHerdr } from "../themecolors.js";
 import { sceneFor } from "../scene/index.js";
 import Stage from "../scene/stage.js";
+import { skin } from "../skins.js";
 import { inks } from "./inks.js";
 import { ROW, inside, cell, rest, button } from "./frame.js";
 import { headView } from "./head.js";
@@ -111,7 +112,7 @@ export default class Environment extends View {
       const theme0 = chosen(), palette = completePalette(theme0?.palette ?? {}) ?? paletteFromHerdr(theme());
       this.art = { at: now, scene: sceneFor(theme0), palette };
     }
-    return { scene: this.art.scene, palette: this.art.palette, size: this.size, rects, still: !animated() };
+    return { scene: this.art.scene, palette: this.art.palette, size: this.size, rects, skin: skin().id, still: !animated() };
   }
 
   // Four looks a second at what costs nothing; git only when something changed.

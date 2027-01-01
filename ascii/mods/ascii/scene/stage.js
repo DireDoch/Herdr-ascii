@@ -1,25 +1,27 @@
 // The scene on screen: a view of its own under the Git environment, so a beat redraws this
 // and never the dashboard. It asks `feed()` what to show: null when nobody can see it, else
-// { scene, size, rects, palette, still }.
+// { scene, size, rects, palette, skin, still }.
 //
 // Pictures are prepared off render, a few milliseconds at a time, then written next to the
-// mod (writing inside it would reload it), in one of two folders used in turn: the scene on
-// screen keeps moving until the next one is ready under it, and going back to the size or
-// theme before finds its pictures made. See docs/design/animation-benchmark.md.
+// mod (writing inside it would reload it), in one of a few folders, the one left alone the
+// longest: the scene on screen stays until the next one is ready under it, and going back to
+// a skin, a theme or a size finds its pictures made. Herdr keeps the memory of every picture
+// it has read, so a folder for each skin and one more is also what costs the least. See docs/design/animation-benchmark.md.
 import { View, div, image } from "gpui-kit";
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { BEAT, plan, look, build } from "./build.js";
 
-const FOLDER = "mods/ascii-scene", SETS = ["a", "b"], VERSION = 3; // VERSION: up when kit.js or a scene draws differently
+const FOLDER = "mods/ascii-scene", SETS = ["a", "b", "c", "d", "e", "f"], VERSION = 4; // VERSION: up when kit.js or a scene draws differently
 const SLICE = 7, REST = 5, SETTLE = 350, LOAD = 450, DEAD = 2500; // ms: work, pause, how long a new size must hold, and for Herdr to read pictures
 
 // Shared by every copy of the view: one clock, and what is on screen. on, next: { key, plan,
 // still, set }; next is already drawn, under `on`. job: the preparation under way. A view that
 // closes takes its work with it, without a word: a job not heard of for DEAD ms is over.
-const now = { on: null, next: null, job: null, beat: null, rev: 0 };
+// used: the folders, the last one shown at the end.
+const now = { on: null, next: null, job: null, beat: null, rev: 0, used: [...SETS] };
 
 const textHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
-const keyOf = (f) => [VERSION, f.scene.id, Math.round(f.size.width), Math.round(f.size.height), textHash(JSON.stringify(f.palette)), f.still ? "still" : "live"].join(" ");
+const keyOf = (f) => [VERSION, f.scene.id, Math.round(f.size.width), Math.round(f.size.height), textHash(JSON.stringify(f.palette)), f.scene.letters ? f.skin : f.still ? "still" : "live"].join(" ");
 const pathOf = (name) => `${appHome()}/${FOLDER}/${name}`;
 
 async function put(name, text) {
@@ -56,11 +58,11 @@ export default class Stage extends View {
     now.next = null;
     cx.spawn(async (cx) => {
       try {
-        const next = plan(f.scene, f.size, f.rects, f.palette), names = f.still ? [] : Object.keys(next.sprites);
+        const next = plan(f.scene, f.size, f.rects, f.palette, f.skin), names = f.still ? [] : Object.keys(next.sprites);
         let set = null;
         for (const s of SETS) if (!set && (await readTextFile(pathOf(`${s}/key.txt`))) === key && (await readTextFile(pathOf(`${s}/front.svg`)))) set = s;
         if (!set) {
-          set = SETS.find((s) => s !== now.on?.set);
+          set = now.used.find((s) => s !== now.on?.set);
           const work = build(next, { still: f.still });
           let s, start = Date.now();
           while (!(s = work.next()).done) if (Date.now() - start > SLICE) { await cx.sleep(REST); if (!wanted()) return; start = Date.now(); }
@@ -74,6 +76,7 @@ export default class Stage extends View {
         }
         if (!mine()) return;
         next.files = Object.fromEntries(names.map((n, i) => [n, `${FOLDER}/${set}/${i}.svg`]));
+        now.used = [...now.used.filter((s) => s !== set), set];
         now.next = { key, plan: next, still: f.still, set }; now.rev++;
         await cx.sleep(LOAD);
         if (!mine()) return;
