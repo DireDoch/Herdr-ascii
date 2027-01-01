@@ -12,10 +12,8 @@ import { Repo } from "../git/repo.js";
 import * as K from "./keys.js";
 import * as W from "./rows.js";
 import { place } from "./layout.js";
-import { chosen } from "../themes.js";
-import { completePalette, paletteFromHerdr } from "../themecolors.js";
-import { sceneFor } from "../scene/index.js";
 import Stage from "../scene/stage.js";
+import { wanted, early, lastSize } from "../scene/store.js";
 import { skin } from "../skins.js";
 import { inks } from "./inks.js";
 import { ROW, inside, cell, rest, button } from "./frame.js";
@@ -39,7 +37,9 @@ const NO_REPO = { status: null, stats: {}, states: [], commits: [], graph: [], s
 export default class Environment extends View {
   init(_props, cx) {
     this.overlay = Boolean(props()?.overlay);
-    this.size = { width: 1000, height: 640 };
+    // As it was the last time, so the first frame already has its scene.
+    this.guess = lastSize();
+    this.size = this.guess ?? { width: 1000, height: 640 };
     this.later = {}; // scrolls that wait for their list's first layout
     this.box = null; this.said = null; this.states = false; this.kept = {}; this.turn = 0;
     this.scroll = Object.fromEntries(SCROLLS.map((n) => [n, VirtualListScrollHandle.new()]));
@@ -105,14 +105,10 @@ export default class Environment extends View {
   // What the scene needs to know; null while nobody can see it. Its frames are those of
   // this size with nothing enlarged: reading a diff never moves the picture, nor stops it.
   scene(fresh) {
-    if (!this.s || !this.sized || window()?.visible === false || !this.shown()) return null;
-    const rects = place(this.size);
-    const now = Date.now();
-    if (fresh || !this.art || now - this.art.at > 500) {
-      const theme0 = chosen(), palette = completePalette(theme0?.palette ?? {}) ?? paletteFromHerdr(theme());
-      this.art = { at: now, scene: sceneFor(theme0), palette };
-    }
-    return { scene: this.art.scene, palette: this.art.palette, size: this.size, rects, skin: skin().id, still: !animated() };
+    if (!this.s || !(this.sized || this.guess) || early() || window()?.visible === false || !this.shown()) return null;
+    const at = Date.now();
+    if (fresh || !this.art || at - this.art.at > 500) this.art = { at, ...wanted(this.size) };
+    return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated() };
   }
 
   // Four looks a second at what costs nothing; git only when something changed.

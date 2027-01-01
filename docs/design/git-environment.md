@@ -247,6 +247,8 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `scene/profiles.js` | un profil par skin | oui |
 | `scene/glyphs.js` | contours des caractères, générés par `tools/scene-glyphs.py` | oui |
 | `scene/draw.mjs` | les mêmes images, faites par Node et écrites sur le disque | oui |
+| `scene/store.js` | images sur le disque et en mémoire, clés, dessin | non |
+| `scene/ahead.js` | prépare la scène avant l'ouverture | non |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
 | `scene/index.js` | thème → scène, repli compris | oui |
 | `scenes/<slug>.js` | une scène par fichier | oui |
@@ -300,7 +302,7 @@ export default {
 - En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées. Ouvrir un détail ou un diff, changer de mode ou de taille ne l'arrête pas.
 
 ### Changement de thème, de skin ou de taille
-Préparation par Node (`scene/draw.mjs`) ; sans Node, par tranches hors rendu dans Herdr, plus lentement. Une fois la scène affichée, les autres skins sont dessinés d'avance. Un skin déjà vu revient dès qu'on le choisit, sans attendre le battement suivant (`picked()` dans `skins.js`). Annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Six jeux d'images, un par skin et un de plus, le plus ancien étant remplacé : revenir à un skin, un thème ou une taille récents ne redessine rien. C'est aussi ce qui borne la mémoire, car Herdr ne libère pas une image remplacée. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
+L'image est prête avant l'ouverture. Dans la barre d'onglets, `scene/ahead.js` fait dessiner par Node (`scene/draw.mjs`) la scène du moment à la dernière taille du panneau, puis la fait lire par Herdr hors de vue : elle est dans la première image du panneau. Quand l'apparence ne bouge plus depuis 2 s, les autres skins et tous les thèmes de la bibliothèque sont dessinés sur le disque : un thème ajouté plus tard en profite sans rien déclarer. Sans Node, Herdr dessine par tranches, plus lentement, et rien n'est fait d'avance pour les autres thèmes. Annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Un dossier par image, nommé d'après ce qu'elle montre et jamais réécrit ; au-delà de 120, les plus anciens partent. Herdr ne libère pas une image lue : la mémoire dépend des apparences vues, pas de celles dessinées. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
 
 ### Signaux déjà traités
 - Mémoire persistante par arbre de travail (machine + dossier git) : branche et hash de HEAD.

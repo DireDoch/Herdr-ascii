@@ -141,19 +141,24 @@ test("tools: the cell grows with the panel; rare events stay in their slot; nois
   for (let y = 0; y < 3; y += 0.7) assert.ok(Math.abs(noise(0.3, y, 1, 6) - noise(6.3, y, 1, 6)) < 1e-9);
 });
 
-test("Node's pictures are those Herdr would draw, each set with its key", async () => {
-  const { execFileSync } = await import("node:child_process"), { mkdtempSync, readFileSync: read, readdirSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
+test("Node's pictures are those Herdr would draw; done ones stay, old ones go", async () => {
+  const { execFileSync } = await import("node:child_process"), { mkdtempSync, mkdirSync, writeFileSync, utimesSync, readFileSync: read, readdirSync, statSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
   const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height }, rects = place(size);
+  const draw = (jobs, more) => execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, size, rects, jobs, ...more })]);
   try {
-    for (const scene of all) {
-      const jobs = [{ set: "a", key: "one", skin: "ascii" }, { set: "b", key: "two", skin: "dos" }];
-      execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, scene: scene.id, size, rects, palette: DARK, still: false, jobs })]);
-      for (const { set, key, skin } of jobs) {
-        const p = planned(scene, SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, set, name), "utf8");
-        assert.equal(at("key.txt"), key); assert.equal(at("back.svg"), made.back); assert.equal(at("front.svg"), made.front);
-        Object.keys(p.sprites).forEach((name, i) => assert.equal(at(`${i}.svg`), made.sheets[name]));
-        assert.ok(readdirSync(join(folder, set)).every((name) => !name.endsWith(".new")));
-      }
+    const jobs = all.flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/-/g, ""), key: `${scene.id} ${skin}`, scene: scene.id, skin, palette: DARK, still: false })));
+    draw(jobs);
+    for (const { dir, key, scene, skin } of jobs) {
+      const p = planned(all.find((s) => s.id === scene), SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, dir, name), "utf8");
+      assert.equal(at("key.txt"), key); assert.equal(at("back.svg"), made.back); assert.equal(at("front.svg"), made.front);
+      Object.keys(p.sprites).forEach((name, i) => assert.equal(at(`${i}.svg`), made.sheets[name]));
+      assert.ok(readdirSync(join(folder, dir)).every((name) => /\.(svg|txt)$/.test(name)));
     }
+    const first = jobs[0].dir, before = statSync(join(folder, first, "back.svg")).mtimeMs;
+    for (const [name, age] of [["old1", 300], ["old2", 200], ["kept", 400]]) { mkdirSync(join(folder, name)); const f = join(folder, name, "key.txt"); writeFileSync(f, name); utimesSync(f, new Date(Date.now() - age * 1000), new Date(Date.now() - age * 1000)); }
+    mkdirSync(join(folder, "not-ours")); mkdirSync(join(folder, "nokey"));
+    draw(jobs, { keep: ["kept"], most: jobs.length + 2 });
+    assert.equal(statSync(join(folder, first, "back.svg")).mtimeMs, before);
+    assert.deepEqual(readdirSync(folder).sort(), [...jobs.map((j) => j.dir), "kept", "nokey", "not-ours", "old2"].sort());
   } finally { rmSync(folder, { recursive: true }); }
 });

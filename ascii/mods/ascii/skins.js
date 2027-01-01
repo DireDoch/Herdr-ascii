@@ -29,10 +29,10 @@ export const isLight = () => settings()?.dark === false;
 export const animations = () => shared("ascii.animations") !== false;
 export const setAnimations = (on) => setShared("ascii.animations", Boolean(on));
 
-// Settled as soon as a skin or a theme is picked, for who can't wait for its next beat.
-let waiting = [];
-export const picked = () => new Promise((done) => waiting.push(done));
-export function tellPicked() { const all = waiting; waiting = []; for (const done of all) done(); }
+// How many times a skin or a theme was picked: cheap to watch, for who can't wait for its
+// next beat.
+export let picks = 0;
+export function tellPicked() { picks++; }
 
 export function applySkin(s) {
   if (!s.ready) return;

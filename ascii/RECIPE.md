@@ -284,17 +284,18 @@ pane headers and the status bar 12px.
     how its answers read), `git/graph.js` (exact lanes, no cap). `git/repo.js` loads,
     watches and caches a repository. Shared key `ascii.git`:
     `{ <space id>: { mode, cwd } }`.
-  - Scenes: `scene/stage.js` (the nested view, its clock and files), and pure,
+  - Scenes: `scene/stage.js` (the nested view and its clock), `scene/store.js` (files), and pure,
     node-tested `scene/{kit,build,index}.js` and `scenes/*.js`. To add one: a file
     there, a line in `scene/index.js`; the contract is at the top of `scene/build.js`.
     A scene with `letters: true` names materials, never characters: `scene/cells.js` reads
     3x6 samples a cell, `scene/profiles.js` has each skin choose the character and its colour.
     Pictures are made by `node scene/draw.mjs`, over ten times faster than Herdr's engine;
-    without Node, `stage.js` makes them itself.
+    without Node, `scene/store.js` makes them in Herdr. `scene/ahead.js`, in the tab bar, has
+    them ready before the panel opens, for every theme of the library.
     Characters are drawn as outlines from `scene/glyphs.js`, made by
     `uvx --from fonttools python ascii/tools/scene-glyphs.py` (JetBrains Mono, OFL): add one
     to `SET` there before using it.
-    When a scene draws differently, raise `VERSION` in `stage.js`: pictures on disk are
+    When a scene draws differently, raise `VERSION` in `store.js`: pictures on disk are
     kept until their key changes.
   - Git only reads (`--no-optional-locks -c core.fsmonitor=false ...`), on the
     space's machine, 15s timeout. One look: `rev-parse`, `status`, `diff --numstat`
