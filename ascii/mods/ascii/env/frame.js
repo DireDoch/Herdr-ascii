@@ -6,10 +6,10 @@ export const ROW = 20, TITLE = 24, CHAR = 7.25; // CHAR: one letter at text size
 
 const at = (el, r) => el.absolute().left(r.x).top(r.y).w(r.w).h(r.h);
 
-// A frame: a title line, then its content. on: it has the keyboard.
-// solid: nothing shows through, for what lies over the subject of the scene.
-export function frame(id, r, { title, right = [], on = false, solid = false }, content, c) {
-  return at(v_flex().id(id), r).bg(solid ? c.frame : c.glass).border(1).border_color(on ? c.focus : c.line).overflow_hidden()
+// A frame: a title line, then its content. on: it has the keyboard. thick: it can lie over
+// the scene's subject.
+export function frame(id, r, { title, right = [], on = false, thick = false }, content, c) {
+  return at(v_flex().id(id), r).bg(thick ? c.thick : c.glass).border(1).border_color(on ? c.focus : c.line).overflow_hidden()
     .child(h_flex().h(TITLE).flex_none().px(8).gap(8).items_center()
       .child(div().flex_1().min_w(0).truncate().text_color(on ? c.accent : c.muted).child(title)).children(right))
     .child(content);

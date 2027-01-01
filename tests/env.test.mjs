@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { place, PAD } from "../ascii/mods/ascii/env/layout.js";
 import * as K from "../ascii/mods/ascii/env/keys.js";
 import * as W from "../ascii/mods/ascii/env/rows.js";
-import { inks } from "../ascii/mods/ascii/env/inks.js";
+import { inks, SHOWS, SCENERY } from "../ascii/mods/ascii/env/inks.js";
 import { contrast, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import * as R from "../ascii/mods/ascii/git/read.js";
@@ -172,8 +172,12 @@ test("every text on a frame can be read (4.5:1), selected or not, in every theme
   assert.ok(themes.length > 11, "Omarchy fixtures are there too");
   for (const [name, th] of themes) {
     const colors = { ...Object.fromEntries(th.ansi.map((c, i) => [`ansi${i}`, c])), background: th.background, foreground: th.foreground, ...th.colors };
-    const c = inks(colors), { ground, frame, selected, glass, hover, line, focus, lanes, ...texts } = c;
-    for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected, over(glass, colors.foreground), over(glass, colors.accent)]) assert.ok(contrast(color, bg) >= 4.5, `${name}: ${ink} ${color} on ${bg}`);
+    for (const shows of Object.keys(SHOWS)) {
+      const { ground, frame, selected, glass, thick, hover, line, focus, lanes, ...texts } = inks(colors, shows);
+      const seen = [colors.foreground, colors.accent].flatMap((c) => [over(thick, c), over(glass, mix(frame, c.slice(0, 7), SCENERY))]);
+      for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected, ...seen]) assert.ok(contrast(color, bg) >= 4.5, `${name}, ${shows}: ${ink} ${color} on ${bg}`);
+    }
+    const { frame, lanes } = inks(colors);
     for (const l of lanes) assert.ok(contrast(l, frame) >= 3, `${name}: lane ${l}`);
   }
 });

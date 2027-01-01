@@ -49,10 +49,11 @@ const litAt = (b, x, y) => hash(x, y, b.seed + b.i) < b.lit * (hash(b.i, y, 91) 
 export default {
   id: "tokyo-night",
   pose: 212, // a cloud's edge on the moon, the beacons lit, most windows on
-  compose({ w, h, clear, open, p }) {
-    const c = inks(p), u = clear.h, ground = clear.y + clear.h;
+  compose({ w, h, clear, p }) {
+    // The city stands at the foot of the panel and the tower takes all its height.
+    const c = inks(p), ground = h - 3, u = ground - clear.y, sky = clear.h;
     const tall = Math.round(u * 0.95), tx = clear.x + Math.round(clear.w * 0.64), tower = { x: tx, top: ground - tall, h: tall };
-    const moon = { x: clear.x + clear.w * 0.235, y: clear.y + u * 0.29, r: clamp(u * 0.175, 4, 13) };
+    const moon = { x: clear.x + clear.w * 0.235, y: clear.y + sky * 0.34, r: clamp(Math.min(sky * 0.24, clear.w * 0.17), 4, 22) };
     // Lower near the tower, so it stands alone against the sky, and under the moon.
     const valley = (x) => lerp(0.42, 1, smooth(u * 0.12, u * 0.62, Math.abs(x - tx)));
     const far = row(w, ground, 11, { wide: [3, 7], low: u * 0.27, tall: u * 0.56, rise: (x) => lerp(0.5, 1, valley(x)) });
@@ -69,10 +70,10 @@ export default {
       for (const b of list) if (hash(b.i, 40, seed) > 0.35) {
         const x = b.x + 1 + 2 * Math.floor(hash(b.i, 41, seed) * Math.floor((b.w - 1) / 2)), y = b.top + 2 + 2 * Math.floor(hash(b.i, 42, seed) * 4);
         const hidden = list === mid && nearTop[x] <= y + 1;
-        if (x > open.x + 1 && x < open.x + open.w - 2 && y < rail - 2 && !hidden && Math.abs(x - tx) > 6 && spots.length < limit) spots.push({ x, y, warm: b.warm > 0.3, seed: seed + b.i });
+        if (x > 1 && x < w - 2 && y < rail - 2 && !hidden && Math.abs(x - tx) > 6 && spots.length < limit) spots.push({ x, y, warm: b.warm > 0.3, seed: seed + b.i });
       }
     };
-    lights(mid, 23, 9); lights(near, 37, 15);
+    lights(mid, 23, 9); lights(near, 37, 24);
     const special = new Set(spots.map((s) => `${s.x},${s.y}`));
 
     function buildings(g, list, look) {
@@ -159,7 +160,7 @@ export default {
 
     // Clouds: strips that close on themselves, one behind the moon's height and one lower
     // and slower, thinner. Two copies follow each other.
-    const cw = open.w + 8;
+    const cw = w + 8;
     const cloud = (high, seed, n, ink, lit, cover) => ({ w: cw, h: high, draw(g) {
       for (let y = 0; y < high; y++) for (let x = 0; x < cw; x++) {
         const lane = y / high, U = (x / cw) * n, swell = noise(U, 1, seed + 5, n), middle = 0.3 + 0.42 * noise(U * 0.5, 4, seed + 6, n / 2);
@@ -168,13 +169,13 @@ export default {
         if (v > 0.06) g.tone(x, y, v > 0.42 && fbm(U, lane * 2.1 + 2.75, seed, 4, n) < body ? lit : ink, clamp(v * 1.15, 0, 0.92), 0.42);
       }
     } });
-    const cy1 = Math.round(moon.y - moon.r * 0.05), high1 = Math.round(u * 0.3), cy2 = clear.y - 1, high2 = Math.round(u * 0.27);
-    const drift = (y, sprite, every) => [0, 1].map((k) => ({ sprite, x: open.x + k * cw - 2, y, period: cw * 4 * every, dx: (t) => -Math.floor(t / every) / 4 }));
+    const cy1 = Math.round(moon.y - moon.r * 0.05), high1 = Math.round(Math.min(u * 0.26, w * 0.18)), cy2 = clear.y - 1, high2 = Math.round(Math.min(u * 0.22, w * 0.16));
+    const drift = (y, sprite, every) => [0, 1].map((k) => ({ sprite, x: k * cw - 2, y, period: cw * 4 * every, dx: (t) => -Math.floor(t / every) / 4 }));
 
     // Stars that twinkle stay clear of the moon, the tower and the roofs.
     const stars = [];
-    for (let i = 0; stars.length < 15 && i < 200; i++) {
-      const x = open.x + 2 + Math.floor(hash(i, 1, 501) * (open.w - 5)), y = open.y + 1 + Math.floor(hash(i, 2, 501) ** 1.4 * u * 0.62);
+    for (let i = 0; stars.length < 16 && i < 300; i++) {
+      const x = 2 + Math.floor(hash(i, 1, 501) * (w - 5)), y = 1 + Math.floor(hash(i, 2, 501) ** 1.4 * u * 0.62);
       if (Math.hypot(x - moon.x, y - moon.y) < moon.r * 1.7 || Math.abs(x + 1 - tx) < 5 || y > roofs[clamp(x, 0, w - 1)] - 5 || stars.some((s) => Math.hypot(s.x - x, s.y - y) < 7)) continue;
       const big = stars.length % 7 === 0;
       stars.push({ sprite: big ? "glint" : stars.length % 3 ? "star" : "blue", x, y, period: 28 + Math.floor(hash(i, 3, 501) * 60), alpha: (t) => 0.15 + 0.85 * wave(t, 1) });
@@ -183,11 +184,11 @@ export default {
     }
 
     const beacon = (f, sprite, period, shift, s = 0) => ({ sprite, x: tx + s * half(f) * tall - 1.5, y: tower.top + (1 - f) * tall - 1.5, period, alpha: (t) => { const k = (t + shift) % period; return k < 2 ? 0.55 : k < 7 ? 1 : k < 9 ? 0.6 : k < 11 ? 0.25 : 0; } });
-    const roofLights = [...far, ...mid].filter((b) => b.x > open.x + 2 && b.x + b.w < open.x + open.w - 1 && Math.abs(b.x - tx) > u * 0.22).sort((a, b) => a.top - b.top).slice(0, 2);
-    const car = { w: Math.round(u * 0.46), h: 2 }, trip = Math.ceil((open.w + car.w + 4) / 0.75), slot = trip + 900; // about every two minutes
+    const roofLights = [...far, ...mid].filter((b) => b.x > 2 && b.x + b.w < w - 1 && Math.abs(b.x - tx) > u * 0.22).sort((a, b) => a.top - b.top).slice(0, 2);
+    const car = { w: Math.round(u * 0.46), h: 2 }, trip = Math.ceil((w + car.w + 4) / 0.75), slot = trip + 900; // about every two minutes
 
     return {
-      subject: { x: tx - Math.ceil(tall * 0.15), y: tower.top, w: Math.ceil(tall * 0.3), h: tall },
+      subject: { x: Math.ceil(moon.x - moon.r), y: tower.top, w: Math.ceil(tx + half(0.755) * tall * 2.1 - moon.x + moon.r), h: Math.min(tall, clear.y + sky - tower.top) },
       *paint(g) {
         const top = clear.y / h, line = ground / h;
         g.wash([[0, c.night], [top, c.deep], [lerp(top, line, 0.35), c.sky], [lerp(top, line, 0.68), c.dusk], [lerp(top, line, 0.9), c.haze], [line, c.warm], [1, c.night]]);
@@ -226,17 +227,17 @@ export default {
         park(g, 0, 0);
       },
       sprites: {
-        halo: { w: Math.ceil(moon.r * 6), h: Math.ceil(moon.r * 6), draw(g) { g.glow(g.w / 2, g.h / 2, g.w / 2, g.h / 2, c.halo, 0.34); } },
+        halo: { soft: true, w: Math.ceil(moon.r * 6), h: Math.ceil(moon.r * 6), draw(g) { g.glow(g.w / 2, g.h / 2, g.w / 2, g.h / 2, c.halo, 0.34); } },
         high: cloud(high2, 81, 6, c.mist, c.cloud, 0.5), low: cloud(high1, 57, 6, c.cloud, c.cloudLit, 0.46),
         star: { w: 3, h: 3, draw(g) { g.dot(1, 1, c.star, 2); } }, blue: { w: 3, h: 3, draw(g) { g.dot(1, 1, c.blueStar, 2); } },
         glint: { w: 5, h: 5, draw(g) { g.glyph(2, 2, "+", c.blueStar, 3.4, 0.2); g.dot(2, 2, c.star, 3); } },
         warm: { w: 1, h: 1, draw(g) { g.dot(0, 0, c.lamp, 2); } }, cool: { w: 1, h: 1, draw(g) { g.dot(0, 0, c.cool, 2); } },
         train: { ...car, draw(g) { g.shape([[0.6, 0.1], [g.w - 0.6, 0.1], [g.w, 1.9], [0, 1.9]], c.midEdge); for (let x = 1.4; x < g.w - 1.4; x += 1.6) g.line([[x, 0.85], [x + 0.55, 0.85]], c.lamp, 0.62); g.line([[g.w - 0.5, 1.4], [g.w - 0.3, 1.4]], c.star, 0.5); } },
-        aura: { w: Math.ceil(tall * 0.66), h: tall, draw(g) { g.glow(g.w / 2, g.h * 0.62, g.w / 2, g.h * 0.38, c.steel, 0.42); } },
+        aura: { soft: true, w: Math.ceil(tall * 0.66), h: tall, draw(g) { g.glow(g.w / 2, g.h * 0.62, g.w / 2, g.h * 0.38, c.steel, 0.42); } },
         tower: { w: tw, h: tall + 2, draw: drawTower },
-        shine: { w: tw, h: tall + 2, draw(g) { g.glow(mid0, tall * 0.86, tw * 0.42, tall * 0.2, c.steelHot, 0.55); g.glow(mid0, tall * 0.55, tw * 0.2, tall * 0.07, c.lamp, 0.7); } },
+        shine: { soft: true, w: tw, h: tall + 2, draw(g) { g.glow(mid0, tall * 0.86, tw * 0.42, tall * 0.2, c.steelHot, 0.55); g.glow(mid0, tall * 0.55, tw * 0.2, tall * 0.07, c.lamp, 0.7); } },
         red: { w: 3, h: 3, draw(g) { g.glow(1.5, 1.5, 1.5, 1.5, c.red, 0.8); g.dot(1, 1, c.redHot, 3); } },
-        park: { w: open.w, h: Math.max(1, open.y + open.h - (ground - Math.ceil(deck * 1.9))), draw(g) { park(g, open.x, ground - Math.ceil(deck * 1.9)); } },
+        park: { w: w, h: Math.max(1, h - (ground - Math.ceil(deck * 1.45))), draw(g) { park(g, 0, ground - Math.ceil(deck * 1.45)); } },
       },
       actors: [
         { sprite: "halo", x: moon.x - Math.ceil(moon.r * 6) / 2, y: moon.y - Math.ceil(moon.r * 6) / 2, period: 104, alpha: (t) => 0.25 + 0.7 * wave(t, 104) },
@@ -244,12 +245,12 @@ export default {
         ...drift(cy2, "high", 7), ...drift(cy1, "low", 4),
         ...roofLights.map((b, i) => ({ sprite: "red", x: b.x + Math.floor(b.w / 2) - 1, y: b.top - 2, period: 30 + i * 11, alpha: (t) => (t < 2 ? 0.4 : t < 8 ? 0.85 : t < 10 ? 0.35 : 0) })),
         ...spots.map((s) => { const slot = 90 + Math.floor(hash(s.seed, 1, 9) * 200), on = (k) => (hash(k, s.seed, 19) > 0.38 ? 1 : 0); return { sprite: s.warm ? "warm" : "cool", x: s.x, y: s.y, period: slot * 7, alpha: (t) => { const k = Math.floor(t / slot), into = t - k * slot; return lerp(on((k + 6) % 7), on(k), clamp(into / 5)); } }; }),
-        { sprite: "train", every: 1, x: open.x - car.w, y: rail - 1, period: slot * 6, alpha: (t) => (now(t, slot, trip, 44, 6) < 0 ? 0 : 1), dx: (t) => Math.max(0, now(t, slot, trip, 44, 6)) * 0.75 },
+        { sprite: "train", every: 1, x: -car.w, y: rail - 1, period: slot * 6, alpha: (t) => (now(t, slot, trip, 44, 6) < 0 ? 0 : 1), dx: (t) => Math.max(0, now(t, slot, trip, 44, 6)) * 0.75 },
         { sprite: "aura", x: tx - Math.ceil(tall * 0.66) / 2, y: tower.top, period: 56, alpha: (t) => 0.4 + 0.4 * wave(t, 56) },
         { sprite: "tower", x: tx - mid0, y: tower.top - 1, period: 1 },
         { sprite: "shine", x: tx - mid0, y: tower.top - 1, period: 56, alpha: (t) => 0.1 + 0.6 * wave(t, 56) },
         beacon(0.995, "red", 24, 0), beacon(0.79, "red", 24, 12), beacon(0.47, "red", 40, 6, -1.6), beacon(0.47, "red", 40, 26, 1.6),
-        { sprite: "park", x: open.x, y: ground - Math.ceil(deck * 1.9), period: 1 },
+        { sprite: "park", x: 0, y: ground - Math.ceil(deck * 1.45), period: 1 },
       ],
     };
   },

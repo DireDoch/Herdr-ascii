@@ -1,16 +1,19 @@
 // A scene at one size and in one palette -> what stage.js puts on screen: a still picture
 // (base) and small sprites, each a sheet of steps stacked in one SVG. Pure, node-tested.
 //
-// A scene is { id, pose, compose({ w, h, clear, open, p, still }) }, all in cells, and answers
-//   subject   { x, y, w, h }, inside `clear`
+// A scene is { id, pose, compose({ w, h, clear, p }) }, all in cells, and answers
+//   subject   { x, y, w, h }: what must be seen whole, inside `clear`
 //   paint     function*(g): the still picture; it yields often, so nothing waits for it
-//   sprites   { name: { w, h, steps?, draw(g, step) } }
+//   sprites   { name: { w, h, steps?, soft?, draw(g, step) } }; soft: nothing but glow, kept
+//             at a quarter of its size
 //   actors    [{ sprite, x, y, period, step?(t), alpha?(t), dx?(t), dy?(t), every? }], back to
 //             front; t is the beat (8 a second). They repeat after `period` beats, and
 //             change every `every` beats: SLOW unless said, 1 for what goes fast.
 // p: the theme's palette under Omarchy's names. No colour of its own, only mixes of those.
-// open: where no frame ever covers the scene. Nothing moves outside it.
+// The scene fills the panel and moves all over it: frames are glass. clear: where none of
+// them lies while nothing is enlarged.
 import { grid, body, svg } from "./kit.js";
+import { GAP } from "../env/layout.js";
 
 // Slow things move every other beat: half the redraws, and nobody can tell.
 export const SLOW = 2, BEAT = 125, CELL = 4, MOST = 42000;
@@ -21,13 +24,12 @@ export const cellFor = ({ width, height }) => Math.max(CELL, Math.ceil(Math.sqrt
 // size: the panel's, in px. rects: env/layout.js's for that size, with nothing enlarged.
 export function plan(scene, size, rects, p) {
   const cell = cellFor(size), w = Math.ceil(size.width / cell), h = Math.ceil(size.height / cell);
-  const { clear, list, head, detail } = rects;
+  const { view } = rects;
   const inCells = (r) => { const x = Math.ceil(r.x / cell), y = Math.ceil(r.y / cell); return { x, y, w: Math.floor((r.x + r.w) / cell) - x, h: Math.floor((r.y + r.h) / cell) - y }; };
-  const x = list.x + list.w, y = head.y + head.h, bottom = detail ? detail.y : rects.keys.y;
-  const open = inCells({ x, y, w: size.width - x, h: bottom - y });
-  const clip = { x: x / cell, y: y / cell, w: (size.width - x) / cell, h: (bottom - y) / cell }; // open, to the pixel
-  const parts = scene.compose({ w, h, clear: inCells(clear), open, p });
-  return { scene, cell, w, h, open, clip, pose: scene.pose, ...parts };
+  const x = view.x - GAP, y = view.y - GAP; // with the gaps around it, to the pixel
+  const clip = { x: x / cell, y: y / cell, w: (size.width - x) / cell, h: (view.h + 2 * GAP) / cell };
+  const parts = scene.compose({ w, h, clear: inCells(view), p });
+  return { scene, cell, w, h, clip, pose: scene.pose, ...parts };
 }
 
 // What an actor looks like at a beat.
@@ -45,11 +47,12 @@ function* steps(sprite) {
 const own = (text, tag) => text.replace(/id="([wg]\d+)"/g, `id="$1${tag}"`).replace(/url\(#([wg]\d+)\)/g, `url(#$1${tag})`);
 
 // -> { back, front, sheets: { name: text } }. The picture comes twice: whole but small, for
-// what is seen through the frames and between them, and sharp where it is in the open. Herdr
+// what is seen through the frames (soft, it also leaves text alone), and sharp in the clear. Herdr
 // keeps the memory of a picture it no longer shows, so a large sharp one costs at every
 // change of theme. still: the actors are part of the picture, as they are
 // at the scene's pose, and there is no sheet at all.
 const BACK = 0.4;
+export const SOFT = 0.25;
 export function* build(plan, { still = false } = {}) {
   const { w, h, cell, clip: o } = plan, g = grid(w, h), drawn = {}, sheets = {};
   yield* plan.paint(g);
@@ -57,15 +60,13 @@ export function* build(plan, { still = false } = {}) {
   for (const [name, sprite] of Object.entries(plan.sprites)) {
     drawn[name] = yield* steps(sprite);
     const clip = (inner, k) => `<svg y="${k * sprite.h}" width="${sprite.w}" height="${sprite.h}" overflow="hidden">${own(inner, `s${k}`)}</svg>`;
-    if (!still) sheets[name] = svg({ x: 0, y: 0, w: sprite.w, h: sprite.h * drawn[name].length }, cell, drawn[name].map(clip).join(""));
+    if (!still) sheets[name] = svg({ x: 0, y: 0, w: sprite.w, h: sprite.h * drawn[name].length }, cell * (sprite.soft ? SOFT : 1), drawn[name].map(clip).join(""));
   }
   if (still) {
-    base += `<svg x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" viewBox="${o.x} ${o.y} ${o.w} ${o.h}" overflow="hidden">`;
     plan.actors.forEach((a, i) => {
       const s = look(a, plan, plan.pose), sprite = plan.sprites[a.sprite];
       if (s.alpha > 0) base += `<svg x="${s.x}" y="${s.y}" width="${sprite.w}" height="${sprite.h}" overflow="hidden"><g opacity="${s.alpha}">${own(drawn[a.sprite][s.step], `a${i}`)}</g></svg>`;
     });
-    base += "</svg>";
   }
   return { back: svg({ x: 0, y: 0, w, h }, cell * BACK, base), front: svg(o, cell, base), sheets };
 }

@@ -10,6 +10,9 @@ import { drawScene, sceneFor } from "./scenes.js";
 
 // Animations: the skin picker's toggle sets `ascii.animations`; unset means on.
 export const animated = () => shared("ascii.animations") !== false;
+// How much of the scene shows behind the Git environment: a name of env/inks.js's SHOWS.
+export const sceneShows = () => shared("ascii.scene") ?? "clear";
+export const setSceneShows = (name) => setShared("ascii.scene", name);
 
 // The palette in use. The art branch may add a palette helper to skins.js; use
 // it when it's there, else `ascii.palette`, else the skin id.
