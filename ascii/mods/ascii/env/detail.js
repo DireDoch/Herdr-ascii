@@ -7,7 +7,7 @@ const digits = (rows) => String(rows.reduce((n, r) => Math.max(n, r.old ?? 0, r.
 export const textCols = (rect) => Math.max(10, Math.floor((rect.w - 2 - 30) / CHAR));
 export const diffCols = (rect) => Math.max(10, textCols(rect) - 16);
 
-export function commitView(rect, { title, rows, file, on, solid, scroll, pick }, c) {
+export function commitView(rect, { title, rows, file, on, scroll, pick }, c) {
   const row = (i) => {
     const r = rows[i];
     if (r.file === undefined) return line(`row-${i}`, false, c).child(cell(r.text, c[r.ink] ?? c.text));
@@ -16,11 +16,11 @@ export function commitView(rect, { title, rows, file, on, solid, scroll, pick },
       .child(rest(r.from ? `${r.from} → ${r.path}` : r.path, c.text))
       .children(r.binary ? [cell("binary", c.muted)] : [cell(`+${r.add}`, c.good), cell(`-${r.del}`, c.bad)]);
   };
-  return frame("git-detail", rect, { title, on, solid }, rows.length ? lines("detail-rows", inside(rect), { count: rows.length, key: (i) => rows[i].key, row, scroll, pick }) : empty("", c), c);
+  return frame("git-detail", rect, { title, on, thick: true }, rows.length ? lines("detail-rows", inside(rect), { count: rows.length, key: (i) => rows[i].key, row, scroll, pick }) : empty("", c), c);
 }
 
 const MARK = { add: "+", del: "-" };
-export function diffView(rect, { id, title, right, rows, on, solid, scroll, wait }, c) {
+export function diffView(rect, { id, title, right, rows, on, scroll, wait }, c) {
   const wide = digits(rows), ink = { add: c.good, del: c.bad, hunk: c.accent, note: c.muted, same: c.text };
   const row = (i) => {
     const r = rows[i], number = (n) => cell(String(n ?? "").padStart(wide), c.muted);
@@ -28,5 +28,5 @@ export function diffView(rect, { id, title, right, rows, on, solid, scroll, wait
     if (r.kind === "hunk" || r.kind === "note") return el.child(cell(r.text, ink[r.kind]));
     return el.child(number(r.old)).child(number(r.new)).child(cell(`${r.more ? " " : MARK[r.kind] ?? " "}${r.text}`, ink[r.kind]));
   };
-  return frame("git-detail", rect, { title, right, on, solid }, rows.length ? lines(id, inside(rect), { count: rows.length, key: (i) => rows[i].key, row, scroll, pick: () => {} }) : empty(wait, c), c);
+  return frame("git-detail", rect, { title, right, on, thick: true }, rows.length ? lines(id, inside(rect), { count: rows.length, key: (i) => rows[i].key, row, scroll, pick: () => {} }) : empty(wait, c), c);
 }

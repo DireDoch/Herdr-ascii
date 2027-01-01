@@ -85,7 +85,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - Positions stables dans chaque mode, quel que soit le thème.
 
 ### D5. Scène plein fond et zones de sécurité (Q5)
-- La scène couvre tout le panneau ; les infos Git sont dans des cadres assez opaques, à position fixe.
+- La scène couvre tout le panneau ; les infos Git sont dans des cadres de verre, à position fixe. Révisé le 2026-12-31 : elle occupe vraiment tout le panneau (la tour en prend toute la hauteur, la ville passe sous la liste) et bouge aussi sous les cadres, même quand un diff recouvre la zone dégagée.
 - Une grande zone dégagée est réservée au sujet principal.
 - Les zones de sécurité font partie de l'architecture : le dashboard les définit, chaque scène les reçoit, et un test vérifie que son sujet y tient.
 - Rien d'animé ne passe devant les infos ni ne réduit le contraste du texte.
@@ -254,7 +254,7 @@ L'actuel `layoutLanes` regroupe des branches au-delà de 6 couloirs : il ne conv
 export default {
   id: "tokyo-night",
   pose: 212,                                    // battement de l'image représentative
-  compose({ w, h, clear, open, p }) {           // en cellules ; p : palette du thème
+  compose({ w, h, clear, p }) {           // en cellules ; p : palette du thème
     return {
       subject: { x, y, w, h },                  // tient dans `clear`
       *paint(g) {},                             // image fixe, sur toute la grille ; rend la main souvent
@@ -266,19 +266,20 @@ export default {
 ```
 - Aucune couleur propre : seulement celles du thème et leurs mélanges (testé avec un thème gris).
 - Déterministe : même taille, même palette, même image. Chaque mouvement est une fonction pure du battement ; sa boucle se ferme donc par construction.
-- `clear` et `open` viennent de `env/layout.js`. `open` est tout ce qu'aucun cadre ne couvre : rien ne bouge en dehors.
+- `clear` vient de `env/layout.js` (`view`) : là où se tient le sujet, même quand un cadre le recouvre. Le reste de la scène, mouvements compris, occupe toute la grille.
+- Hors de `clear`, le décor reste à mi-chemin au plus entre le fond et le texte du thème (`SCENERY`) : c'est ce qui permet des cadres transparents. Le cadre du détail, qui peut passer devant le sujet, est plus dense (`thick`). Opacités : 50 % et 73 %.
 - Déplacer ou faire varier l'opacité d'une petite image coûte moins cher qu'une planche d'étapes : `steps` ne sert qu'à ce qui change de forme.
 - L'image représentative est l'étape `pose` des mêmes acteurs, peinte dans l'image fixe.
 - Cellule de 4 px, agrandie sur les grands panneaux pour rester sous environ 42 000 cellules.
-- L'image fixe est écrite deux fois : entière à 40 % de sa taille (vue à travers les cadres, opaques à 90 %) et nette dans `open`. Un diff agrandi est sur un cadre opaque.
+- L'image fixe est écrite deux fois : entière à 40 % de sa taille (vue à travers les cadres) et nette autour de `clear`. Une lueur (`soft`) est gardée au quart de sa taille.
 - Ajouter une scène : un fichier dans `scenes/`, une ligne dans `scene/index.js`.
 
 ### Horloge
 - Un seul timer, 125 ms, dans `stage.js`. Il ne notifie que si quelque chose change. Les mouvements lents changent un battement sur deux (4 i/s) ; seuls les rapides (`every: 1`) vont à 8.
-- En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées, zone dégagée absente ou recouverte.
+- En pause si : onglet ou espace inactif, fenêtre cachée, animations coupées. Ouvrir un détail ou un diff, changer de mode ou de taille ne l'arrête pas.
 
 ### Changement de thème
-Préparation par tranches hors rendu, annulable. L'ancienne scène reste jusqu'à ce que la nouvelle soit prête, puis les fichiers sont remplacés et l'horloge reprend. Échec : fond uni du thème, dashboard intact.
+Préparation par tranches hors rendu, annulable. L'ancienne scène continue de bouger, étirée à la nouvelle taille s'il le faut, jusqu'à ce que la nouvelle soit prête dessous. Deux jeux d'images servent à tour de rôle : revenir à la taille ou au thème d'avant ne redessine rien. Une préparation dont la vue s'est fermée expire au bout de 2,5 s. Échec : fond uni du thème, dashboard intact.
 
 ### Signaux déjà traités
 - Mémoire persistante par arbre de travail (machine + dossier git) : branche et hash de HEAD.
@@ -321,7 +322,7 @@ Chaque PR est utilisable seule, sur une branche `claude/…`, avec la CI verte. 
 Automatiques, en CI :
 - graphe : chaque lien parent/enfant du dépôt de test est présent, aucun en trop ; octopus, racines multiples, plus de 6 branches ;
 - cadres identiques pour tous les thèmes, à 8 tailles de panneau, sans chevauchement ;
-- pour chaque scène et taille : sujet dans la zone dégagée, zones hors des cadres, boucle fermée, budget respecté, fichiers sous 1 Mio, couleurs issues de la palette ;
+- pour chaque scène et taille : sujet dans la zone dégagée, boucle fermée, budget respecté, fichiers sous 1 Mio, couleurs issues de la palette ;
 - contraste du texte sur les cadres : 4,5:1 au moins, thèmes clairs compris ;
 - aucune touche en double dans un contexte ;
 - signaux : commit, merge, pull, amend, checkout, réouverture.

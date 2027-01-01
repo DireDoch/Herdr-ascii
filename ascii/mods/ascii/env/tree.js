@@ -43,7 +43,7 @@ function names(commit, stash, most, c) {
 }
 
 // index 0 is the "uncommitted changes" row when there are any (work: how many).
-export function treeView(rect, { repo, work, sel, on, scroll, pick, toggleAll }, c) {
+export function treeView(rect, { repo, work, sel, on, thick, scroll, pick, toggleAll }, c) {
   const size = inside(rect), g = lanesWidth(repo.lanes, size.w), before = work ? 1 : 0;
   // Rows are drawn after this returns, when the repository may have loaded something else.
   const { commits, graph } = repo, n = commits.length;
@@ -61,7 +61,7 @@ export function treeView(rect, { repo, work, sel, on, scroll, pick, toggleAll },
       .child(cell(commit.hash.slice(0, 7), c.muted));
   };
   const title = `Git tree   ${plural(n, "commit")}${repo.ended || !n ? "" : " loaded, more below"}${g.cut ? `   ${repo.lanes} lanes, cut on the right` : ""}`;
-  return frame("git-tree", rect, { title, on, right: [button("all", repo.all ? "a all branches" : "a this branch only", c.muted, c, toggleAll)] },
+  return frame("git-tree", rect, { title, on, thick, right: [button("all", repo.all ? "a all branches" : "a this branch only", c.muted, c, toggleAll)] },
     n + before ? lines("tree-rows", size, { count: n + before, key: (i) => commits[i - before]?.hash ?? "work", row, scroll, pick })
       : empty(repo.error ?? (repo.loaded ? "No commit yet." : "Reading the history..."), c), c);
 }
