@@ -1,6 +1,7 @@
 {
   "layout:ascii": {
     "ctrl-shift-s": "ascii.picker",
-    "ctrl-shift-g": "ascii.games"
+    "ctrl-shift-g": "ascii.games",
+    "ctrl-shift-i": "ascii.viewer"
   }
 }

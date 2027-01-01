@@ -12,7 +12,7 @@ function find(node, id) {
   return null;
 }
 
-const BIG = [["changes", "Changes"], ["tree", "Git tree"], ["usage", "Usage"]];
+const BIG = [["changes", "Changes"], ["tree", "Git tree"], ["usage", "Usage"], ["viewer", "Images"]];
 
 export default class Tabs extends View {
   init(_props, cx) { startThemes(cx); }

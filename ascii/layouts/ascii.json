@@ -2,6 +2,7 @@
   "id": "root",
   "type": "row",
   "name": "Herdr ASCII",
+  "link_handlers": ["ascii"],
   "theme": {
     "light": "ascii-light",
     "dark": "ascii"

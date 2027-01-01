@@ -107,6 +107,7 @@ export function tilde(path, home) {
 export const PANELS = {
   git: { names: ["Git", "Changes", "Git tree"], props: { role: "git" } },
   usage: { names: ["Usage"], props: { role: "usage" } },
+  viewer: { names: ["Images"], props: { role: "viewer" } },
 };
 export const panelMode = () => (shared("ascii.panelMode") === "tab" ? "tab" : "overlay");
 const overlayKey = (id) => `ascii.overlay.${id}`;
@@ -159,10 +160,17 @@ export function isOpen(id) {
 // environment open in its other mode, only the mode changes.
 export function togglePanel(id) {
   if (isOpen(id)) return closePanel(isGitMode(id) ? "git" : id);
+  if (id === "viewer") setShared("ascii.viewer", null); // the active space's folder
   if (!isGitMode(id)) return openPanel(id);
   const space = activeSpace(), open = panelOpen("git");
   if (space) setGit(space, open ? { mode: id } : { mode: id, cwd: location().cwd });
   if (!open) openPanel("git");
+}
+
+// Show a picture in the Images panel, opening it if needed. `at` tells two requests apart.
+export function openImage(path) {
+  setShared("ascii.viewer", { path, at: Date.now() });
+  if (!panelOpen("viewer")) openPanel("viewer");
 }
 
 // Close it (overlay) or its tab, from inside the panel or from the tab bar.
