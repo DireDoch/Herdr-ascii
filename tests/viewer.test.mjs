@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { kindOf, extOf, LINK_PATTERN, parseProbe, parsePdf, svgMoves, plan, motion, TIER, ANIM_PIXELS } from "../ascii/mods/ascii/view/formats.js";
+import { kindOf, extOf, LINK_PATTERN, parseProbe, parsePdf, SVG_MOVES, plan, motion, TIER, ANIM_PIXELS } from "../ascii/mods/ascii/view/formats.js";
 import { parseListing, scrollTo, neighbours } from "../ascii/mods/ascii/view/folder.js";
 import { fit, clampPan } from "../ascii/mods/ascii/view/fit.js";
 import { timeline, clock } from "../ascii/mods/ascii/view/timeline.mjs";
@@ -29,8 +29,9 @@ test("probe: size, frames, and a sideways photo's real size", () => {
   assert.deepEqual(parseProbe("300 200 1 Undefined\n", "png"), { w: 300, h: 200, frames: 1, pages: 1, first: 1, upright: true });
   assert.deepEqual(parseProbe("300 200 1 RightTop\n", "jpg"), { w: 200, h: 300, frames: 1, pages: 1, first: 1, upright: false });
   assert.equal(parseProbe("10 10 3 Undefined\n10 10 3 Undefined\n10 10 3 Undefined\n", "gif").frames, 3);
-  const png = parseProbe("10 10 1 Undefined\nanimated\n", "png");
-  assert.equal(png.frames > 1, true, "an APNG reads as one picture: the marker says it moves");
+  const png = parseProbe("10 10 1 Undefined\n89504e47000000086163544c0000003c00000000", "png");
+  assert.equal(png.frames, 60, "an APNG reads as one picture: its acTL chunk has the count");
+  assert.equal(parseProbe("10 10 1 Undefined\n89504e47", "png").frames, 1);
   const tiff = parseProbe("10 10 2 Undefined\n20 30 2 Undefined\n", "tiff");
   assert.deepEqual([tiff.pages, tiff.frames], [2, 1], "TIFF pages are pages, not frames");
   assert.equal(parseProbe("16 16 2 Undefined\n64 64 2 Undefined\n", "ico").first, 2, "an icon opens on its largest picture");
@@ -45,10 +46,12 @@ test("pdf: pages with their own size, turned when the page is", () => {
   assert.throws(() => parsePdf("nothing"));
 });
 
+const svgMoves = (text) => new RegExp(SVG_MOVES, "m").test(text);
 test("svg: tells a moving one from a still one", () => {
   assert.equal(svgMoves('<svg><circle><animate attributeName="r"/></circle></svg>'), true);
   assert.equal(svgMoves("<svg><style>@keyframes a{} g{animation:a 1s}</style></svg>"), true);
   assert.equal(svgMoves("<svg><svg:animateTransform/></svg>"), true);
+  assert.equal(svgMoves("<svg><set\n attributeName='x'/></svg>"), true);
   assert.equal(svgMoves("<svg><title>animate me</title></svg>"), false);
 });
 
@@ -94,6 +97,7 @@ test("folder: folders first, natural order, hidden and foreign files left out", 
   const raw = ["f 5 1.5 img10.png", "f 5 1.5 img2.png", "d 0 1 zoo", "f 9 1 notes.txt", "f 9 1 .hidden.png", "d 0 1 .git", "f 7 2.25 a b.pdf"].join("\0") + "\0";
   assert.deepEqual(parseListing(raw).map((e) => e.name), ["zoo", "a b.pdf", "img2.png", "img10.png"]);
   assert.deepEqual(parseListing(raw)[1], { name: "a b.pdf", dir: false, size: 7, time: "2.25" });
+  assert.equal(parseListing(raw, ".hidden.png").some((e) => e.name === ".hidden.png"), true, "unless asked for by name");
   assert.deepEqual(parseListing(""), []);
 });
 
@@ -130,5 +134,6 @@ test("svg timing: loops close, one-shots play to the end", () => {
   assert.deepEqual(timeline([{ delay: 1, period: 2, count: 1 }]), { start: 0, length: 4 });
   assert.equal(timeline([{ delay: 0, period: 60, count: Infinity }]).length, 12, "capped");
   assert.equal(timeline([]), null);
-  assert.deepEqual([clock("1.5s"), clock("200ms"), clock("0:01:02"), clock("2min"), clock("click"), clock(null)], [1.5, 0.2, 62, 120, null, 0]);
+  assert.deepEqual([clock("1.5s"), clock("200ms"), clock("0:01:02"), clock("2min"), clock("click"), clock(null), clock("-0.5s")], [1.5, 0.2, 62, 120, null, 0, -0.5]);
+  assert.deepEqual(timeline([{ delay: -0.5, period: 2, count: Infinity }]), { start: 0, length: 2 });
 });

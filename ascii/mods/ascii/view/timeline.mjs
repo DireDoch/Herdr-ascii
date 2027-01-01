@@ -6,7 +6,7 @@ export function clock(text) {
   if (!text) return 0;
   const t = text.trim(), parts = /^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(t);
   if (parts) return (Number(parts[1] ?? 0) * 60 + Number(parts[2])) * 60 + Number(parts[3]);
-  const m = /^\+?(\d*\.?\d+)(h|min|ms|s)?$/.exec(t);
+  const m = /^\+?(-?\d*\.?\d+)(h|min|ms|s)?$/.exec(t);
   return m ? Number(m[1]) * { h: 3600, min: 60, ms: 0.001, s: 1 }[m[2] ?? "s"] : null;
 }
 
@@ -22,5 +22,5 @@ export function timeline(moves) {
   for (let k = 1; k * longest <= CAP; k++) {
     if (list.every((m) => { const n = (k * longest) / m.period; return Math.abs(n - Math.round(n)) < 0.02; })) { length = k * longest; break; }
   }
-  return { start: Math.max(...list.map((m) => m.delay)), length: Math.min(CAP, length) };
+  return { start: Math.max(0, ...list.map((m) => m.delay)), length: Math.min(CAP, length) };
 }

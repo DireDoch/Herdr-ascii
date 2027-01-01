@@ -42,5 +42,12 @@ _Avoid_: thème, look
 Un changement réel du dépôt transmis à la scène : nouveau commit, merge, ou présence de changements non commités.
 _Avoid_: événement Git, trigger
 
+**Panneau Images** :
+Le panneau qui montre les images et les PDF d'un dossier, la liste à gauche, l'aperçu à droite.
+_Avoid_: visionneuse, galerie, page viewer
+
+**Film** :
+La version animée d'un fichier, préparée hors de Herdr quand il ne sait pas la jouer lui-même ; l'image fixe reste affichée en attendant.
+
 **Panneau de détail** :
 Le cadre qui montre ce qui est sélectionné dans la liste ; il peut s'agrandir pour lire un diff.

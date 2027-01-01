@@ -7,7 +7,7 @@
 import { div, View, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, exec, home, panes, props, settings, shared, spaces, theme, window } from "herdr";
-import { animated, button, closePanel, forgetOverlay, header, ink, location, modeSwitch, tilde } from "../panels.js";
+import { animated, askFor, button, closePanel, forgetOverlay, header, ink, location, modeSwitch, tilde } from "../panels.js";
 import { token } from "../env/keys.js";
 import { Decoder } from "./decode.js";
 import { extOf, TIER } from "./formats.js";
@@ -15,7 +15,7 @@ import { listCommand, neighbours, parseListing, scrollTo } from "./folder.js";
 import { clampPan, fit } from "./fit.js";
 
 const ROW = 20, LIST = 280, NARROW = 620, CHROME = 62; // px: a row, the list, when it goes, header + hints
-const SKIM = 40, POLL = 3000, ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];
+const SKIM = 40, TICK = 150, POLL = 3000, ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];
 const HINTS = "j k move   h l folder   J K page   + - 0 zoom   o open   Esc close";
 
 const bytes = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -34,10 +34,12 @@ export default class Viewer extends View {
     if (this.demo) return this.demo();
     if (checking()) return;
     this.follow(cx);
+    // Not in render: Herdr drops the redraw asked for by work that starts there.
+    cx.timer.every(TICK, (cx) => this.follow(cx));
     cx.timer.every(POLL, (cx) => { if (this.inSight() && this.folder) this.load(this.folder, null, cx); });
   }
 
-  close() { this.turn++; forgetOverlay("viewer"); }
+  close() { this.turn++; this.decoder.stop(); forgetOverlay("viewer"); }
 
   inSight() {
     if (window()?.visible === false) return false;
@@ -46,9 +48,14 @@ export default class Viewer extends View {
     return panes().some((p) => p.mod === "ascii" && open.has(p.tab));
   }
 
+  // The two things that change from outside: the animations switch, and what to show.
   // What was asked for: a file (a link, openImage), else the active space's folder.
   follow(cx) {
-    const want = shared("ascii.viewer"), at = want?.at ?? 0;
+    if (this.moving !== animated()) { this.moving = animated(); this.show(cx); }
+    let want = shared("ascii.viewer");
+    const mine = props()?.space;
+    if (mine && want?.space && want.space !== mine) want = null; // asked of another space's tab
+    const at = want?.at ?? (this.asked || 0);
     if (this.asked === at) return;
     const first = this.asked === undefined;
     this.asked = at;
@@ -72,7 +79,9 @@ export default class Viewer extends View {
       } catch (e) { failed = String(e?.message ?? e); }
       if (turn !== this.turn || (!moved && raw === this.raw)) return;
       const before = this.list[this.sel];
-      this.folder = folder; this.raw = raw; this.list = parseListing(raw); this.note = failed;
+      this.folder = folder; this.raw = raw;
+      if (moved) this.hidden = name;
+      this.list = parseListing(raw, this.hidden); this.note = failed;
       const keep = name ?? (moved ? null : before?.name), at = this.list.findIndex((e) => e.name === keep);
       const next = at >= 0 ? at : moved ? Math.max(0, this.list.findIndex((e) => !e.dir)) : Math.min(this.sel, Math.max(0, this.list.length - 1));
       const now = this.list[next];
@@ -81,6 +90,9 @@ export default class Viewer extends View {
       this.select(next, cx);
     });
   }
+
+  // The panel is about to move between overlay and tab: a new copy takes over from here.
+  keep() { const e = this.list[this.sel]; if (e) askFor(join(this.folder, e.name)); }
 
   file(e = this.list[this.sel]) { return e && !e.dir ? { path: join(this.folder, e.name), size: e.size, time: e.time } : null; }
   rows() { return Math.max(1, Math.floor((this.size.height - CHROME) / ROW)); }
@@ -98,6 +110,7 @@ export default class Viewer extends View {
   show(cx) {
     const turn = ++this.turn, file = this.file(), want = this.want(), old = () => turn !== this.turn;
     this.error = null; this.busy = false;
+    this.decoder.stop();
     if (!file) { this.pic = null; cx.notify(); return; }
     const ready = this.decoder.peek(file, want);
     if (ready) this.pic = ready; else this.busy = true;
@@ -109,6 +122,7 @@ export default class Viewer extends View {
         const pic = await this.decoder.open(file, want);
         if (old()) return;
         this.pic = pic; this.busy = false; cx.notify();
+        const around = this.prepare(pic, file, want, old, cx);
         if (this.moving) {
           // A still picture stays if the moving one can't be made; the reason goes beside it.
           const film = await this.decoder.play(pic).catch((e) => { if (!old()) this.error = `not moving: ${e.message}`; return null; });
@@ -116,7 +130,7 @@ export default class Viewer extends View {
           if (film) this.pic = film;
           cx.notify();
         }
-        await this.prepare(pic, file, want, old, cx);
+        await around;
       } catch (e) {
         if (old()) return;
         this.busy = false; this.error = String(e?.message ?? e); cx.notify();
@@ -139,7 +153,7 @@ export default class Viewer extends View {
   }
 
   turnPage(by, cx) {
-    const { page, pages } = this.pic ?? {};
+    const pages = this.pic?.pages, page = this.page ?? this.pic?.page; // the one asked for, maybe not drawn yet
     if (!pages) return;
     const next = Math.max(1, Math.min(pages, page + by));
     if (next === page) return;
@@ -203,12 +217,10 @@ export default class Viewer extends View {
       .left(Math.round((box.width - size.width) / 2 + this.pan.x)).top(Math.round((box.height - size.height) / 2 + this.pan.y));
   }
 
-  render(cx) {
-    if (!checking() && !this.demo) this.follow(cx);
-    if (this.moving !== animated()) { this.moving = animated(); if (this.list.length) this.show(cx); }
+  render() {
     const t = theme(), scale = settings().zoom ?? 1, p = this.pic, e = this.list[this.sel];
     const wide = this.size.width >= NARROW, box = { width: Math.max(40, this.size.width - 22 - (wide ? LIST + 9 : 0)), height: Math.max(40, this.size.height - CHROME) };
-    const facts = p ? [extOf(e?.name ?? "") || null, p.vector ? null : `${p.w}x${p.h}`, e ? bytes(e.size) : null, p.pages > 1 ? `page ${p.page}/${p.pages}` : null, this.zoom !== 1 ? `x${this.zoom}` : null].filter(Boolean).join(" · ") : "";
+    const facts = p ? [extOf(e?.name ?? "") || null, p.vector ? null : `${p.w}x${p.h}`, e ? bytes(e.size) : null, p.pages > 1 ? `page ${this.page ?? p.page}/${p.pages}` : null, this.zoom !== 1 ? `x${this.zoom}` : null].filter(Boolean).join(" · ") : "";
     const paged = p?.pages > 1;
     return v_flex().id("viewer").size_full().p(10).gap(4).bg(t.background).text_color(t.foreground).text_size(13).whitespace_nowrap().border(1).border_color(t.border)
       .font_family(settings().ui_font ?? settings().font_family ?? "JetBrains Mono")
@@ -217,7 +229,7 @@ export default class Viewer extends View {
       .child(header("images", [facts, tilde(this.folder, home())].filter(Boolean).join("   "), [
         ...(paged ? [button("page-prev", "<", (_e, cx) => this.turnPage(-1, cx), t), button("page-next", ">", (_e, cx) => this.turnPage(1, cx), t)] : []),
         button("zoom-out", "-", (_e, cx) => this.zoomBy(-1, cx), t), button("zoom-in", "+", (_e, cx) => this.zoomBy(1, cx), t),
-        modeSwitch("viewer", t), button("close", "x", () => closePanel("viewer"), t)], t))
+        modeSwitch("viewer", t, () => this.keep()), button("close", "x", () => closePanel("viewer"), t)], t))
       .child(h_flex().flex_1().min_h(0).gap(4).items_start()
         .when(wide, (el) => el.child(v_flex().id("viewer-list").w(LIST).h(box.height).flex_none().overflow_hidden()
           .on_scroll_wheel((ev, cx) => {

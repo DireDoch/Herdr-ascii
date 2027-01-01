@@ -4,8 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,12 +14,11 @@ let missing = null; // a program to pretend away
 const home = mkdtempSync(join(tmpdir(), "viewer-test-"));
 globalThis.fakeHerdr = {
   appHome: () => home,
-  readTextFile: async (p) => (existsSync(p) ? readFileSync(p, "utf8") : null),
   exec: (cmd, args, o) => new Promise((resolve, reject) => execFile(cmd === missing ? "/nowhere" : cmd, args, { timeout: o?.timeout, maxBuffer: 8 << 20 }, (e, stdout, stderr) =>
     (e?.code === "ENOENT" ? reject(new Error(`cannot start ${cmd}: program not found`)) : resolve({ code: e ? e.code ?? 1 : 0, stdout, stderr })))),
 };
 registerHooks({
-  resolve: (s, c, next) => (s === "herdr" ? { url: "data:text/javascript,export const {appHome,exec,readTextFile}=globalThis.fakeHerdr", shortCircuit: true } : next(s, c)),
+  resolve: (s, c, next) => (s === "herdr" ? { url: "data:text/javascript,export const {appHome,exec}=globalThis.fakeHerdr", shortCircuit: true } : next(s, c)),
 });
 const { Decoder } = await import("../ascii/mods/ascii/view/decode.js");
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -108,6 +108,15 @@ test("svg: a moving one is filmed, its scripts ignored", async (t) => {
   writeFileSync(path, SVG('<animate attributeName="x" values="0;30;0" dur="0.5s" repeatCount="indefinite"/>').replace("</svg>", "<script>document.documentElement.remove()</script></svg>"));
   const film = await d.play(await d.open(file(path), {}));
   assert.equal(film.playing, true);
+  const zipped = join(home, "w.svgz");
+  writeFileSync(zipped, gzipSync(readFileSync(path)));
+  assert.equal((await d.open(file(zipped), {})).source.info.moves, true);
+  // Left behind: it ends at once instead of filming for nobody.
+  writeFileSync(path, readFileSync(path, "utf8").replace("0.5s", "9s")); utimesSync(path, 1, 1);
+  const long = d.play(await d.open(file(path), {})), start = Date.now();
+  setTimeout(() => d.stop(), 400);
+  await assert.rejects(long);
+  assert.ok(Date.now() - start < 2500, "stopped");
   assert.equal(execFileSync("identify", [join(home, film.image)]).toString().trim().split("\n").length, 12, "0.5 s at 24 a second");
 });
 
@@ -124,4 +133,11 @@ test("a missing program is named", async () => {
   writeFileSync(path, "%PDF");
   missing = "pdfinfo";
   try { await assert.rejects(new Decoder().open(file(path), {}), /needs poppler \(pdfinfo\)/); } finally { missing = null; }
+  // Under sh, without the program in PATH.
+  const bare = join(home, "bin"), real = process.env.PATH, svg = join(home, "n.svg");
+  mkdirSync(bare);
+  for (const n of ["sh", "ln", "mkdir", "find", "gzip", "grep", "mv", "rm"]) symlinkSync(execFileSync("sh", ["-c", `command -v ${n}`]).toString().trim(), join(bare, n));
+  writeFileSync(svg, SVG(""));
+  process.env.PATH = bare;
+  try { await assert.rejects(new Decoder().open(file(svg), {}), /^Error: needs librsvg \(rsvg-convert\)$/); } finally { process.env.PATH = real; }
 });

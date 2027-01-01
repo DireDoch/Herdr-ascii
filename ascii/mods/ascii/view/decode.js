@@ -2,11 +2,12 @@
 // image() only reads inside Herdr's home, so an original is reached through a link. Names
 // come from the file's path, date and size: a file that changes gets a new name, since Herdr
 // never re-reads a name it has drawn. Herdr drops old pictures from memory by itself.
-import { appHome, exec, readTextFile } from "herdr";
-import { extOf, kindOf, parseProbe, parsePdf, plan, motion, probeCommand, svgMoves, TIER } from "./formats.js";
+import { appHome, exec } from "herdr";
+import { extOf, kindOf, parseProbe, parsePdf, plan, motion, movesCommand, probeCommand, TIER } from "./formats.js";
 
 const FOLDER = "data/ascii-viewer", DAYS = 3;
 const NEEDS = { magick: "ImageMagick", identify: "ImageMagick", pdftocairo: "poppler", pdfinfo: "poppler", "rsvg-convert": "librsvg", gs: "Ghostscript", node: "Node.js", ffmpeg: "FFmpeg" };
+const needs = (program) => new Error(`needs ${NEEDS[program] ?? program} (${program})`);
 
 const hash = (s) => {
   let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -21,8 +22,11 @@ async function tool(argv, timeout = 60000) {
   let r;
   try { r = await exec(argv[0], argv.slice(1), { timeout }); } catch (e) {
     const why = String(e?.message ?? e);
-    throw new Error(/not found|no such file/i.test(why) ? `needs ${NEEDS[argv[0]] ?? argv[0]} (${argv[0]})` : why);
+    throw /not found|no such file/i.test(why) ? needs(argv[0]) : new Error(why);
   }
+  // Most run under sh (MAKE, the probes), which reports a missing one itself.
+  const missing = r.code !== 0 && /([\w.-]+): (?:command )?not found|spawn (\S+) ENOENT/.exec(r.stderr);
+  if (missing) throw needs(missing[1] ?? missing[2]);
   if (r.code !== 0) throw new Error(plain(r.stderr) || `${argv[0]} failed`);
   return r.stdout;
 }
@@ -56,7 +60,7 @@ export class Decoder {
     let info = {};
     if (kind === "raster") info = parseProbe(await tool(probeCommand(src)), ext);
     else if (kind === "pdf") info = parsePdf(await tool(["pdfinfo", "-f", "1", "-l", "-1", src]));
-    else if (kind === "svg" && ext === "svg") info.moves = svgMoves((await readTextFile(src).catch(() => null)) ?? "");
+    else if (kind === "svg") info.moves = (await tool(movesCommand(src))) !== "";
     return { key, ext: ext === "apng" ? "png" : ext, kind, name, src, info };
   }
 
@@ -85,9 +89,19 @@ export class Decoder {
     return pic;
   }
 
-  // The moving version of a still picture, or null.
+  // Stops what play() is making: nobody will look at it. Its name is in its command line.
+  stop() {
+    if (this.playing) exec("pkill", ["-f", `^(node|ffmpeg|magick) .*${this.playing}`]).catch(() => {});
+    this.playing = null;
+  }
+
+  // The moving version of a still picture, or null. One at a time: starting another, or
+  // stop(), ends the one before.
   async play(pic) {
+    this.stop();
     const s = pic.source, part = this.part(), m = pic.playing ? null : motion(s.kind, s.ext, s.src, part, s.info, { script: `${appHome()}/mods/ascii/view/svgfilm.mjs` });
-    return m ? { ...pic, image: await this.make(`${s.key}-play`, { ...m, part }), playing: true } : null;
+    if (!m) return null;
+    const name = (this.playing = part.split("/").pop());
+    try { return { ...pic, image: await this.make(`${s.key}-play`, { ...m, part }), playing: true }; } finally { if (this.playing === name) this.playing = null; }
   }
 }

@@ -9,8 +9,9 @@ import { mkdtempSync, readFileSync, rmSync, accessSync, constants } from "node:f
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { timeline, clock } from "./timeline.mjs";
+import { ANIM_PIXELS } from "./formats.js";
 
-const SIDE = 800, FPS = 24, PIXELS = 48e6, TIMEOUT = 50_000;
+const SIDE = 800, FPS = 24, TIMEOUT = 50_000;
 const BROWSERS = ["chromium", "google-chrome-stable", "google-chrome", "chromium-browser", "brave", "brave-browser", "microsoft-edge-stable"];
 
 const [input, output] = process.argv.slice(2);
@@ -118,7 +119,7 @@ try {
   ]);
   if (!film) throw new Error("nothing moves");
 
-  const frames = Math.max(2, Math.round(film.length * FPS)), side = Math.min(SIDE, Math.floor(SIDE * Math.sqrt(PIXELS / (found.size.w * found.size.h * frames))));
+  const frames = Math.max(2, Math.round(film.length * FPS)), side = Math.min(SIDE, Math.floor(SIDE * Math.sqrt(ANIM_PIXELS / (found.size.w * found.size.h * frames))));
   if (side < SIDE) found = await run(`(${survey})(${side})`);
   const { w, h } = found.size;
   await page("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });

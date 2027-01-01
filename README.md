@@ -24,7 +24,7 @@ name when it's missing:
 |---|---|
 | size of every picture; HEIC, AVIF, JXL, TIFF, PSD, XCF, EXR, RAW, ICO, TGA...; big or turned JPEG and PNG | ImageMagick |
 | PDF, AI | poppler |
-| SVG | librsvg |
+| SVG, SVGZ | librsvg |
 | EPS, PS | Ghostscript |
 | moving PNG and AVIF, GIF too big to play as it is | FFmpeg |
 | moving SVG (SMIL and CSS) | Chrome or Chromium, Node.js, FFmpeg |

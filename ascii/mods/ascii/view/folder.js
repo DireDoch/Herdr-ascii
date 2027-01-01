@@ -15,10 +15,11 @@ function order(a, b) {
   return x.length - y.length;
 }
 
-export function parseListing(raw) {
+// asked: a hidden file someone asked for by name; the others stay out.
+export function parseListing(raw, asked = null) {
   return raw.split("\0").flatMap((line) => {
     const m = /^(\w) (\d+) ([\d.]+) ([^]+)$/.exec(line);
-    if (!m || m[4].startsWith(".")) return [];
+    if (!m || (m[4].startsWith(".") && m[4] !== asked)) return [];
     const dir = m[1] === "d";
     return dir || (m[1] === "f" && kindOf(m[4])) ? [{ name: m[4], dir, size: Number(m[2]), time: m[3] }] : [];
   }).sort((a, b) => b.dir - a.dir || order(a.name, b.name));

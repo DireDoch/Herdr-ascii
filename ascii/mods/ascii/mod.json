@@ -9,7 +9,7 @@
   "link_handlers": [
     {
       "kind": "file",
-      "pattern": "(?i)\\.(svg|svgz|pdf|ai|eps|ps|png|jpg|jpeg|jfif|gif|webp|apng|avif|avifs|heic|heif|hif|jxl|jp2|j2k|jpf|tif|tiff|bmp|dib|ico|cur|icns|psd|psb|xcf|tga|dds|exr|hdr|qoi|pcx|ppm|pgm|pbm|pnm|pam|pfm|xpm|xbm|sgi|dpx|fits|ff|mng|dng|cr2|cr3|nef|arw|raf|orf|rw2|pef|srw)$"
+      "pattern": "(?i)\\.(svg|svgz|pdf|ai|eps|ps|png|jpg|jpeg|jfif|gif|webp|apng|avif|avifs|heic|heif|hif|jxl|jp2|j2k|jpf|tif|tiff|bmp|dib|ico|cur|psd|psb|xcf|tga|dds|exr|hdr|qoi|pcx|ppm|pgm|pbm|pnm|pam|pfm|xpm|xbm|sgi|dpx|fits|ff|mng|dng|cr2|cr3|nef|arw|raf|orf|rw2|pef|srw)$"
     }
   ],
   "palette": [
