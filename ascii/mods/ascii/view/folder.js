@@ -31,4 +31,14 @@ export function scrollTo(top, sel, rows, total, margin = 2) {
   return Math.max(0, Math.min(total - rows, Math.max(sel + m - rows + 1, Math.min(top, sel - m))));
 }
 
+// The folder a space is named after: where its first terminal is now, in tab order, as Herdr
+// does. Not `space.folder`, which is only where the space was made.
+export function spaceFolder(space, panes) {
+  for (const tab of space?.tabs ?? []) {
+    const pane = panes.find((p) => p.tab === tab.id && p.terminal && p.cwd);
+    if (pane) return pane.cwd;
+  }
+  return space?.folder || null;
+}
+
 export const neighbours = (list, i) => [list[i + 1], list[i - 1]].filter((e) => e && !e.dir);

@@ -15,7 +15,8 @@ breathe, blink or twinkle with their agent's state. See
 a terminal: the folder on the left, the picture on the right, driven like
 [yazi](https://yazi-rs.github.io). `j`/`k` move, `h`/`l` leave or enter a folder, `J`/`K`
 turn pages, `+`/`-`/`0` zoom (or ctrl-wheel; drag to move around), `o` opens it in your
-usual program. The folder refreshes by itself. Only this computer's files.
+usual program. It opens in the folder the space is named after: its
+first terminal's repository, else that terminal's folder. The folder refreshes by itself. Only this computer's files.
 
 PNG, JPEG, GIF and WebP are drawn by Herdr itself. The rest needs a program, asked for by
 name when it's missing:

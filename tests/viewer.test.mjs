@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kindOf, extOf, LINK_PATTERN, parseProbe, parsePdf, SVG_MOVES, plan, motion, TIER, ANIM_PIXELS } from "../ascii/mods/ascii/view/formats.js";
-import { parseListing, scrollTo, neighbours } from "../ascii/mods/ascii/view/folder.js";
+import { parseListing, scrollTo, neighbours, spaceFolder } from "../ascii/mods/ascii/view/folder.js";
 import { fit, clampPan } from "../ascii/mods/ascii/view/fit.js";
 import { timeline, clock } from "../ascii/mods/ascii/view/timeline.mjs";
 
@@ -113,6 +113,14 @@ test("folder: neighbours to prepare, nearest first, files only", () => {
   const list = [{ dir: true }, { name: "a" }, { name: "b" }, { name: "c" }].map((e) => ({ dir: false, ...e }));
   assert.deepEqual(neighbours(list, 2).map((e) => e.name), ["c", "a"]);
   assert.deepEqual(neighbours(list, 1).map((e) => e.name), ["b"]);
+});
+
+test("folder: a space opens where its first terminal is, as its name says", () => {
+  const space = { folder: "/made/here", tabs: [{ id: "a" }, { id: "b" }, { id: "c" }] };
+  const panes = [{ tab: "c", terminal: "t3", cwd: "/c" }, { tab: "x", terminal: "t9", cwd: "/other" }, { tab: "a", terminal: null, mod: "ascii" }, { tab: "b", terminal: "t2", cwd: "/b", focused: false }, { tab: "c", terminal: "t4", cwd: "/focused", focused: true }];
+  assert.equal(spaceFolder(space, panes), "/b");
+  assert.equal(spaceFolder(space, []), "/made/here");
+  assert.equal(spaceFolder(undefined, panes), null);
 });
 
 test("fit: whole picture, never blown up unless it is a drawing", () => {
