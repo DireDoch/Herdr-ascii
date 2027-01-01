@@ -39,7 +39,12 @@ export default class Stage extends View {
     if (!old || now.on === old || (old.key !== key && now.on?.look === old.look)) return;
     now.on = old; now.next = null; now.job = null; now.beat ??= old.plan.pose; now.rev++;
   }
-  looksOf(e) { return e && !e.still ? e.plan.actors.map((a) => look(a, e.plan, now.beat ?? e.plan.pose)) : []; }
+  // What moves at this beat: items of motion.js for a scene in letters, else its actors' looks.
+  looksOf(e) {
+    if (!e || e.still) return [];
+    if (e.plan.moves) return e.plan.moves(now.beat ?? 0);
+    e.plan.actors.map((a) => look(a, e.plan, now.beat ?? e.plan.pose));
+  }
 
   // extra: between two beats, because the look just changed.
   tick(cx, extra = false) {
@@ -54,7 +59,7 @@ export default class Stage extends View {
     if (key !== now.on?.key && key !== this.failed && !(now.job && Date.now() - now.job.at < DEAD) && Date.now() - this.since >= (now.on && !fits(now.on, f) ? SETTLE : 0)) this.prepare(cx, key, f);
     if (now.on && !f.still && !extra) now.beat++;
     this.size = f.size;
-    const seen = `${now.rev} ${f.size.width} ${f.size.height} ${this.looksOf(now.on).map((l) => `${l.alpha},${l.step},${l.alpha ? l.x : 0},${l.alpha ? l.y : 0}`).join(" ")}`;
+    const seen = `${now.rev} ${f.size.width} ${f.size.height} ${this.looksOf(now.on).map((l) => l.pic ? `${l.pic}${l.x},${l.y},${l.w},${l.h},${l.step},${l.dx},${l.dy}` : `${l.alpha},${l.step},${l.alpha ? l.x : 0},${l.alpha ? l.y : 0}`).join(" ")}`;
     if (seen !== this.seen) { this.seen = seen; cx.notify(); }
   }
 
@@ -90,10 +95,18 @@ export default class Stage extends View {
       if (!s.steps) return image(file).absolute().left(x).top(y).w(w).h(h).opacity(l.alpha);
       return div().absolute().left(x).top(y).w(w).h(h).overflow_hidden().opacity(l.alpha).child(image(file).absolute().left(0).top(-l.step * h).w(w).h(h * s.steps));
     };
+    // A hole over another picture, or a sprite's step.
+    const W = cell * 3, H = cell * 6;
+    const item = (i) => {
+      const hole = i.pic === "alt" || i.pic === "front", s = hole ? null : p.sprites[i.pic], pic = i.pic === "front" ? front(e) : image(e.files[i.pic]);
+      const box = div().absolute().left(i.x * W).top(i.y * H).w(i.w * W).h(i.h * H).overflow_hidden().opacity(i.a);
+      return box.child(hole ? pic.absolute().left(c.x * cell + (i.dx - i.x) * W).top(c.y * cell + (i.dy - i.y) * H).w(c.w * cell).h(c.h * cell)
+        : pic.absolute().left(0).top(-i.step * s.h * cell).w(s.w * cell).h(s.h * cell * s.steps));
+    };
     return div().absolute().inset_0().overflow_hidden()
       .children(only === "front" ? [] : [back(e).absolute().left(0).top(0).w(p.w * cell).h(p.h * cell)])
       .children(only === "back" ? [] : [front(e).absolute().left(c.x * cell).top(c.y * cell).w(c.w * cell).h(c.h * cell)])
-      .children(only === "front" ? [] : this.looksOf(e).flatMap((l, i) => (l.alpha > 0 ? [actor(p.actors[i], l)] : [])));
+      .children(only === "front" ? [] : this.looksOf(e).flatMap((l, i) => l.pic ? [item(l)] : (l.alpha > 0 ? [actor(p.actors[i], l)] : [])));
   }
 
   render() {

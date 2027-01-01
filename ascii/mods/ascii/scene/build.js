@@ -10,14 +10,16 @@
 //             front; t is the beat (8 a second). They repeat after `period` beats, and
 //             change every `every` beats: SLOW unless said, 1 for what goes fast.
 // A scene that says `letters` is drawn with characters instead, by the skin (cells.js,
-// profiles.js): compose({ cols, rows, clear }), in cells of 1 x 2, answers subject and
-// paint(samples, p). It has no actors yet: nothing moves.
+// profiles.js), and moves as the skin does (motion.js): compose({ cols, rows, clear }), in
+// cells of 1 x 2, answers subject, paint(samples, p) and the places things happen at. It has
+// no actors: plan.moves(t) says what lies over the picture at a beat.
 // p: the theme's palette under Omarchy's names. No colour of its own, only mixes of those.
 // The scene fills the panel and moves all over it: frames are glass. clear: where none of
 // them lies while nothing is enlarged.
 import { grid, body, svg } from "./kit.js";
 import { canvas, read, picture, calm, SW, SH } from "./cells.js";
 import { profileFor } from "./profiles.js";
+import { MOTIONS, motionFor } from "./motion.js";
 import { GAP } from "../env/layout.js";
 import { SCENERY } from "../env/inks.js";
 
@@ -48,16 +50,30 @@ function letters(scene, size, { view }, p, skin) {
   const wide = letterFor(size), high = wide * 2, cols = Math.ceil(size.width / wide), rows = Math.ceil(size.height / high), cell = wide / SW;
   const x = Math.ceil(view.x / wide), y = Math.ceil(view.y / high), clear = { x, y, w: Math.floor((view.x + view.w) / wide) - x, h: Math.floor((view.y + view.h) / high) - y };
   const left = view.x - GAP, top = view.y - GAP, clip = { x: left / cell, y: top / cell, w: (size.width - left) / cell, h: (view.h + 2 * GAP) / cell };
-  return { scene, cell, w: cols * SW, h: rows * SH, cols, rows, clip, pose: 0, p, profile: profileFor(skin), sprites: {}, actors: [], ...scene.compose({ cols, rows, clear }) };
+  const profile = profileFor(skin), parts = scene.compose({ cols, rows, clear }), x0 = Math.ceil(left / wide), y0 = Math.ceil(top / high);
+  const motion = motionFor(profile.id, { p, cols, rows, places: parts.places, view: { x: x0, y: y0, w: Math.floor(size.width / wide) - x0, h: Math.floor((top + view.h + 2 * GAP) / high) - y0 } });
+  return { scene, cell, w: cols * SW, h: rows * SH, cols, rows, clip, pose: 0, p, profile, actors: [], ...parts, wide, high, moves: motion.at,
+    // Each in two tones, one under the other: as it is, and calm for where text may lie over it.
+    sprites: { alt: { w: clip.w, h: clip.h, again: true }, ...Object.fromEntries(Object.entries(motion.sprites).map(([name, s]) => [name, { w: s.w * SW, h: s.h * SH, steps: s.steps.length * 2, cells: s }])) } };
 }
 // What lies under text is kept calm; what stands in the clear has all its light.
-function* typed(plan) {
+function* typed(plan, still) {
   const { p, cols, rows, profile, clip: o } = plan, s = canvas(cols, rows);
   yield* plan.paint(s, p);
-  const seen = yield* read(s, profile, p), x = Math.floor(o.x / SW), y = Math.floor(o.y / SH);
-  const back = yield* picture(seen, profile, { tone: calm(p.darker_background, p.foreground, SCENERY), rich: false });
-  const front = yield* picture(seen, profile, { part: { x, y, w: Math.ceil((o.x + o.w) / SW) - x, h: Math.ceil((o.y + o.h) / SH) - y } });
-  return { back: svg({ x: 0, y: 0, w: plan.w, h: plan.h }, plan.cell * BACK, back), front: svg(o, plan.cell, front), sheets: {} };
+  const alt = still ? null : MOTIONS[profile.id].alt, seen = yield* read(s, profile, p, alt), x = Math.floor(o.x / SW), y = Math.floor(o.y / SH);
+  const tone = calm(p.darker_background, p.foreground, SCENERY), part = { x, y, w: Math.ceil((o.x + o.w) / SW) - x, h: Math.ceil((o.y + o.h) / SH) - y }, sheets = {};
+  const back = yield* picture(seen, profile, { tone, rich: false });
+  const front = yield* picture(seen, profile, { part });
+  if (!still) {
+    sheets.alt = svg(o, plan.cell, yield* picture(seen.alt ?? seen, profile, { part }));
+    const few = profile.colors?.(p) ?? ((c) => c);
+    for (const [name, { cells: c, w, h, steps }] of Object.entries(plan.sprites)) {
+      if (!c) continue;
+      const list = [0, 1].flatMap((quiet) => c.steps.flatMap((one, i) => one.map(([cx, cy, ch, fg, bg]) => { const on = (hex) => hex && (quiet ? tone(few(hex)) : few(hex)); return [cx, cy + (i + quiet * c.steps.length) * c.h, ch, on(fg), on(bg) ?? null]; })));
+      sheets[name] = svg({ x: 0, y: 0, w, h: h * steps }, plan.cell, yield* picture({ ground: p.darker_background, list, cols: c.w, rows: c.h * steps }, profile, { rich: false, bare: true }));
+    }
+  }
+  return { back: svg({ x: 0, y: 0, w: plan.w, h: plan.h }, plan.cell * BACK, back), front: svg(o, plan.cell, front), sheets };
 }
 
 // What an actor looks like at a beat.
@@ -82,7 +98,7 @@ const own = (text, tag) => text.replace(/id="([wg]\d+)"/g, `id="$1${tag}"`).repl
 const BACK = 0.4;
 export const SOFT = 0.25;
 export function* build(plan, { still = false } = {}) {
-  if (plan.scene.letters) return yield* typed(plan);
+  if (plan.scene.letters) return yield* typed(plan, still);
   const { w, h, cell, clip: o } = plan, g = grid(w, h), drawn = {}, sheets = {};
   yield* plan.paint(g);
   let base = yield* body(g);

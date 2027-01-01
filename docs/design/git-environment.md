@@ -205,7 +205,7 @@ Pour Tokyo Night, Miasma et toutes les suivantes :
 
 Exception du 2026-12-31 : pour Tokyo Night, l'utilisateur a demandé de livrer et de fusionner une fois testé, en la suivant dans son Herdr. La règle reste entière pour Miasma et les suivantes.
 
-Révisé le 2027-01-01 : l'utilisateur a refusé cette animation, trop organique. Tokyo Night est refaite en caractères et repasse par les deux étapes ; elle reste fixe jusqu'à l'approbation de son image.
+Révisé le 2027-01-01 : l'utilisateur a refusé cette animation, trop organique. Tokyo Night est refaite en caractères et repasse par les deux étapes. Image fixe approuvée dans les cinq skins le même jour ; animation soumise ensuite.
 
 Les concepts des 23 autres scènes sont approuvés en liste avant leur développement. Même exigence pour toutes : identité propre et mouvements adaptés au sujet, jamais une variation de couleurs ni une illustration générique.
 
@@ -245,6 +245,7 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `scene/build.js` | scène + palette + taille → images et position des acteurs | oui |
 | `scene/cells.js` | matières → caractères : formes, trames, braille, SVG | oui |
 | `scene/profiles.js` | un profil par skin | oui |
+| `scene/motion.js` | la partition, et comment chaque skin la joue | oui |
 | `scene/glyphs.js` | contours des caractères, générés par `tools/scene-glyphs.py` | oui |
 | `scene/draw.mjs` | les mêmes images, faites par Node et écrites sur le disque | oui |
 | `scene/store.js` | images sur le disque et en mémoire, clés, dessin | non |
@@ -288,14 +289,17 @@ export default {
   id: "tokyo-night",
   letters: true,
   compose({ cols, rows, clear }) {              // en caractères de 1 x 2
-    return { subject, *paint(s, p) {} };        // en échantillons : 3 x 6 par caractère, carrés
+    return { subject, places, *paint(s, p) {} };      // en échantillons : 3 x 6 par caractère, carrés
   },
 };
 ```
 - La scène ne nomme que des matières et des lumières ; le profil du skin choisit le caractère. Un skin inconnu est dessiné en ASCII.
 - ASCII et Rogue : caractères imprimables sur 7 bits seulement. DOS : 16 couleurs au plus.
 - Caractère de 4 x 8 px, agrandi pour rester sous environ 21 000. Mêmes règles de contraste (`SCENERY`), de couleurs et de poids (1 Mio) que les autres scènes.
-- Pas encore d'acteurs : rien ne bouge, donc aucun battement ne redessine.
+- Mouvement (`scene/motion.js`) : **une seule partition, cinq façons de la jouer**. Vent, lumières de la tour, météore, engin, pétales, passants, cadre sur la lune, balayage, grimpeur et bête arrivent au même endroit et au même battement dans tous les skins ; changer de skin continue le même moment. Le skin choisit les caractères, la forme et la cadence : 4 redessins par seconde, 2 pour DOS et Rogue.
+- Tout bouge par caractères entiers : ni glissement, ni fondu (demande de l'utilisateur).
+- Une seconde image de la zone dégagée (`alt`), vue à travers des trous qui se déplacent, suffit aux grands effets : pas de planche par étape.
+- La scène ne donne que des lieux (`places` : lune, tour, nuages, rue), tous facultatifs.
 
 ### Horloge
 - Un seul timer, 125 ms, dans `stage.js`. Il ne notifie que si quelque chose change. Les mouvements lents changent un battement sur deux (4 i/s) ; seuls les rapides (`every: 1`) vont à 8.

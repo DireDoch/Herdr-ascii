@@ -8,6 +8,7 @@ import { plan, look, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../a
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
 import { PROFILES, profileFor } from "../ascii/mods/ascii/scene/profiles.js";
+import { MOTIONS, motionFor } from "../ascii/mods/ascii/scene/motion.js";
 import { SKINS } from "../ascii/mods/ascii/art.js";
 import { SCENERY } from "../ascii/mods/ascii/env/inks.js";
 import { place } from "../ascii/mods/ascii/env/layout.js";
@@ -121,6 +122,41 @@ for (const scene of lettered) {
     }
   });
 }
+
+test("one score for every skin: the same things, at the same place and time", () => {
+  assert.deepEqual(Object.keys(MOTIONS).sort(), [...skins].sort());
+  for (const scene of lettered) for (const size of SIZES) {
+    const plans = skins.map((skin) => planned(scene, size, DARK, skin)), seen = new Set();
+    for (let t = 0; t < 1600; t += 4) {
+      const cast = plans.map((p) => p.moves(t).filter((i) => p.sprites[i.pic]?.cells && i.pic !== "edge").map((i) => { seen.add(i.pic); return `${i.pic} ${i.x} ${i.y}`; }));
+      for (const c of cast) { const a = c.filter((x) => !/craft|beast|walker|bolt|wreck/.test(x)), b = cast[0].filter((x) => !/craft|beast|walker|bolt|wreck/.test(x)); if (size === SIZES[1]) assert.deepEqual(a, b, `beat ${t}`); }
+    }
+    for (const name of ["petal", "meteor", "craft", "light", "walker", "corner", "hero", "beast", "bolt", "wreck"]) assert.ok(seen.has(name), `${size}: ${name} never comes`);
+  }
+});
+
+test("each skin plays it its own way: by whole characters, within its means, few redraws", () => {
+  const P = planned(lettered[0], SIZES[1]), looks = new Map();
+  for (const skin of skins) {
+    const p = planned(lettered[0], SIZES[1], DARK, skin), again = planned(lettered[0], SIZES[1], DARK, skin); let last, changes = 0;
+    for (let t = 0; t < 2400; t++) {
+      const items = p.moves(t), now = JSON.stringify(items);
+      if (now !== last) changes++;
+      last = now;
+      assert.ok(items.length <= 48, `${skin}: ${items.length} at ${t}`);
+      for (const i of items) assert.ok([i.x, i.y, i.w, i.h, i.step, i.dx, i.dy].every(Number.isInteger) && i.w > 0 && i.h > 0 && (!p.sprites[i.pic]?.steps || i.step < p.sprites[i.pic].steps), `${skin} at ${t}: ${JSON.stringify(i)}`);
+      if (t % 97 === 0) assert.equal(JSON.stringify(again.moves(t)), now);
+    }
+    assert.ok(changes <= 1201 && changes > 500, `${skin}: ${changes}`);
+    const chars = Object.values(p.sprites).flatMap((s) => s.cells?.steps.flat() ?? []).map((c) => c[2]);
+    if (skin === "ascii" || skin === "rogue") for (const ch of chars) assert.match(ch, /^[ -~]$/);
+    const { sheets } = run(build(p));
+    for (const other of looks.values()) for (const name of ["alt", "meteor", "beast", "hero"]) assert.notEqual(sheets[name], other[name], `${skin} ${name}`);
+    looks.set(skin, sheets);
+    if (skin === "dos") assert.ok(new Set((sheets.alt + run(build(p)).front).match(/#[0-9a-f]{6}/g)).size <= 17);
+    motionFor(skin, { p: DARK, cols: P.cols, rows: P.rows, view: { x: 100, y: 10, w: 90, h: 20 } }).at(150); // a scene that names nothing
+  }
+});
 
 test("a theme has its own scene, a custom one that of its origin, anything else the common one", () => {
   const tokyo = SCENES["tokyo-night"];

@@ -56,10 +56,23 @@ export default {
     const moon = { x: (clear.x + clear.w * 0.25) * SW, y: (clear.y + clear.h * 0.46) * SH, r: Math.max(8, Math.min(clear.h * SH * 0.4, clear.w * SW * 0.2)) };
     const Y = (f) => foot - f * h, X = (f, s) => T.x + s * half(f) * h;
 
+    const W = cols * SW, H = rows * SH, beside = (clear.x + clear.w * 0.42) * SW, room = clear.w * SW, tallest = clear.h * SH;
+    const clouds = [ // heap, x, y, size, how dense
+      [0, beside, top + tallest * 0.3, Math.min(tallest * 0.16, room * 0.05), 0.8], [0, clear.x * SW + room * 0.76, top + tallest * 0.66, Math.min(tallest * 0.24, room * 0.075), 0.95],
+      [1, clear.x * SW + room * 0.02, top + tallest * 1.02, Math.min(tallest * 0.24, room * 0.1), 1], [0, W * 0.07, H * 0.24, H * 0.085, 0.9], [2, W * 0.24, H * 0.5, H * 0.11, 1], [1, 0, H * 0.58, H * 0.11, 1],
+    ];
+    const decks = [[0.45, 2, 0.05], [0.755, 2.3, 0.03]].map(([at, size, high]) => { const w = Math.max(1, Math.round(half(at) * h * size / SW)), n = Math.max(2, Math.round(high * h / SH)); return { x: tx - w, y: Math.round((Y(at) - n * SH / 2) / SH), w: 2 * w + 1, h: n }; });
+
     return {
+      places: {
+        moon: { x: Math.floor(moon.x / SW), y: Math.floor(moon.y / SH), rx: Math.ceil(moon.r / SW), ry: Math.ceil(moon.r / SH) },
+        tower: { x: tx, tip: Math.floor(Y(1) / SH), half: (row) => Math.ceil(half(clamp((foot - (row + 0.5) * SH) / h)) * h / SW), decks },
+        clouds: clouds.map(([heap, x, y, size]) => { const at = Math.floor((x - size * 0.5) / SW), up = Math.floor((y - size * 1.1) / SH); return { x: at, y: up, w: Math.ceil((x + size * (HEAPS[heap].at(-1)[0] + 0.4)) / SW) - at, h: Math.ceil((y + size * 0.5) / SH) - up }; }),
+        street: base + 1,
+      },
       subject: { x: moon.x - moon.r, y: top, w: T.x + half(0.755) * h * 2.3 - moon.x + moon.r, h: Math.min(h, clear.h * SH) },
       *paint(s, p) {
-        const c = inks(s, p), { W, H } = s;
+        const c = inks(s, p);
         // Sky: darker up high, warm around the tower, pale around the moon. One value a cell.
         for (let y = 0; y < rows; y++) {
           const k = (y + 0.5) / rows, high = smooth(0.2, 0.95, k), city = 0.16 * smooth(0.35, 0.95, k);
@@ -91,11 +104,7 @@ export default {
         }
 
         // Clouds. Noise only frays them: their shape is the heap's.
-        const beside = (clear.x + clear.w * 0.42) * SW, room = clear.w * SW, tallest = clear.h * SH;
-        for (const [heap, ox, oy, size, dense] of [
-          [0, beside, top + tallest * 0.3, Math.min(tallest * 0.16, room * 0.05), 0.8], [0, clear.x * SW + room * 0.76, top + tallest * 0.66, Math.min(tallest * 0.24, room * 0.075), 0.95],
-          [1, clear.x * SW + room * 0.02, top + tallest * 1.02, Math.min(tallest * 0.24, room * 0.1), 1], [0, W * 0.07, H * 0.24, H * 0.085, 0.9], [2, W * 0.24, H * 0.5, H * 0.11, 1], [1, 0, H * 0.58, H * 0.11, 1],
-        ]) {
+        for (const [heap, ox, oy, size, dense] of clouds) {
           const puffs = HEAPS[heap], end = puffs.at(-1)[0], x1 = Math.min(W, ox + size * (end + 0.7));
           for (let y = Math.max(0, Math.floor(oy - size * 1.4)); y < Math.min(H, oy + size * 0.5); y++) {
             const v = (y - oy) / size;
@@ -157,10 +166,7 @@ export default {
         for (let k = 0; k < 14; k++) { const a = Math.PI * k / 14, b = Math.PI * (k + 1) / 14, R = half(0) * h * 0.62; s.line(T.x - Math.cos(a) * R, Y(0.105 * Math.sin(a)), T.x - Math.cos(b) * R, Y(0.105 * Math.sin(b)), thick(0), M.beam, c.steel, 0.8, 3); }
         for (const side of [-1, 1]) for (let k = 0; k < 20; k++) { const f = k * 0.04; s.line(X(f, side), Y(f), X(f + 0.04, side), Y(f + 0.04), thick(f) * 1.35, M.beam, f < 0.5 ? c.hot(0.3 * (1 - f)) : c.high(0.25 * f), 1, 4); }
         s.line(X(0.115, -1), Y(0.115), X(0.115, 1), Y(0.115), thick(0), M.beam, c.hot(1), 0.95, 2);
-        for (const [at, size, high] of [[0.45, 2, 0.05], [0.755, 2.3, 0.03]]) {
-          const w = Math.max(1, Math.round(half(at) * h * size / SW)), n = Math.max(2, Math.round(high * h / SH)), y0 = Math.round((Y(at) - n * SH / 2) / SH);
-          for (let y = 0; y < n; y++) for (let x = -w; x <= w; x++) s.cell(tx + x, y0 + y, M.deck, y < n - 1 ? c.lamp : c.steel, y < n - 1 ? 1 : 0.6);
-        }
+        for (const d of decks) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) s.cell(d.x + x, d.y + y, M.deck, y < d.h - 1 ? c.lamp : c.steel, y < d.h - 1 ? 1 : 0.6);
         for (let k = 0; k < 6; k++) s.line(T.x, Y(0.79 + k * 0.035), T.x, Y(0.79 + (k + 1) * 0.035), 1.3, M.beam, k % 2 ? c.white : c.red, 1, 9);
         yield;
         yield* plane(3);
