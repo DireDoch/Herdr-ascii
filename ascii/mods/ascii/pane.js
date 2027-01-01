@@ -2,7 +2,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home } from "herdr";
-import { skin, fill, marker, icon, btn } from "./skins.js";
+import { skin, action, fill, marker, icon, btn } from "./skins.js";
 
 function folder(cwd) {
   if (!cwd) return "";
@@ -17,7 +17,7 @@ export default class Pane extends View {
     if (!p) return div();
     const pane = p.pane, line = p.focused ? t.accent : t.dim;
     const name = ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
-    const button = (label, command, args) => div().id(`ph-${label}-${pane}`).flex_none().text_color(t.dim)
+    const button = (label, command, args) => div().id(`ph-${label}-${pane}`).flex_none().text_color(action(t))
       .hover((x) => x.text_color(t.foreground))
       .on_click((_e, cx) => { cx.stop_propagation(); run(command, args); })
       .child(btn(label, true, s));

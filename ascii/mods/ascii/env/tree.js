@@ -61,7 +61,7 @@ export function treeView(rect, { repo, work, sel, on, thick, scroll, pick, toggl
       .child(cell(commit.hash.slice(0, 7), c.muted));
   };
   const title = `Git tree   ${plural(n, "commit")}${repo.ended || !n ? "" : " loaded, more below"}${g.cut ? `   ${repo.lanes} lanes, cut on the right` : ""}`;
-  return frame("git-tree", rect, { title, on, thick, right: [button("all", repo.all ? "a all branches" : "a this branch only", c.muted, c, toggleAll)] },
+  return frame("git-tree", rect, { title, on, thick, right: [button("all", repo.all ? "a all branches" : "a this branch only", c, toggleAll)] },
     n + before ? lines("tree-rows", size, { count: n + before, key: (i) => commits[i - before]?.hash ?? "work", row, scroll, pick })
       : empty(repo.error ?? (repo.loaded ? "No commit yet." : "Reading the history..."), c), c);
 }

@@ -5,8 +5,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { place, PAD } from "../ascii/mods/ascii/env/layout.js";
 import * as K from "../ascii/mods/ascii/env/keys.js";
 import * as W from "../ascii/mods/ascii/env/rows.js";
-import { inks, SCENERY, LEVELS, visibilityOf, nextVisibility, levelName, veilOf } from "../ascii/mods/ascii/env/inks.js";
-import { contrast, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
+import { inks, actionOf, SCENERY, LEVELS, visibilityOf, nextVisibility, levelName, veilOf } from "../ascii/mods/ascii/env/inks.js";
+import { apart, contrast, lab, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import * as R from "../ascii/mods/ascii/git/read.js";
 import { repo } from "./git-repo.mjs";
@@ -17,12 +17,12 @@ test("v goes round the named levels of scenery, from any percentage the slider l
   const round = [100]; for (let i = 0; i < 4; i++) round.push(nextVisibility(round.at(-1)));
   assert.deepEqual(round, [100, 60, 30, 0, 100]);
   assert.deepEqual([95, 60, 45, 5].map(nextVisibility), [60, 30, 30, 0]);
-  for (const where of ["list", "detail", "diff"]) for (const mode of ["tree", "changes"]) assert.equal(K.resolve("v", where, mode), "scenery");
+  for (const where of ["list", "detail", "diff"]) for (const mode of ["tree", "changes"]) assert.deepEqual(["v", "V"].map((k) => K.resolve(k, where, mode)), ["scenery", "panels"]);
 });
 
 test("what was saved is understood: names of before, numbers, anything else is full", () => {
   assert.deepEqual(["full", "soft", "faint", "hidden", 45, 0, 140, -3, undefined, null, NaN, "?"].map(visibilityOf), [100, 60, 30, 0, 45, 0, 100, 0, 100, 100, 100, 100]);
-  assert.deepEqual([100, 60, 45, 0].map(levelName), ["full", "soft 60%", "45%", "hidden"]);
+  assert.deepEqual([100, 60, 45, 0].map(levelName), ["full", "soft", "45%", "hidden"]);
   assert.deepEqual([100, 60, 0].map((n) => veilOf("#101010", n)), ["#10101000", "#10101066", "#101010ff"]);
   assert.equal(LEVELS[0][1], 100);
 });
@@ -192,5 +192,9 @@ test("every text on a frame can be read (4.5:1), selected or not, in every theme
     const seen = [colors.foreground, colors.accent].flatMap((c) => [over(thick, c), over(glass, mix(frame, c.slice(0, 7), SCENERY))]);
     for (const [ink, color] of Object.entries(texts)) for (const bg of [frame, selected, ...seen]) assert.ok(contrast(color, bg) >= 4.5, `${name}: ${ink} ${color} on ${bg}`);
     for (const l of lanes) assert.ok(contrast(l, frame) >= 3, `${name}: lane ${l}`);
+    // What can be pressed looks like nothing else there, over the scene or not.
+    const { action, ...others } = texts;
+    for (const [ink, color] of Object.entries(others)) assert.ok(apart(lab(action), lab(color)) >= 15, `${name}: a button ${action} looks like ${ink} ${color}`);
+    for (const bg of ["background", "chrome", "popover", "surface"]) assert.ok(contrast(actionOf(colors), colors[bg].slice(0, 7)) >= 4.5, `${name}: a button on ${bg}`);
   }
 });

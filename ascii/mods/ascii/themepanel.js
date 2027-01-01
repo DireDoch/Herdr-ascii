@@ -5,9 +5,10 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { theme, notify } from "herdr";
-import { skin, animations, alpha, fill, fade, glyph } from "./skins.js";
+import { action, skin, animations, alpha, fill, fade, glyph } from "./skins.js";
 import { scene } from "./panels.js";
 import { hash } from "./scenes.js";
+import { readable } from "./themecolors.js";
 import { MODES, themeMode, chooseMode, pickTheme, chosen, library, createTheme, removeTheme } from "./themes.js";
 import { ThemeEditor } from "./themeeditor.js";
 
@@ -117,43 +118,45 @@ export class ThemePanel {
       }
       kids.push(this.card(x, i, x.id === on));
     });
-    const wide = (id, label, color, action) => h_flex().id(id).flex_none().w_full().h(34).items_center().justify_center()
-      .border(1).border_color(t.border).bg(t.surface).text_color(color).cursor_pointer()
-      .hover((h) => h.border_color(t.accent).bg(t.hover)).on_click(action).child(label);
+    const wide = (id, label, run) => h_flex().id(id).flex_none().w_full().h(34).items_center().justify_center()
+      .border(1).border_color(t.border).bg(t.surface).text_color(action(t)).cursor_pointer()
+      .hover((h) => h.border_color(t.accent).bg(t.hover)).on_click(run).child(label);
     const error = library().error();
     return v_flex().flex_1().min_h(0).gap(6)
       .child(this.choosing
         ? h_flex().flex_none().h(24).gap(8).items_center().text_color(t.accent).child("New theme: start from...").child(fill(" ", t.dim))
-          .child(div().id("choose-cancel").flex_none().text_color(t.dim).hover((h) => h.text_color(t.foreground)).on_click((_e, cx) => { this.choosing = false; cx.notify(); }).child(`${s.l}cancel${s.r}`))
+          .child(div().id("choose-cancel").flex_none().text_color(action(t)).hover((h) => h.text_color(t.foreground)).on_click((_e, cx) => { this.choosing = false; cx.notify(); }).child(`${s.l}cancel${s.r}`))
         : h_flex().flex_none().h(24).gap(4).items_center().children(MODES.map((m) => {
           const active = m.id === mode;
           return h_flex().id(`tm-${m.id}`).flex_1().h(22).items_center().justify_center().border(1).cursor_pointer()
-            .border_color(active ? t.accent : t.border).bg(active ? t.accent : t.surface).text_color(active ? t.accent_foreground : t.muted)
-            .hover((h) => h.text_color(active ? t.accent_foreground : t.foreground))
+            .border_color(active ? action(t) : t.border).bg(active ? action(t) : t.surface).text_color(active ? t.background : action(t))
+            .hover((h) => h.text_color(active ? t.background : t.foreground))
             .on_click((_e, cx) => { this.mode(cx, m.id); cx.notify(); }).child(m.label);
         })))
       .when(Boolean(error), (el) => el.child(div().flex_none().whitespace_normal().text_size(11).text_color(t.ansi1).child(error)))
       .child(v_flex().id("themes").flex_1().min_h(0).pr(10).gap(4).overflow_y_scrollbar().track_scroll(this.scroll)
-        .children(this.choosing ? [wide("blank", "Blank palette", t.foreground, (_e, cx) => this.create(cx, {})), ...kids] : kids)
+        .children(this.choosing ? [wide("blank", "Blank palette", (_e, cx) => this.create(cx, {})), ...kids] : kids)
         .when(list.length === 0, (el) => el.child(div().text_color(t.dim).child("  no themes found")))
-        .when(!this.choosing, (el) => el.child(wide("add", "+ Add Custom Theme", t.accent, (_e, cx) => { this.choosing = true; this.scroll.scroll_to_item(0); cx.notify(); }))));
+        .when(!this.choosing, (el) => el.child(wide("add", "+ Add Custom Theme", (_e, cx) => { this.choosing = true; this.scroll.scroll_to_item(0); cx.notify(); }))));
   }
 
   card(x, i, on) {
     const t = theme(), c = inks(x), s = skin(), here = i === this.at, bg = c.background;
+    // The colour of buttons on screen, not the card's own: finding one for every card takes too long.
+    const ink = readable(action(t), [bg], 4.5);
     const stop = (_e, cx) => cx.stop_propagation();
-    const action = (id, label, tip, color, run) => div().id(`${id}-${x.id}`).flex_none().px(3).bg(bg).text_color(color).cursor_pointer().tooltip(tip)
-      .hover((h) => h.text_color(c.accent)).on_mouse_down("left", stop)
+    const press = (id, label, tip, run) => div().id(`${id}-${x.id}`).flex_none().px(3).bg(bg).text_color(ink).cursor_pointer().tooltip(tip)
+      .hover((h) => h.text_color(c.foreground)).on_mouse_down("left", stop)
       .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; run(cx); cx.notify(); }).child(`${s.l}${label}${s.r}`);
     const actions = this.confirming === x.id
       ? [div().flex_none().px(3).bg(bg).text_color(c.ansi1).child("Delete?"),
-        action("yes", "yes", "Delete this theme for good", c.ansi1, (cx) => this.remove(cx, x)),
-        action("no", "no", "Keep it", c.muted, () => { this.confirming = null; })]
+        press("yes", "yes", "Delete this theme for good", (cx) => this.remove(cx, x)),
+        press("no", "no", "Keep it", () => { this.confirming = null; })]
       : this.choosing ? []
-        : [action("copy", "+", "Create from this theme", c.muted, (cx) => this.copy(cx, x)),
+        : [press("copy", "+", "Create from this theme", (cx) => this.copy(cx, x)),
           ...(x.kind === "custom" ? [
-            action("edit", "e", "Edit", c.muted, () => this.edit(x)),
-            action("del", "x", "Delete", c.muted, () => { this.confirming = x.id; })] : [])];
+            press("edit", "e", "Edit", () => this.edit(x)),
+            press("del", "x", "Delete", () => { this.confirming = x.id; })] : [])];
     // Its look at a glance: an agent in each state, as the sidebar draws them.
     const sample = [["working", s.spin[0]], ["blocked", s.blocked], ["done", s.done]]
       .map(([k, ch]) => div().flex_none().text_color(c[k]).child(`${s.ml}${ch}${s.mr}`));

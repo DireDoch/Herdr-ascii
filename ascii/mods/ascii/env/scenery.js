@@ -1,6 +1,6 @@
 // The scene behind a big panel (the Git environment, Usage, Images), and how much of it shows:
 // one value for all of them, set by `v`, by the button at the bottom right, or by the slider
-// of the look picker. Every panel shows the very same picture, so the others cost nothing.
+// of the look picker. The same, with `V`, for what lies over it. Every panel shows the very same picture, so the others cost nothing.
 import { panes, props, settings, shared, setShared, spaces, theme, window } from "herdr";
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -12,15 +12,22 @@ import { skin, tellPicked } from "../skins.js";
 import { button, cell, rest } from "./frame.js";
 import { inks, visibilityOf, nextVisibility, levelName, veilOf } from "./inks.js";
 
-export const visibility = () => visibilityOf(shared("ascii.scenery"));
-export function setVisibility(n) {
-  const value = visibilityOf(n);
-  if (value !== shared("ascii.scenery")) { setShared("ascii.scenery", value); tellPicked(); }
+// The two settings of every panel's look: what is saved where, and the key that turns it.
+const SHOWN = { scenery: { saved: "ascii.scenery", key: "v" }, panels: { saved: "ascii.panels", key: "V" } };
+export const shown = (id) => visibilityOf(shared(SHOWN[id].saved));
+export function setShown(id, n) {
+  const value = visibilityOf(n), { saved } = SHOWN[id];
+  if (value !== shared(saved)) { setShared(saved, value); tellPicked(); }
 }
-export const turnVisibility = () => setVisibility(nextVisibility(visibility()));
+// id: one of them, or its key. Is it one?
+export function turnShown(id) {
+  const name = SHOWN[id] ? id : Object.keys(SHOWN).find((k) => SHOWN[k].key === id);
+  if (name) setShown(name, nextVisibility(shown(name)));
+  return Boolean(name);
+}
 
 // The overlay on screen hides the tab under it: one scene at a time, they share its clock.
-let over = null;
+let front = null;
 
 // Is that panel, in a tab or an overlay, what the person sees?
 export function inSight(id, space = props()?.space) {
@@ -42,10 +49,10 @@ export class Scenery {
     // As it was the last time, so the first frame already has its scene.
     const guess = lastSize();
     this.size = guess ?? { width: 1000, height: 640 }; this.sized = Boolean(guess);
-    if (this.overlay) over = this;
+    if (this.overlay) front = this;
     this.stage = cx.new(Stage, { feed: (fresh) => this.feed(fresh) });
   }
-  close() { if (over === this) over = null; }
+  close() { if (front === this) front = null; }
 
   // s: what on_size_change gives. The size in the px a mod writes.
   resize(s) {
@@ -64,28 +71,37 @@ export class Scenery {
   // What the scene needs to know; null while nobody can see it. Its frames are those of this
   // size with nothing enlarged: what a panel opens never moves the picture, nor stops it.
   feed(fresh) {
-    if (!this.sized || early() || window()?.visible === false || (over && over !== this) || !this.shown()) return null;
-    const at = Date.now(), n = visibility();
+    if (!this.sized || early() || window()?.visible === false || (front && front !== this) || !this.shown()) return null;
+    const at = Date.now(), n = shown("scenery");
     if (fresh || !this.art || at - this.art.at > 500) this.art = { at, ...wanted(this.size) };
     return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated(), veil: n < 100 && veilOf(this.inks().ground, n), hidden: n === 0 };
   }
 }
 
-// overlay | tab, the one in use lit.
+// overlay | tab.
 export function waysToOpen(id, c) {
-  const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode(id, m));
+  const how = (m) => button(`as-${m}`, m, c, () => switchPanelMode(id, m), panelMode() === m);
   return h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab"));
 }
 
-// A panel's bottom line, at r: what its keys do, and the button.
-export const bottomLine = (r, text, c) => h_flex().absolute().left(r.x).top(r.y).w(r.w).h(r.h).pl(8).gap(8).items_center().bg(c.glass).text_size(11)
-  .child(rest(text, c.muted)).child(sceneryButton(c));
+// What a panel shows over the scene, as much as the person wants of it. At 0 it isn't there, so
+// nothing unseen can be pressed.
+export function over(el) {
+  const n = shown("panels");
+  return n ? [el.opacity(n / 100)] : [];
+}
 
-// The button at the far right of a panel's bottom line: the key, and how much shows now.
-export function sceneryButton(c) {
-  return div().id("scenery").flex().flex_none().h(16).px(6).items_center().text_size(11).whitespace_nowrap().rounded(3).border(1).border_color(c.line)
-    .bg(c.thick).text_color(c.muted).cursor_pointer().hover((x) => x.text_color(c.accent).border_color(c.focus))
+// A panel's bottom line: what its keys do, then the theme's two buttons, always there to come back.
+export const bottomRow = (text, c, ink = c.muted) => h_flex().gap(6).items_center().text_size(11)
+  .child(h_flex().flex_1().min_w(0).h_full().pl(8).items_center().bg(c.glass).opacity(shown("panels") / 100).child(rest(text, ink)))
+  .children(Object.keys(SHOWN).map((id) => shownButton(id, c)));
+export const bottomLine = (r, text, c) => bottomRow(text, c).absolute().left(r.x).top(r.y).w(r.w).h(r.h);
+
+// Its key on a solid chip, unlike the keys that do something in the panel; then how much shows.
+function shownButton(id, c) {
+  return h_flex().id(id).flex_none().h(18).pr(6).gap(6).items_center().whitespace_nowrap().border(1).border_color(c.action).bg(c.frame).text_color(c.action)
+    .cursor_pointer().hover((x) => x.text_color(c.text).border_color(c.text))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click((_e, cx) => { turnVisibility(); cx.notify(); })
-    .child(`v scenery: ${levelName(visibility())}`);
+    .on_click((_e, cx) => { turnShown(id); cx.notify(); })
+    .child(h_flex().h_full().px(5).items_center().bg(c.action).text_color(c.frame).child(SHOWN[id].key)).child(`${id} ${levelName(shown(id))}`);
 }

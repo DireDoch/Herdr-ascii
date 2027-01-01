@@ -62,9 +62,13 @@ pane headers and the status bar 12px.
   `[overlay|tab]` switch picks the way for all three (`ascii.panelMode`) and
   moves the open panel over. All of them, Images too, have the theme's illustrated scene behind
   them, the very same picture, and at the far right of the bottom line a button with the key and
-  how much of it shows (`v scenery: soft 60%`). `v` or a click: full, soft 60%, faint 30%,
+  how much of it shows (`v scenery soft`). `v` or a click: full, soft 60%, faint 30%,
   hidden. The look picker's slider takes any value. One setting, `ascii.scenery`, in percent
   (`env/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
+  Beside it `V panels`, the same for everything over the scene (`ascii.panels`): less than full
+  is harder to read, by choice; the two buttons stay as they are, to come back.
+- Buttons, and only they, are written in `action` (PALETTES.md); the choice in use among several
+  is in the text colour, or filled with `action`.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
     text 12, theme colours only (the skin changes nothing but the scene), 1px frames of glass
     (`env/inks.js`) over an illustrated scene that fills the panel and goes with the theme. One per space, always the same
@@ -100,7 +104,7 @@ pane headers and the status bar 12px.
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
       parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
       Tab list / detail, Esc back (diff, detail, list, closed); `b t s + /`
-      branches, tags, stashes, merges, search; `v` scenery, `y` copy, `r` refresh, `?` help.
+      branches, tags, stashes, merges, search; `v` scenery, `V` panels, `y` copy, `r` refresh, `?` help.
     - Mode, selection and scroll are kept per space while Herdr runs.
   - **Usage** (only local files, see Built from), in the Git environment's places: limits, tokens
     and spaces in the list's, agents and models in the detail's, or all in one frame when there is
@@ -172,7 +176,7 @@ pane headers and the status bar 12px.
   ![Theme page](theme-panel.png) ![Theme editor](theme-editor.png)
 - **Look page**: `skin` (cursor `>`, radio, name, sample characters, three icons as
   that skin draws them) and `options` (`Mode` with `dark` `light` `auto (system)`,
-  for the herdr ascii palettes; `Animations` with a switch; `Scenery` with a slider,
+  for the herdr ascii palettes; `Animations` with a switch; `Scenery` and `Panels` with a slider each,
   how much of the scene shows behind the big panels; `Budgets`, Enter opens the budgets
   popup). Left/Right change Mode, the switch or the slider (by 10); Space applies and stays
   open; Enter applies a skin and closes; Esc closes; a click applies and stays.

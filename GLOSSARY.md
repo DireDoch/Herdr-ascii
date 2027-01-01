@@ -20,6 +20,14 @@ _Avoid_: bannière, backdrop, animation
 À quel point on voit la scène, de 0 à 100 % ; une seule valeur pour tous les panneaux.
 _Avoid_: luminosité, opacité
 
+**Visibilité des panneaux** :
+À quel point on voit ce qui est posé sur la scène, de 0 à 100 % ; une seule valeur pour tous les panneaux.
+_Avoid_: luminosité, premier plan
+
+**Couleur d'action** :
+La couleur réservée à ce qu'on peut presser, propre à chaque thème.
+_Avoid_: accent
+
 **Sujet** :
 L'élément d'une scène qui doit rester reconnaissable et visible (la tour, les grenouilles).
 

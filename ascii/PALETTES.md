@@ -24,11 +24,12 @@ follows every palette and both modes. Mods read them with `rolesFor(theme())` fr
 
 | role | Herdr colour | used for |
 |---|---|---|
-| bold | `accent` | the one loud colour: current item, `[ Theme ]`, toggle ON, focused pane frame |
-| onBold | `accent_foreground` | text or knob drawn on a bold fill (selected mode button, ON knob) |
+| action | made by `actionOf(theme())` | what can be pressed, and nothing else: buttons, switches, sliders. Not in the theme files: it is the hue furthest from all the theme writes with, readable (4.5:1) everywhere, so custom and Omarchy themes have one too |
+| bold | `accent` | the one loud colour: current item, focused pane frame |
+| onBold | `accent_foreground` | text drawn on a bold fill |
 | text | `foreground` | names, values, anything you read |
 | secondary | `muted` | unfocused names, counts, labels, idle agents' icons |
-| dim | `dim` | rules, hints, plain programs' icons, toggle OFF, disabled |
+| dim | `dim` | rules, hints, plain programs' icons, disabled |
 | line | `border` | frames, dividers, separators in icon strips |
 | strong | `input` | a stronger line (fields, hover frames) |
 | bg | `background` | terminals |

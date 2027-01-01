@@ -31,8 +31,9 @@ export const cell = (text, ink) => div().flex_none().text_color(ink).child(text)
 export const rest = (text, ink) => div().flex_1().min_w(0).truncate().text_color(ink).child(text);
 export const empty = (text, c) => div().flex_1().p(8).whitespace_normal().text_color(c.muted).child(text);
 
-export function button(id, label, ink, c, action) {
-  return div().id(id).flex_none().text_color(ink).hover((x) => x.text_color(c.accent))
+// on: the choice in use, among several; it does nothing more, so it isn't lit as a button.
+export function button(id, label, c, action, on = false) {
+  return div().id(id).flex_none().text_color(on ? c.text : c.action).hover((x) => x.text_color(c.text))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action).child(label);
 }
 

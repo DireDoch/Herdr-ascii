@@ -53,6 +53,15 @@ export function fromHsv({ h, s, v }) {
   return hex([f(5), f(3), f(1)]);
 }
 
+// How far apart two colours look (CIE76): under 10 they are easily mistaken for one another.
+export function lab(c) {
+  const [r, g, b] = rgb(c).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+export const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); // of two lab()
+
 // ---- reading a theme file
 
 const ANSI = ["red", "green", "yellow", "blue", "magenta", "cyan"];

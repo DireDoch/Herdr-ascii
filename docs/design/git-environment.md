@@ -162,6 +162,8 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - Conservées : `j/k`, `/`, `b`, `t`, `n/N`, `g`, `h`, `r`, `?`. Ajoutées : `1`/`2`, `Tab`, `Entrée`, `Échap`, `y`, `s`. Supprimées : `o`, `z`, `←`, `→`.
 - Précisé par la PR 4 : `u/U`, `</>`, `+`, `a`, `G` restent aussi ; `p` choisit le parent comparé ; `c`, `d` et `m` disparaissent (centrage de la minimap, détail toujours accessible, chargement automatique).
 - Ajoutée ensuite : `v`, la visibilité du décor, de 0 à 100 % (niveaux nommés : plein, doux, discret, caché), gardée dans `ascii.scenery`. Un bouton tout à droite de la ligne du bas montre la touche et le niveau ; le curseur est dans les paramètres (`ctrl-shift-s`, Look). Une seule valeur pour tous les skins et pour Git, Usage et Images, qui montrent la même image. C'est un voile de la couleur du fond posé sur la scène : le texte ne peut qu'y gagner. Caché, rien n'est dessiné et l'horloge attend.
+- Ajoutée ensuite : `V`, la visibilité des panneaux, avec les mêmes niveaux, gardée dans `ascii.panels`. Elle efface ce qui est posé sur la scène, pour mieux la voir ; sous 100 %, le texte peut passer sous 4,5:1, c'est le choix de la personne. Les deux boutons du thème restent toujours pleins. À 0, les panneaux ne sont plus là : on ne peut pas cliquer sur ce qu'on ne voit pas.
+- Un bouton a sa propre couleur, `action`, calculée pour chaque thème (`actionOf`, `env/inks.js`) : la teinte la plus éloignée de toutes celles du thème, lisible à 4,5:1. Les touches du thème sont en plus sur une pastille pleine.
 - Même touche, même sens dans les deux modes. `Tab` ne perd jamais la sélection.
 
 | Contexte | `j/k` | `Entrée` | `Tab` | `Échap` |

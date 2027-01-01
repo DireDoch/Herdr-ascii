@@ -4,6 +4,7 @@
 // The tables live in art.js; ascii/PALETTES.md documents the roles.
 import { div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
+import { actionOf } from "./env/inks.js";
 import { shared, setShared, run, theme, settings, openOverlay, closeOverlay, panes, appHome, readTextFile, writeTextFile } from "herdr";
 import { SKINS, PALETTES, ICONS } from "./art.js";
 
@@ -85,6 +86,7 @@ export function applyLook(spec) {
 // ---- semantic roles: what each colour is for. Other mods: `rolesFor(theme())`.
 
 export const PALETTE_ROLES = {
+  action:    "made from the palette (actionOf): what can be pressed, and nothing else",
   bold:      "accent: the one loud colour (current item, buttons, toggle ON, focused frame)",
   onBold:    "accent_foreground: text/knob drawn on a bold fill",
   text:      "foreground: names, values, anything you read",
@@ -110,8 +112,12 @@ export const PALETTE_ROLES = {
   lanes:     "graph lanes in order: accent, ansi4, ansi5, ansi2, ansi3, ansi6, ansi1",
 };
 
+// What can be pressed, and nothing else. t.action: already made readable on something else.
+export const action = (t = theme()) => t.action ?? actionOf(t);
+
 export function rolesFor(t = theme()) {
   return {
+    get action() { return action(t); }, // only when asked: scenes want the other roles of every theme at once
     bold: t.accent, onBold: t.accent_foreground, text: t.foreground, secondary: t.muted, dim: t.dim,
     line: t.border, strong: t.input, bg: t.background, chrome: t.chrome, surface: t.surface,
     popover: t.popover, raised: t.raised, selected: t.selected, hover: t.hover,
@@ -269,15 +275,15 @@ export function iconStrip(space, max, ps = panes()) {
 // track, knob left, "off" in dim). Reads the same way in dark and light palettes
 // because accent/accent_foreground/dim are checked for contrast in each.
 export function toggle(id, on, onClick) {
-  const t = theme(), round = skin().id === "tui";
+  const t = theme(), ink = action(t), round = skin().id === "tui";
   const track = h_flex().w(28).h(14).flex_none().p(2).border(1).items_center()
-    .border_color(on ? t.accent : t.dim).bg(on ? t.accent : alpha(t.dim, "22"))
+    .border_color(ink).bg(on ? ink : alpha(t.dim, "22"))
     .when(on, (el) => el.justify_end()).when(round, (el) => el.rounded(7))
-    .child(div().w(8).h(8).bg(on ? t.accent_foreground : t.dim).when(round, (el) => el.rounded(4)));
+    .child(div().w(8).h(8).bg(on ? t.background : ink).when(round, (el) => el.rounded(4)));
   return h_flex().id(id).flex_none().gap(6).items_center().cursor_pointer()
     .on_click(onClick)
     .child(track)
-    .child(div().w(24).text_color(on ? t.accent : t.dim).child(on ? "on" : "off"));
+    .child(div().w(24).text_color(on ? t.foreground : t.muted).child(on ? "on" : "off"));
 }
 
 // ---- popups

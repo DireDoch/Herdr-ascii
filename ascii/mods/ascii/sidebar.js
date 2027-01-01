@@ -2,7 +2,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, panes, run, theme, nextCommand, setAgentOrder, updates, layout, shared, setShared, openOverlay } from "herdr";
-import { skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker } from "./skins.js";
+import { action, skin, fill, marker, icon, iconStrip, iconRoom, btn, openPicker } from "./skins.js";
 import { applyLook } from "./themes.js";
 import { openGames } from "./games.js";
 import { togglePanel } from "./panels.js";
@@ -51,7 +51,7 @@ export default class Sidebar extends View {
       : [{ space: null, list: all.slice().sort(byPriority) }];
     const list = groups.flatMap((g) => g.list);
     setAgentOrder(list.map((a) => a.address));
-    const link = (id, label, action, color = t.muted) => div().id(id).flex_none().text_color(color).hover((x) => x.text_color(t.accent)).on_click(action).child(label);
+    const link = (id, label, run) => div().id(id).flex_none().text_color(action(t)).hover((x) => x.text_color(t.foreground)).on_click(run).child(label);
     const heading = (label, button) => h_flex().flex_none().gap(4).text_color(t.dim).child(`${s.rule}${s.rule} ${label} `).child(fill(s.rule, t.dim))
       .when(Boolean(button), (el) => el.child(button));
     // Row: [*] name (branch) marker; under it the space's windows as icons, in tab then pane order,
@@ -73,13 +73,13 @@ export default class Sidebar extends View {
       .child(icon(a.program, a.status, `ag-${a.address}`))
       .child(div().flex_1().min_w(0).truncate().text_color(a.focused ? t.foreground : t.muted).child(a.program?.name ?? a.title))
       .when(!grouped, (el) => el.child(div().flex_none().text_color(t.dim).child(a.space_name)))
-      .child(link(`pin-${a.address}`, s.pin[a.pinned ? 0 : 1], (_e, cx) => { cx.stop_propagation(); run("terminal.pin", { terminal: a.address, pinned: !a.pinned }); }, a.pinned ? t.accent : t.dim));
+      .child(link(`pin-${a.address}`, s.pin[a.pinned ? 0 : 1], (_e, cx) => { cx.stop_propagation(); run("terminal.pin", { terminal: a.address, pinned: !a.pinned }); }));
     if (width() < 160) return this.rail(t, s, list, link);
     return v_flex().id("root").size_full().p(10).gap(8).bg(t.chrome).text_size(13)
-      .child(link("theme-btn", btn("Theme ^⇧S"), () => openPicker(), t.accent))
-      .child(heading("spaces", link("space-new", btn("+", true), () => run("space.new"), t.dim)))
+      .child(link("theme-btn", btn("Theme ^⇧S"), () => openPicker()))
+      .child(heading("spaces", link("space-new", btn("+", true), () => run("space.new"))))
       .child(v_flex().id("spaces").flex_1().gap(4).overflow_y_scrollbar().children(spaces().map(space)))
-      .child(heading(`agents (${list.length})`, link("sort", "(o)", () => openOverlay({ mod: "ascii", kind: "popup", frame: "none", width: 230, height: 96, props: { role: "sort" } }), t.dim)))
+      .child(heading(`agents (${list.length})`, link("sort", "(o)", () => openOverlay({ mod: "ascii", kind: "popup", frame: "none", width: 230, height: 96, props: { role: "sort" } }))))
       .child(v_flex().id("agents").flex_1().gap(4).overflow_y_scrollbar()
         .when(list.length === 0, (el) => el.child(div().text_color(t.dim).child("  no agents running")))
         .children(groups.flatMap((g) => [
@@ -89,16 +89,16 @@ export default class Sidebar extends View {
       .child(heading(""))
       .child(h_flex().flex_none().gap(10)
         .child(link("settings", btn(updates().app.ready ? "Settings *" : "Settings"), () => run("app.settings")))
-        .child(link("machine", btn("+ Machine"), () => run("mod.open", { name: "machine-add" }), t.dim)));
+        .child(link("machine", btn("+ Machine"), () => run("mod.open", { name: "machine-add" }))));
   }
 
   // Collapsed: [~] theme, [n] per space, one icon per agent (status colour, animated), >> expand, [#] settings, [+] machine.
   rail(t, s, list, link) {
     const rule = () => div().flex_none().text_color(t.dim).child(s.rule.repeat(3));
     return v_flex().id("root").size_full().py(10).gap(8).items_center().bg(t.chrome).text_size(13)
-      .child(link("theme-btn", btn("~", true), () => openPicker(), t.accent))
+      .child(link("theme-btn", btn("~", true), () => openPicker()))
       .child(rule())
-      .child(link("space-new", btn("+", true), () => run("space.new"), t.dim))
+      .child(link("space-new", btn("+", true), () => run("space.new")))
       .child(v_flex().id("spaces").flex_1().gap(4).items_center().overflow_y_scrollbar().children(spaces().map((p) =>
         div().id(`sp-${p.id}`).flex_none().px(3).when(p.active, (el) => el.bg(t.selected)).hover((x) => x.text_color(t.foreground))
           .text_color(p.status && p.status !== "idle" ? t[p.status] : p.active ? t.accent : t.dim)
@@ -107,9 +107,9 @@ export default class Sidebar extends View {
       .child(rule())
       .child(v_flex().id("agents").flex_1().gap(4).items_center().overflow_y_scrollbar().children(list.map((a) =>
         div().id(`ag-${a.address}`).flex_none().on_click(() => run("pane.focus", { pane: a.pane })).child(icon(a.program, a.status, `r-${a.address}`, 15)))))
-      .child(link("expand", ">>", () => expand(), t.dim))
+      .child(link("expand", ">>", () => expand()))
       .child(rule())
       .child(link("settings", btn(updates().app.ready ? "*" : "#", true), () => run("app.settings")))
-      .child(link("machine", btn("+", true), () => run("mod.open", { name: "machine-add" }), t.dim));
+      .child(link("machine", btn("+", true), () => run("mod.open", { name: "machine-add" })));
   }
 }

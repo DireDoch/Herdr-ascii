@@ -14,7 +14,7 @@ export function headView(rect, { repo, path, mode, right, showStates, onMode, on
   const st = repo.status, head = repo.head;
   const branch = !st ? "" : st.detached ? "detached" : st.branch;
   const follows = !st?.upstream ? "" : st.gone ? `→ ${st.upstream} (gone)` : `→ ${st.upstream} ↑${st.ahead} ↓${st.behind}`;
-  const tab = (id, name, key) => button(`mode-${id}`, `${key} ${name}`, mode === id ? c.accent : c.muted, c, (_e, cx) => onMode(id, cx));
+  const tab = (id, name, key) => button(`mode-${id}`, `${key} ${name}`, c, (_e, cx) => onMode(id, cx), mode === id);
   const counts = st ? [[st.conflicts.length, "in conflict", c.conflict], [st.staged.length, "staged", c.staged], [st.unstaged.length, "modified", c.unstaged],
     [st.untracked.length, "untracked", c.untracked], [repo.stashes.length, repo.stashes.length > 1 ? "stashes" : "stash", c.stash]].filter(([n]) => n) : [];
   const [first, ...others] = repo.states;
