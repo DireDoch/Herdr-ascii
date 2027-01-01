@@ -13,7 +13,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
-SET = "".join(map(chr, range(33, 127))) + "·•●○◉◆▪▫□■▴△│─┌┐┃━╱╲╳┼═"
+SET = "".join(map(chr, range(33, 127))) + "·•●○◉◆▪▫□■▴△│─┌┐└┘┃━╱╲╳┼═"
 font = TTFont(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf")
 glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
 # A cell is 60 x 120 units, its baseline at 93.

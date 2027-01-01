@@ -12,7 +12,7 @@ import { completePalette, paletteFromHerdr } from "../themecolors.js";
 import { animated, panelMode } from "../panels.js";
 import { skin } from "../skins.js";
 
-const FOLDER = "mods/ascii-scene", VERSION = 5; // VERSION: up when kit.js or a scene draws differently
+const FOLDER = "mods/ascii-scene", VERSION = 6; // VERSION: up when kit.js or a scene draws differently
 const SLICE = 7, REST = 5, MOST = 120; // ms: work, pause; folders kept
 export const LOAD = 450; // ms Herdr may take to read pictures
 // ---- what to show
@@ -31,7 +31,7 @@ export function wanted(size) {
 const textHash = (s, h = 5381) => { for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const hashes = new WeakMap(); // a palette -> its hash: asked at every beat
 const paletteHash = (p) => { let h = hashes.get(p); if (!h) hashes.set(p, h = textHash(JSON.stringify(p))); return h; };
-const lookOf = (f) => [VERSION, f.scene.id, paletteHash(f.palette), f.scene.letters ? f.skin : f.still ? "still" : "live"].join(" ");
+const lookOf = (f) => [VERSION, f.scene.id, paletteHash(f.palette), f.scene.letters ? f.skin : "", f.still ? "still" : "live"].join(" ");
 export const keyOf = (f) => `${lookOf(f)} ${Math.round(f.size.width)} ${Math.round(f.size.height)}`;
 const dirOf = (key) => textHash(key) + textHash(key, 52711);
 const pathOf = (name) => `${appHome()}/${FOLDER}/${name}`;

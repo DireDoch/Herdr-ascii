@@ -96,7 +96,9 @@ pane headers and the status bar 12px.
       the custom ones made from it, `ridges` (mountains in mist) for all others.
       `tokyo-night` is drawn in characters, by the skin: the same tower, moon, clouds and city
       in printable ASCII, in box drawing and braille (TUI), in blocks and 16 colours (DOS), on a
-      phosphor tube (CRT) or in map symbols (Rogue). It is a still picture for now. `ridges` is
+      phosphor tube (CRT) or in map symbols (Rogue). The same things happen in every skin at the
+      same moment (wind in the clouds, lights up the tower, a meteor, a climber and a beast...),
+      each played with its characters and at its pace, by whole characters. `ridges` is
       the same in every skin and moves, under the frames too, whatever is open; still with
       Animations off.
       Text stays at 4.5:1 or more. Its pictures are written to `mods/ascii-scene/` (made again when
@@ -292,6 +294,8 @@ pane headers and the status bar 12px.
     Pictures are made by `node scene/draw.mjs`, over ten times faster than Herdr's engine;
     without Node, `scene/store.js` makes them in Herdr. `scene/ahead.js`, in the tab bar, has
     them ready before the panel opens, for every theme of the library.
+    `scene/motion.js` moves it: one score, and for each skin how it plays it. A new scene
+    only names its `places`.
     Characters are drawn as outlines from `scene/glyphs.js`, made by
     `uvx --from fonttools python ascii/tools/scene-glyphs.py` (JetBrains Mono, OFL): add one
     to `SET` there before using it.

@@ -121,18 +121,21 @@ for (const [ch, z] of [["█", "9".repeat(18)], ["▀", "999999999000000000"], [
 
 // Every colour goes by its distance to the ground: 16 steps for characters, 64 for the paper
 // under them, whose steps would show.
-export function* read(c, profile, p) {
+// alt: another answer for each cell, from the first (motion.js); then `alt` is a second reading.
+export function* read(c, profile, p, alt = null) {
   const ground = p.darker_background, mixed = new Map(), q = profile.colors?.(p) ?? ((x) => x);
   const step = (hex, k, n) => { const s = Math.round(clamp(k) * n) / n; if (!s) return ground; const key = hex + s; let v = mixed.get(key); if (!v) mixed.set(key, v = q(mix(ground, hex, s))); return v; }, shadeOf = (hex, k) => step(hex, k, 16);
-  const tools = { p, ground, color: (i) => c.inks[i], ink: (i, k) => shadeOf(c.inks[i], k), shade: shadeOf, paper: (i, k) => step(c.inks[i], k, 64) };
-  const out = [], answer = { ch: " ", fg: null, bg: null };
+  const tools = { p, ground, color: (i) => c.inks[i], ink: (i, k) => shadeOf(c.inks[i], k), shade: shadeOf, paper: (i, k) => step(c.inks[i], k, 64), tint: (hex, to, k) => q(mix(hex, to, k)) };
+  const out = [], other = [], answer = { ch: " ", fg: null, bg: null };
   yield* cells(c, (o) => {
     answer.ch = " "; answer.fg = answer.bg = null;
     profile.cell(o, tools, answer);
-    const ch = answer.fg && answer.fg !== ground ? answer.ch : " ", bg = answer.bg && answer.bg !== ground ? answer.bg : null;
-    if (ch !== " " || bg) out.push([o.x, o.y, ch, answer.fg, bg]);
+    const keep = (list) => { const ch = answer.fg && answer.fg !== ground ? answer.ch : " ", bg = answer.bg && answer.bg !== ground ? answer.bg : null; if (ch !== " " || bg) list.push([o.x, o.y, ch, answer.fg, bg]); };
+    keep(out);
+    if (alt) { alt(o, tools, answer); keep(other); }
   });
-  return { ground, list: out, cols: c.cols, rows: c.rows };
+  const seen = { ground, list: out, cols: c.cols, rows: c.rows };
+  return alt ? { ...seen, alt: { ...seen, list: other } } : seen;
 }
 
 // As far from the ground as text may have behind it, no further.
@@ -142,8 +145,8 @@ export function calm(ground, text, most) {
 }
 
 // `part`: in cells, what the picture must hold. tone: colour -> colour. rich: the profile's
-// own finish (a screen's glow and lines), for what is seen sharp.
-export function* picture({ ground, list, cols, rows }, profile, { part = { x: 0, y: 0, w: cols, h: rows }, tone = (x) => x, rich = true } = {}) {
+// own finish (a screen's glow and lines), for what is seen sharp. bare: no ground under it.
+export function* picture({ ground, list, cols, rows }, profile, { part = { x: 0, y: 0, w: cols, h: rows }, tone = (x) => x, rich = true, bare = false } = {}) {
   const paper = new Map(), fore = new Map(), used = new Map(), x1 = part.x + part.w, y1 = part.y + part.h;
   const add = (map, key, text) => { const l = map.get(key); if (l) l.push(text); else map.set(key, [text]); };
   let run = null, n = 0;
@@ -157,7 +160,7 @@ export function* picture({ ground, list, cols, rows }, profile, { part = { x: 0,
   }
   close(); yield;
   let defs = ""; for (const [ch, id] of used) defs += `<path id="${id}"${BLOCKS[ch] ? ' shape-rendering="crispEdges"' : ""} d="${outline(ch)}"/>`; // blocks join without a seam
-  let under = `<rect width="${cols * SW}" height="${rows * SH}" fill="${ground}"/><g transform="scale(${SW} ${SH})" shape-rendering="crispEdges">`;
+  let under = `${bare ? "" : `<rect width="${cols * SW}" height="${rows * SH}" fill="${ground}"/>`}<g transform="scale(${SW} ${SH})" shape-rendering="crispEdges">`;
   for (const [bg, d] of paper) under += `<path fill="${tone(bg)}" d="${d.join("")}"/>`;
   yield;
   let over = ""; for (const [fg, l] of fore) over += `<g fill="${fg}">${l.join("")}</g>`;
