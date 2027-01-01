@@ -8,7 +8,7 @@
 //   ascii.theme.shown   { id, kind, slug, name }     what is on screen now
 //   ascii.theme.rev     goes up when the library changed, so open lists redraw
 import { exec, readTextFile, writeTextFile, watchFolder, home, appHome, shared, setShared, layoutOptions, themes, settings, run, checking } from "herdr";
-import { PALETTES, applyPalette, applyLook as applyLookSpec, editSettings, mode, isLight, setAppearance } from "./skins.js";
+import { PALETTES, applyPalette, applyLook as applyLookSpec, editSettings, mode, isLight, setAppearance, tellPicked } from "./skins.js";
 import { paletteFromHerdr, herdrTheme } from "./themecolors.js";
 import { createLibrary } from "./themelib.js";
 import { createSync } from "./themesync.js";
@@ -34,6 +34,7 @@ export const chooseMode = (id) => editSettings((s) => {
 export function pickTheme(theme) {
   const m = theme.kind === "custom" ? "custom" : "manual";
   setShared("ascii.theme", { ...shared("ascii.theme"), [m]: theme.id });
+  tellPicked();
   return themeMode() === m ? null : chooseMode(m);
 }
 // The library entry the current mode points at, or null.

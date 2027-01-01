@@ -35,8 +35,16 @@ Le thème à partir duquel un thème Custom a été créé ; il en détermine la
 _Avoid_: thème parent, base
 
 **Skin** :
-Le jeu de caractères du reste de l'habillage (ASCII, TUI, DOS, CRT, Rogue) ; sans effet sur l'environnement Git.
+Le jeu de caractères du reste de l'habillage (ASCII, TUI, DOS, CRT, Rogue) ; dans l'environnement Git, il ne change que le dessin de la scène.
+_Voir_: profil
 _Avoid_: thème, look
+
+**Profil** :
+La façon dont un skin dessine une scène : ses caractères pour chaque matière, et leurs couleurs. La composition ne change pas.
+_Avoid_: moteur de rendu, second sélecteur
+
+**Matière** :
+Ce qu'une scène dit d'un endroit (lune, nuage, poutre, fenêtre...), sans jamais nommer un caractère.
 
 **Signal** :
 Un changement réel du dépôt transmis à la scène : nouveau commit, merge, ou présence de changements non commités.

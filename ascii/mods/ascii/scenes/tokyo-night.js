@@ -1,257 +1,186 @@
-// Tokyo Night: Tokyo Tower lit over a sleeping city, a large moon, clouds that take their
-// time. Depth, back to front: sky, moon, clouds, far towers in the haze, the city and its
-// railway, the tower, then the park and the temple roof at its feet.
-import { mix, clamp, lerp, smooth, hash, noise, fbm, wave, now } from "../scene/kit.js";
-
-function inks(p) {
-  const bg = p.background, night = p.darker_background;
-  return {
-    night, deep: mix(night, bg, 0.5), sky: bg, dusk: mix(bg, p.blue, 0.2), haze: mix(mix(bg, p.magenta, 0.36), p.blue, 0.12), warm: mix(mix(bg, p.magenta, 0.4), p.orange, 0.3),
-    grain: mix(bg, p.blue, 0.34), grainWarm: mix(bg, p.magenta, 0.55),
-    star: p.bright_foreground, faint: mix(bg, p.foreground, 0.5), blueStar: mix(p.blue, p.bright_foreground, 0.4),
-    moon: mix(p.bright_foreground, p.yellow, 0.16), sea: mix(p.foreground, p.magenta, 0.3), shade: mix(p.foreground, bg, 0.38), halo: mix(p.blue, p.foreground, 0.4),
-    cloud: mix(bg, p.magenta, 0.5), cloudLit: mix(mix(bg, p.magenta, 0.62), p.foreground, 0.35), mist: mix(bg, p.blue, 0.42),
-    far: mix(mix(bg, p.magenta, 0.26), p.blue, 0.1), farLit: mix(bg, p.cyan, 0.75), farEdge: mix(bg, p.magenta, 0.42),
-    mid: mix(mix(bg, night, 0.25), p.blue, 0.1), midDark: mix(bg, p.blue, 0.2), midEdge: mix(bg, p.blue, 0.34),
-    near: mix(night, bg, 0.45), nearDark: mix(bg, p.blue, 0.1), nearEdge: mix(bg, p.blue, 0.24),
-    amber: p.yellow, lamp: mix(p.yellow, p.bright_foreground, 0.4), cool: mix(p.blue, p.foreground, 0.3), teal: p.cyan,
-    steel: p.bright_yellow, steelHot: mix(mix(p.yellow, p.bright_yellow, 0.35), p.bright_foreground, 0.28), steelLow: mix(p.yellow, p.bright_foreground, 0.18), steelDim: mix(bg, p.orange, 0.62), inside: mix(bg, p.orange, 0.3), red: p.red, redHot: p.bright_red,
-    park: mix(night, "#000000", 0.25), leaf: mix(night, p.green, 0.2), leafLit: mix(mix(night, p.green, 0.3), p.yellow, 0.3), roof: mix(night, bg, 0.75), roofEdge: mix(bg, p.magenta, 0.5),
-  };
-}
+// Tokyo Night: Tokyo Tower lit over a sleeping city, a large moon, heaps of cloud, a pagoda
+// among the trees. Said once, as things and light; each skin has its way to draw it
+// (scene/profiles.js). Lengths are samples unless said: scene/cells.js.
+import { mix, clamp, lerp, smooth, hash, noise, fbm } from "../scene/kit.js";
+import { canvas, M, EDGE, SW, SH } from "../scene/cells.js";
 
 // The tower's half width, in parts of its height, from the ground (0) to the tip (1): the
-// real one's proportions (333 m; decks at 150 and 250 m).
-const PROFILE = [[0, 0.15], [0.07, 0.118], [0.15, 0.09], [0.25, 0.066], [0.35, 0.05], [0.45, 0.038], [0.6, 0.026], [0.75, 0.0165], [0.8, 0.008], [0.9, 0.004], [1, 0.001]];
+// real one's proportions (333 m; decks at 150 and 250 m), a little wider to leave room
+// for its bracing.
+const PROFILE = [[0, 0.183], [0.07, 0.144], [0.15, 0.11], [0.25, 0.08], [0.35, 0.061], [0.45, 0.046], [0.6, 0.032], [0.75, 0.02], [0.8, 0.01], [0.9, 0.005], [1, 0.001]];
 export function half(f) {
   let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < f) i++;
   const [a, b] = [PROFILE[i - 1], PROFILE[i]];
   return lerp(a[1], b[1], clamp((f - a[0]) / (b[0] - a[0])));
 }
+// The moon's seas and craters: x, y, radius, in parts of its own.
+const SEAS = [[-0.62, -0.1, 0.34], [-0.42, -0.42, 0.3], [-0.5, 0.25, 0.26], [-0.2, -0.3, 0.2], [0.12, -0.3, 0.2], [0.3, -0.14, 0.22], [0.52, 0.06, 0.17], [0.66, -0.3, 0.11], [-0.18, 0.34, 0.16]];
+const CRATERS = [[-0.1, 0.62, 0.1], [0.5, 0.42, 0.08], [-0.45, 0.55, 0.07]];
+// Clouds: heaps placed by hand, on a flat base. x, y, radius of each puff.
+const HEAPS = [
+  [[0, 0.02, 0.3], [0.5, -0.1, 0.42], [1.05, -0.34, 0.56], [1.6, -0.22, 0.5], [2.2, -0.06, 0.42], [2.8, 0.02, 0.32], [3.4, 0.06, 0.22]],
+  [[0, -0.1, 0.5], [0.55, -0.34, 0.56], [1.1, -0.18, 0.5], [1.65, -0.44, 0.6], [2.25, -0.2, 0.5], [2.8, -0.04, 0.4], [3.4, 0.04, 0.28]],
+  [[0, 0.04, 0.3], [0.5, -0.12, 0.44], [1, -0.42, 0.6], [1.5, -0.66, 0.6], [2, -0.4, 0.62], [2.6, -0.24, 0.55], [3.2, -0.1, 0.5]],
+];
 
-// The moon's seas: x, y, radius, in parts of its own.
-const SEAS = [[-0.36, -0.34, 0.36], [0.16, -0.44, 0.27], [0.42, -0.12, 0.26], [-0.52, 0.12, 0.3], [-0.12, 0.1, 0.2], [0.24, 0.3, 0.2]];
+function inks(s, p) {
+  const white = p.bright_foreground, cool = mix(p.cyan, white, 0.25), far = mix(p.magenta, p.blue, 0.5);
+  return {
+    sky: s.between(mix(p.darker_background, p.blue, 0.25), mix(p.magenta, p.blue, 0.35)), dusk: s.between(mix(p.magenta, p.blue, 0.35), mix(p.magenta, p.orange, 0.6)), halo: s.between(mix(p.magenta, p.blue, 0.35), cool),
+    star: s.color(white), cool: s.color(cool), moon: s.between(mix(white, p.yellow, 0.22), mix(p.foreground, p.magenta, 0.4)),
+    cloud: s.between(mix(p.magenta, p.blue, 0.45), mix(p.foreground, p.magenta, 0.25)), cloudWarm: s.color(mix(p.magenta, p.orange, 0.55)),
+    steel: s.color(p.orange), hot: s.between(p.orange, mix(p.yellow, white, 0.35)), high: s.between(p.orange, p.red), red: s.color(p.red), white: s.color(white),
+    lamp: s.color(mix(p.yellow, white, 0.5)), amber: s.color(mix(p.yellow, p.orange, 0.3)), blue: s.color(p.blue), farLit: s.color(mix(far, cool, 0.6)),
+    planes: [0, s.color(far), s.color(mix(p.blue, p.foreground, 0.2)), s.color(mix(p.blue, p.background, 0.25))], leaf: s.between(mix(p.green, p.blue, 0.45), mix(p.magenta, p.orange, 0.6)),
+  };
+}
 
-// One row of buildings: x, width, top and what they carry, the same at every visit.
-function row(w, ground, seed, { wide, tall, low, rise }) {
+// One row of buildings, in cells: its silhouette, its kind of window, how awake it is.
+function street(cols, base, seed, { wide, low, tall, rise }) {
   const all = [];
-  for (let x = -2, i = 0; x < w; i++) {
-    const bw = Math.round(lerp(wide[0], wide[1], hash(i, 1, seed))), k = hash(i, 2, seed);
-    const bh = Math.max(2, Math.round((low + (tall - low) * k * k) * rise(x + bw / 2)));
-    all.push({ x, w: bw, top: ground - bh, i, seed, lit: 0.42 + 0.5 * hash(i, 5, seed), warm: hash(i, 6, seed), crown: Math.floor(hash(i, 7, seed) * 5) });
-    x += bw + (hash(i, 3, seed) > 0.72 ? 1 : 0);
+  for (let x = -1, i = 0; x < cols; i++) {
+    const w = Math.round(lerp(wide[0], wide[1], hash(i, 1, seed))), h = Math.max(3, Math.round(lerp(low, tall, hash(i, 2, seed) ** 1.6) * rise(x + w / 2)));
+    all.push({ x, w, top: base - h, i, seed, kind: Math.floor(hash(i, 7, seed) * 6), style: Math.floor(hash(i, 8, seed) * 5), warm: hash(i, 6, seed) > 0.45, lit: 0.5 + 0.5 * hash(i, 5, seed) });
+    x += w + (hash(i, 3, seed) > 0.6 ? 1 : 0);
   }
   return all;
 }
-// Whole floors are often lit together, and offices keep a colour.
-const litAt = (b, x, y) => hash(x, y, b.seed + b.i) < b.lit * (hash(b.i, y, 91) > 0.55 ? 1.5 : 0.6);
+const BAY = [2, 1, 2, 1, 1], FLOOR = [1, 1, 2, 1, 2];
 
 export default {
   id: "tokyo-night",
-  pose: 212, // a cloud's edge on the moon, the beacons lit, most windows on
-  compose({ w, h, clear, p }) {
+  letters: true, // drawn with the skin's characters
+  compose({ cols, rows, clear }) {
     // The city stands at the foot of the panel and the tower takes all its height.
-    const c = inks(p), ground = h - 3, u = ground - clear.y, sky = clear.h;
-    const tall = Math.round(u * 0.95), tx = clear.x + Math.round(clear.w * 0.64), tower = { x: tx, top: ground - tall, h: tall };
-    const moon = { x: clear.x + clear.w * 0.235, y: clear.y + sky * 0.34, r: clamp(Math.min(sky * 0.24, clear.w * 0.17), 4, 22) };
-    // Lower near the tower, so it stands alone against the sky, and under the moon.
-    const valley = (x) => lerp(0.42, 1, smooth(u * 0.12, u * 0.62, Math.abs(x - tx)));
-    const far = row(w, ground, 11, { wide: [3, 7], low: u * 0.27, tall: u * 0.56, rise: (x) => lerp(0.5, 1, valley(x)) });
-    const mid = row(w, ground, 23, { wide: [5, 9], low: u * 0.24, tall: u * 0.5, rise: valley });
-    const near = row(w, ground, 37, { wide: [5, 11], low: u * 0.2, tall: u * 0.36, rise: (x) => lerp(0.6, 1, valley(x)) });
-    const rail = ground - Math.round(u * 0.135), deck = Math.round(u * 0.15); // the park's height
-    const roofs = new Int16Array(w).fill(h), nearTop = new Int16Array(w).fill(h);
-    for (const b of [...far, ...mid, ...near]) for (let x = Math.max(0, b.x); x < Math.min(w, b.x + b.w); x++) roofs[x] = Math.min(roofs[x], b.top);
-    for (const b of near) for (let x = Math.max(0, b.x); x < Math.min(w, b.x + b.w); x++) nearTop[x] = b.top;
-
-    // Windows that change now and then: a few, spread over the city in sight.
-    const spots = [];
-    const lights = (list, seed, limit) => {
-      for (const b of list) if (hash(b.i, 40, seed) > 0.35) {
-        const x = b.x + 1 + 2 * Math.floor(hash(b.i, 41, seed) * Math.floor((b.w - 1) / 2)), y = b.top + 2 + 2 * Math.floor(hash(b.i, 42, seed) * 4);
-        const hidden = list === mid && nearTop[x] <= y + 1;
-        if (x > 1 && x < w - 2 && y < rail - 2 && !hidden && Math.abs(x - tx) > 6 && spots.length < limit) spots.push({ x, y, warm: b.warm > 0.3, seed: seed + b.i });
-      }
-    };
-    lights(mid, 23, 9); lights(near, 37, 24);
-    const special = new Set(spots.map((s) => `${s.x},${s.y}`));
-
-    function buildings(g, list, look) {
-      for (const b of list) {
-        for (let y = b.top; y < h; y++) for (let x = b.x; x < b.x + b.w; x++) {
-          g.block(x, y, look.wall);
-          if (x === b.x && look.edge && y < ground) g.dot(x, y, look.edge, 0); // the side the moon is on
-          const ix = x - b.x, iy = y - b.top;
-          if (y >= ground || iy < 2 || ix < 1 || ix >= b.w - 1 || iy % look.floor || (ix - 1) % look.bay) continue;
-          const on = !special.has(`${x},${y}`) && litAt(b, x, y);
-          if (on) g.dot(x, y, look.lit(b, hash(x, y, 8)), look.size); else if (look.dark) g.dot(x, y, look.dark, 0);
-        }
-        if (look.crowns) {
-          const mx = b.x + Math.floor(b.w / 2);
-          if (b.crown === 1) g.line([[mx + 0.5, b.top], [mx + 0.5, b.top - 3.5]], look.wall, 0.4);
-          if (b.crown === 2) for (let x = b.x + 1; x < b.x + b.w - 2; x++) g.block(x, b.top - 1, look.wall);
-          if (b.crown === 3) { g.block(mx, b.top - 1, look.wall); g.block(mx + 1, b.top - 1, look.wall); g.block(mx, b.top - 2, look.wall); }
-        }
-      }
-    }
-
-    // The park and the temple, drawn once in the picture and once over the tower's feet.
-    const crownAt = (x) => deck * (0.42 + 0.34 * noise(x * 0.16, 2, 5) + 0.3 * noise(x * 0.45, 7, 6)) * lerp(0.72, 1, smooth(2, u * 0.3, Math.abs(x - tx)));
-    const hall = { x: clear.x + Math.round(clear.w * 0.27), w: Math.round(u * 0.3), y: ground - Math.round(deck * 1.02) };
-    function park(g, ox, oy) {
-      for (let x = 0; x < g.w; x++) {
-        const X = x + ox, top = ground - Math.round(crownAt(X)), near = clamp(1 - Math.abs(X - tx) / (u * 0.42));
-        for (let y = Math.max(0, top - oy); y < g.h; y++) {
-          const d = y + oy - top, rag = d === 0 && hash(X, 1, 77) > 0.6;
-          if (rag) { g.dot(x, y, c.park, 3); continue; }
-          g.block(x, y, c.park);
-          const v = (0.62 - d * 0.1) * fbm(X * 0.4, (y + oy) * 0.55, 9, 2) * 1.35;
-          if (v > 0.1) g.tone(x, y, near > hash(X, y + oy, 12) * 0.9 ? c.leafLit : c.leaf, v, 0.45);
-        }
-      }
-      // Two curved roofs, one over the other, and a lit doorway.
-      const roof = (x, y, half, height, color, edge) => {
-        const side = (s) => [[x + s * half * 0.36, y - height], [x + s * half * 0.52, y - height * 0.55], [x + s * half * 0.78, y - height * 0.16], [x + s * half * 1.08, y - height * 0.12]];
-        g.shape([...side(-1).reverse(), ...side(1), [x + half * 0.92, y + 0.5], [x - half * 0.92, y + 0.5]], color);
-        g.line([...side(-1).reverse(), ...side(1)], edge, 0.32);
-      };
-      const x = hall.x - ox, y = hall.y - oy, W = hall.w / 2;
-      g.shape([[x - W * 0.62, y], [x + W * 0.62, y], [x + W * 0.62, y + deck], [x - W * 0.62, y + deck]], c.park);
-      for (let k = -2; k <= 2; k++) g.line([[x + k * W * 0.24, y + 0.9], [x + k * W * 0.24, y + 2.1]], k ? c.amber : c.lamp, 0.62);
-      roof(x, y - deck * 0.36, W * 0.66, deck * 0.4, c.roof, c.roofEdge);
-      roof(x, y + 0.3, W, deck * 0.34, c.roof, c.roofEdge);
-    }
-
-    const tw = Math.ceil(tall * 0.36) + 6, mid0 = tw / 2;
-    function drawTower(g) {
-      const y = (f) => tall - f * tall + 1, X = (f, s) => mid0 + s * half(f) * tall;
-      const heat = (f) => (f < 0.22 ? c.steelLow : f < 0.5 ? c.steel : f < 0.8 ? mix(c.steel, p.orange, 0.4) : c.steelDim);
-      // What shows through the lattice: a warm dusk, thicker toward the middle.
-      for (let r = 0; r < tall; r++) {
-        const f = 1 - (r - 0.5) / tall, H = half(f) * tall, arch = f < 0.115 ? (0.115 - f) * tall * 0.95 : 0;
-        for (let x = Math.ceil(mid0 - H); x < mid0 + H; x++) { const d = Math.abs(x + 0.5 - mid0); if (d < H && d >= arch) { g.block(x, r, mix(c.inside, c.steel, 0.12 + 0.28 * (1 - f) * hash(x, r, 4))); } }
-      }
-      // Bracing: crosses that get smaller with height, as the panels do.
-      let f = 0.115;
-      while (f < 0.74) {
-        const next = Math.min(0.75, f + Math.max(1.7 / tall, half(f) * 1.35));
-        const ink = heat(f);
-        g.line([[X(f, -1), y(f)], [X(next, 1), y(next)]], ink, 0.27); g.line([[X(f, 1), y(f)], [X(next, -1), y(next)]], ink, 0.27);
-        g.line([[X(next, -1), y(next)], [X(next, 1), y(next)]], ink, 0.3);
-        f = next;
-      }
-      // The arch between the feet.
-      const arch = []; for (let k = 0; k <= 10; k++) { const a = Math.PI * (k / 10); arch.push([mid0 - Math.cos(a) * half(0) * tall * 0.66, y(0.115 * Math.sin(a))]); }
-      g.line(arch, c.steelLow, 0.4);
-      for (const s of [-1, 1]) {
-        g.line([[mid0 + s * half(0) * tall * 0.62, y(0)], [X(0.06, s * 0.72), y(0.06)], [X(0.115, s * 0.5), y(0.115)]], c.steelLow, 0.4);
-        for (let k = 0; k < 19; k++) { const a = k * 0.0421, b = Math.min(0.8, a + 0.0421); g.line([[X(a, s), y(a)], [X(b, s), y(b)]], a < 0.3 ? c.steelHot : heat(a + 0.05), lerp(0.72, 0.42, a / 0.8)); }
-      }
-      // The two decks, and the mast in its red and white.
-      const deckAt = (at, size, high) => {
-        const H = half(at) * tall * size, top = y(at) - high / 2;
-        g.shape([[mid0 - H * 0.84, top], [mid0 + H * 0.84, top], [mid0 + H, top + high * 0.35], [mid0 + H * 0.9, top + high], [mid0 - H * 0.9, top + high], [mid0 - H, top + high * 0.35]], mix(c.steelDim, c.sky, 0.3));
-        g.line([[mid0 - H * 0.86, top + high * 0.45], [mid0 + H * 0.86, top + high * 0.45]], c.lamp, high * 0.34);
-        g.line([[mid0 - H * 0.8, top], [mid0 + H * 0.8, top]], c.steelHot, 0.3);
-      };
-      deckAt(0.45, 1.75, clamp(tall * 0.062, 2, 5)); deckAt(0.755, 2.1, clamp(tall * 0.036, 1.3, 3));
-      for (let k = 0; k < 5; k++) { const a = 0.79 + k * 0.042; g.line([[mid0, y(a)], [mid0, y(a + 0.042)]], k % 2 ? c.star : c.red, lerp(0.62, 0.34, k / 4)); }
-    }
-
-    // Clouds: strips that close on themselves, one behind the moon's height and one lower
-    // and slower, thinner. Two copies follow each other.
-    const cw = w + 8;
-    const cloud = (high, seed, n, ink, lit, cover) => ({ w: cw, h: high, draw(g) {
-      for (let y = 0; y < high; y++) for (let x = 0; x < cw; x++) {
-        const lane = y / high, U = (x / cw) * n, swell = noise(U, 1, seed + 5, n), middle = 0.3 + 0.42 * noise(U * 0.5, 4, seed + 6, n / 2);
-        const body = fbm(U, lane * 2.1 + 3, seed, 4, n), band = clamp(1 - Math.abs(lane - middle) / (0.14 + 0.4 * swell)) ** 0.8 * smooth(0.18, 0.55, swell) * smooth(0, 0.12, lane) * smooth(1, 0.88, lane);
-        const v = (body - cover + 0.16) * 2.5 * band;
-        if (v > 0.06) g.tone(x, y, v > 0.42 && fbm(U, lane * 2.1 + 2.75, seed, 4, n) < body ? lit : ink, clamp(v * 1.15, 0, 0.92), 0.42);
-      }
-    } });
-    const cy1 = Math.round(moon.y - moon.r * 0.05), high1 = Math.round(Math.min(u * 0.26, w * 0.18)), cy2 = clear.y - 1, high2 = Math.round(Math.min(u * 0.22, w * 0.16));
-    const drift = (y, sprite, every) => [0, 1].map((k) => ({ sprite, x: k * cw - 2, y, period: cw * 4 * every, dx: (t) => -Math.floor(t / every) / 4 }));
-
-    // Stars that twinkle stay clear of the moon, the tower and the roofs.
-    const stars = [];
-    for (let i = 0; stars.length < 16 && i < 300; i++) {
-      const x = 2 + Math.floor(hash(i, 1, 501) * (w - 5)), y = 1 + Math.floor(hash(i, 2, 501) ** 1.4 * u * 0.62);
-      if (Math.hypot(x - moon.x, y - moon.y) < moon.r * 1.7 || Math.abs(x + 1 - tx) < 5 || y > roofs[clamp(x, 0, w - 1)] - 5 || stars.some((s) => Math.hypot(s.x - x, s.y - y) < 7)) continue;
-      const big = stars.length % 7 === 0;
-      stars.push({ sprite: big ? "glint" : stars.length % 3 ? "star" : "blue", x, y, period: 28 + Math.floor(hash(i, 3, 501) * 60), alpha: (t) => 0.15 + 0.85 * wave(t, 1) });
-      const s = stars.at(-1), shift = Math.floor(hash(i, 4, 501) * s.period);
-      s.alpha = (t) => 0.18 + 0.82 * wave(t, s.period, shift) ** (big ? 2.2 : 1.3);
-    }
-
-    const beacon = (f, sprite, period, shift, s = 0) => ({ sprite, x: tx + s * half(f) * tall - 1.5, y: tower.top + (1 - f) * tall - 1.5, period, alpha: (t) => { const k = (t + shift) % period; return k < 2 ? 0.55 : k < 7 ? 1 : k < 9 ? 0.6 : k < 11 ? 0.25 : 0; } });
-    const roofLights = [...far, ...mid].filter((b) => b.x > 2 && b.x + b.w < w - 1 && Math.abs(b.x - tx) > u * 0.22).sort((a, b) => a.top - b.top).slice(0, 2);
-    const car = { w: Math.round(u * 0.46), h: 2 }, trip = Math.ceil((w + car.w + 4) / 0.75), slot = trip + 900; // about every two minutes
+    const base = rows - 4, foot = base * SH, top = clear.y * SH, h = Math.round((foot - top) * 0.97), tx = Math.round(clear.x + clear.w * 0.66), T = { x: tx * SW + 1.5, y: foot, h };
+    const moon = { x: (clear.x + clear.w * 0.25) * SW, y: (clear.y + clear.h * 0.46) * SH, r: Math.max(8, Math.min(clear.h * SH * 0.4, clear.w * SW * 0.2)) };
+    const Y = (f) => foot - f * h, X = (f, s) => T.x + s * half(f) * h;
 
     return {
-      subject: { x: Math.ceil(moon.x - moon.r), y: tower.top, w: Math.ceil(tx + half(0.755) * tall * 2.1 - moon.x + moon.r), h: Math.min(tall, clear.y + sky - tower.top) },
-      *paint(g) {
-        const top = clear.y / h, line = ground / h;
-        g.wash([[0, c.night], [top, c.deep], [lerp(top, line, 0.35), c.sky], [lerp(top, line, 0.68), c.dusk], [lerp(top, line, 0.9), c.haze], [line, c.warm], [1, c.night]]);
-        g.glow(tx, ground - u * 0.1, u * 0.95, u * 0.62, p.orange, 0.3);
-        g.glow(moon.x, moon.y, moon.r * 4.6, moon.r * 4.2, c.halo, 0.42);
-        g.disc(moon.x, moon.y, moon.r, c.moon);
-        for (let y = 0; y < ground; y++) {
-          for (let x = 0; x < w; x++) {
-            const r = Math.hypot(x + 0.5 - moon.x, y + 0.5 - moon.y);
-            if (r < moon.r - 0.5) { // seas, and the side in shade
-              const sea = fbm((x - moon.x) * 0.2 + 40, (y - moon.y) * 0.22 + 9, 63, 3), dark = smooth(0.5, 1.15, ((x - moon.x) * 0.62 + (y - moon.y) * 0.72) / moon.r + 0.18);
-              const mare = SEAS.reduce((m, [sx, sy, sr]) => Math.max(m, smooth(sr, sr * 0.45, Math.hypot((x + 0.5 - moon.x) / moon.r - sx, (y + 0.5 - moon.y) / moon.r - sy) + (sea - 0.5) * 0.5)), 0);
-              const v = Math.max(mare * 0.66, dark * 0.75);
-              if (v > 0.05) g.tone(x, y, dark * 0.75 > 0.4 ? c.shade : c.sea, v, 0.4);
-              continue;
-            }
-            if (r < moon.r + 1.5) continue;
-            const k = clamp((y - clear.y * 0.4) / (ground - clear.y * 0.4)), v = 0.02 + 0.5 * k ** 2.4 + (fbm(x * 0.045, y * 0.13, 21, 3) - 0.5) * 0.5 * k;
-            if (v > 0.07) g.tone(x, y, k > 0.72 ? c.grainWarm : c.grain, Math.min(0.5, v), 0.5);
-            else if (hash(x, y, 300) > 0.9925) g.dot(x, y, hash(x, y, 301) > 0.7 ? c.blueStar : c.faint, hash(x, y, 302) > 0.8 ? 1 : 0);
+      subject: { x: moon.x - moon.r, y: top, w: T.x + half(0.755) * h * 2.3 - moon.x + moon.r, h: Math.min(h, clear.h * SH) },
+      *paint(s, p) {
+        const c = inks(s, p), { W, H } = s;
+        // Sky: darker up high, warm around the tower, pale around the moon. One value a cell.
+        for (let y = 0; y < rows; y++) {
+          const k = (y + 0.5) / rows, high = smooth(0.2, 0.95, k), city = 0.16 * smooth(0.35, 0.95, k);
+          for (let x = 0; x < cols; x++) {
+            const sx = (x + 0.5) * SW, sy = (y + 0.5) * SH, glow = Math.exp(-(((sx - T.x) / (h * 0.42)) ** 2 + ((sy - foot + h * 0.25) / (h * 0.5)) ** 2)), d = Math.hypot(sx - moon.x, sy - moon.y) / moon.r, halo = d < 3.4 ? 0.34 * Math.exp(-Math.max(0, d - 1) * 2.6) : 0;
+            s.cell(x, y, M.sky, halo > 0.03 && halo > glow * 0.3 ? c.halo(halo * 2.4) : glow > 0.08 ? c.dusk(glow * 0.9) : c.sky(high), 0.05 + 0.2 * k * k + 0.28 * glow + city + halo);
           }
           if (y % 3 === 2) yield;
         }
-        buildings(g, far, { wall: c.far, edge: c.farEdge, floor: 3, bay: 2, size: 0, lit: () => c.farLit });
+        for (let i = 0; i < cols * 0.6; i++) {
+          const x = Math.floor(hash(i, 1, 51) * cols), y = Math.floor(hash(i, 2, 51) ** 1.5 * rows * 0.8);
+          if (Math.hypot((x + 0.5) * SW - moon.x, (y + 0.5) * SH - moon.y) < moon.r * 1.3 || Math.abs((x + 0.5) * SW - T.x) < h * 0.08) continue;
+          s.put(x * SW + 1, y * SH + 3, M.star, hash(i, 4, 51) > 0.6 ? c.cool : c.star, 0.3 + 0.7 * hash(i, 3, 51) ** 2);
+        }
         yield;
-        buildings(g, mid, { wall: c.mid, edge: c.midEdge, dark: c.midDark, floor: 2, bay: 2, size: 1, crowns: true, lit: (b, k) => (b.warm > 0.3 ? (k > 0.8 ? c.lamp : c.amber) : k > 0.5 ? c.cool : c.teal) });
+
+        // Moon: lit from the upper left, its edge in shade.
+        for (let y = Math.floor(moon.y - moon.r); y < moon.y + moon.r; y++) {
+          for (let x = Math.floor(moon.x - moon.r); x < moon.x + moon.r; x++) {
+            const mx = (x + 0.5 - moon.x) / moon.r, my = (y + 0.5 - moon.y) / moon.r, d = mx * mx + my * my;
+            if (d > 1) continue;
+            const grain = fbm(mx * 4 + 9, my * 4 + 3, 63, 3) - 0.5; let sea = 0, ring = 0;
+            for (const [a, b, r] of SEAS) sea = Math.max(sea, smooth(r, r * 0.5, Math.hypot(mx - a, my - b) + grain * 0.62));
+            for (const [a, b, r] of CRATERS) { const e = Math.hypot(mx - a, my - b) / r; if (e < 2) ring = Math.max(ring, Math.exp(-((e - 1) ** 2) * 8) - (e < 0.8 ? 0.3 : 0)); }
+            const light = smooth(-0.95, 0.35, Math.sqrt(1 - d) * 0.75 - mx * 0.42 - my * 0.5);
+            s.put(x, y, M.moon, c.moon(sea * 0.75), clamp((0.98 - sea * 0.5 + ring * 0.25 + grain * 0.14) * (0.22 + 0.78 * light), 0.06, 1));
+          }
+          if (y % 4 === 3) yield;
+        }
+
+        // Clouds. Noise only frays them: their shape is the heap's.
+        const beside = (clear.x + clear.w * 0.42) * SW, room = clear.w * SW, tallest = clear.h * SH;
+        for (const [heap, ox, oy, size, dense] of [
+          [0, beside, top + tallest * 0.3, Math.min(tallest * 0.16, room * 0.05), 0.8], [0, clear.x * SW + room * 0.76, top + tallest * 0.66, Math.min(tallest * 0.24, room * 0.075), 0.95],
+          [1, clear.x * SW + room * 0.02, top + tallest * 1.02, Math.min(tallest * 0.24, room * 0.1), 1], [0, W * 0.07, H * 0.24, H * 0.085, 0.9], [2, W * 0.24, H * 0.5, H * 0.11, 1], [1, 0, H * 0.58, H * 0.11, 1],
+        ]) {
+          const puffs = HEAPS[heap], end = puffs.at(-1)[0], x1 = Math.min(W, ox + size * (end + 0.7));
+          for (let y = Math.max(0, Math.floor(oy - size * 1.4)); y < Math.min(H, oy + size * 0.5); y++) {
+            const v = (y - oy) / size;
+            for (let x = Math.max(0, Math.floor(ox - size * 0.7)); x < x1; x++) {
+              const u = (x - ox) / size; let f = -1, sum = 0, all = 0;
+              for (const [a, b, r] of puffs) { const e = 1 - Math.hypot(u - a, v - b) / r; if (e < -1.2) continue; f = Math.max(f, e); const q = Math.exp(e * 7); sum += q * clamp(0.5 - ((v - b) * 0.62 + (u - a) * 0.22 * (ox + a * size > moon.x ? 1 : -1)) / r); all += q; }
+              if (f < -0.3) continue;
+              const ragged = fbm(u * 1.9 + 3, v * 2.6, 71, 3) - 0.5; f += ragged * 0.5 + (noise(u * 7, v * 11, 72) - 0.5) * 0.14;
+              f = Math.min(f, (0.26 + 0.1 * Math.sin(u * 2.3) + ragged * 0.25 - v) * 1.7);
+              if (f < 0.03) continue;
+              const light = clamp((sum / all) * 0.75 + smooth(0.45, -0.95, v) * 0.45 + ragged * 0.5 - 0.1) ** 1.3, near = Math.exp(-Math.hypot(x - moon.x, y - moon.y) / (moon.r * 2.2)), warm = clamp(1.1 - Math.hypot(x - T.x, y - foot + h * 0.2) / (h * 0.6)) * smooth(0.6, 0.2, light);
+              s.put(x, y, M.cloud, warm > 0.3 ? c.cloudWarm : c.cloud(light + near * 0.3), clamp(smooth(0, 0.3, f) * (0.1 + 0.68 * light + 0.25 * near + 0.2 * warm) * dense + 0.05));
+            }
+            if (y % 2) yield;
+          }
+        }
+
+        // The city in three planes, the tower between the second and the third.
+        const u = base - clear.y, valley = (x) => lerp(0.4, 1, smooth(4, u * 0.8, Math.abs(x - tx)));
+        const PLANES = [null, [street(cols, base, 11, { wide: [4, 9], low: u * 0.26, tall: u * 0.64, rise: valley }), 0.26], [street(cols, base, 29, { wide: [7, 14], low: u * 0.2, tall: u * 0.58, rise: valley }), 0.38], [street(cols, base, 37, { wide: [8, 17], low: u * 0.09, tall: u * 0.26, rise: (x) => lerp(0.2, 1, smooth(u * 0.12, u * 0.5, Math.abs(x - tx))) }), 0.42]];
+        function* plane(depth) {
+          const [list, edge] = PLANES[depth], ink = c.planes[depth];
+          for (const b of list) {
+            // Roofs: set back in steps, cut on one side, tapered or flat.
+            const left = (r) => (b.kind === 1 && r < 2 ? 2 : b.kind === 2 && r < 1 ? 1 : b.kind === 3 && r < 4 ? Math.max(0, 3 - r) : 0), right = (r) => (b.kind === 1 && r < 2 ? 2 : b.kind === 2 && r < 3 ? b.w >> 1 : b.kind === 4 && r < 2 ? 1 : 0), side = Math.max(1, Math.round(b.w * 0.28));
+            const strip = b.style === 1 || b.style === 4;
+            for (let y = b.top; y < base + 1; y++) {
+              const r = y - b.top, l = left(r), e = b.w - right(r), haze = depth === 1 ? 0.16 * smooth(rows * 0.35, rows * 0.9, y) : depth === 2 ? 0.05 * smooth(rows * 0.5, rows, y) : 0, floorLit = hash(b.i, y, 91) > 0.45 ? 1.3 : 0.55;
+              if (e - l < 2) continue;
+              for (let x = l; x < e; x++) {
+                const cx = b.x + x, roof = r === 0 || x < left(r - 1) || x >= b.w - right(r - 1), first = x === l, last = x === e - 1, shade = (x < side ? 0.13 : 0.06) * (depth === 1 ? 1.5 : 1) + haze;
+                s.cell(cx, y, M.wall, ink, shade, 0, depth);
+                if (roof) { const part = first ? EDGE.topLeft : last ? EDGE.topRight : EDGE.top; for (let q = 0; q < SW; q++) s.put(cx * SW + q, y * SH, M.edge, ink, edge + 0.14, part, depth); }
+                if (first || last) { const part = roof ? (first ? EDGE.topLeft : EDGE.topRight) : first ? EDGE.left : EDGE.right; for (let q = 0; q < SH; q++) s.put(cx * SW + (first ? 0 : SW - 1), y * SH + q, M.edge, ink, first ? edge + 0.14 : edge, part, depth); continue; }
+                if (roof || y >= base || (x - l - 1) % BAY[b.style] || r % FLOOR[b.style] || hash(strip ? x >> 2 : x, y, b.seed + b.i * 7) >= b.lit * floorLit) continue;
+                const k = hash(x, y, 8), lamp = depth === 1 ? c.farLit : b.warm ? (k > 0.82 ? c.lamp : c.amber) : k > 0.6 ? c.cool : c.blue, v = depth === 1 ? 0.3 + 0.25 * k : 0.5 + 0.5 * k;
+                for (let q = 0; q < 9; q++) s.put(cx * SW + q % 3, y * SH + 2 + (q / 3 | 0), M.window, lamp, v, b.style, depth);
+              }
+            }
+            // A mast with its red light, on a few.
+            if (b.kind === 5 && hash(b.i, 12, b.seed) > 0.35 && Math.abs(b.x + b.w / 2 - tx) > u * 0.3 && Math.abs((b.x + b.w / 2) * SW - moon.x) > moon.r) {
+              const mx = b.x + (b.w >> 1); for (let y = b.top - 3; y < b.top; y++) for (let q = 0; q < SH; q++) s.put(mx * SW, y * SH + q, M.edge, ink, edge + 0.1, EDGE.left, depth);
+              for (let q = 0; q < 4; q++) s.put(mx * SW + (q & 1), (b.top - 4) * SH + 3 + (q >> 1), M.lamp, c.red, 1, 1, depth);
+            }
+            yield;
+          }
+        }
+        yield* plane(1); yield* plane(2);
+
+        // The tower. part: 1 bracing, 2 floors, 3 arch, 4 legs, 9 mast.
+        const thick = (f) => Math.max(1.3, h * lerp(0.013, 0.006, f));
+        for (let f = 0.115; f < 0.74;) { // crosses that get smaller with height, as its panels do
+          const next = Math.min(0.755, f + Math.max(9 / h, half(f) * 1.5)), w = Math.max(1.05, thick(f) * 0.62);
+          s.line(X(f, -1), Y(f), X(next, 1), Y(next), w, M.beam, c.steel, 0.62, 1); s.line(X(f, 1), Y(f), X(next, -1), Y(next), w, M.beam, c.steel, 0.62, 1);
+          s.line(X(next, -1), Y(next), X(next, 1), Y(next), w, M.beam, c.hot(0.2), 0.75, 2);
+          f = next;
+        }
         yield;
-        buildings(g, near, { wall: c.near, edge: c.nearEdge, dark: c.nearDark, floor: 2, bay: 2, size: 2, crowns: true, lit: (b, k) => (b.warm > 0.35 ? (k > 0.7 ? c.lamp : c.amber) : c.cool) });
+        for (let k = 0; k < 14; k++) { const a = Math.PI * k / 14, b = Math.PI * (k + 1) / 14, R = half(0) * h * 0.62; s.line(T.x - Math.cos(a) * R, Y(0.105 * Math.sin(a)), T.x - Math.cos(b) * R, Y(0.105 * Math.sin(b)), thick(0), M.beam, c.steel, 0.8, 3); }
+        for (const side of [-1, 1]) for (let k = 0; k < 20; k++) { const f = k * 0.04; s.line(X(f, side), Y(f), X(f + 0.04, side), Y(f + 0.04), thick(f) * 1.35, M.beam, f < 0.5 ? c.hot(0.3 * (1 - f)) : c.high(0.25 * f), 1, 4); }
+        s.line(X(0.115, -1), Y(0.115), X(0.115, 1), Y(0.115), thick(0), M.beam, c.hot(1), 0.95, 2);
+        for (const [at, size, high] of [[0.45, 2, 0.05], [0.755, 2.3, 0.03]]) {
+          const w = Math.max(1, Math.round(half(at) * h * size / SW)), n = Math.max(2, Math.round(high * h / SH)), y0 = Math.round((Y(at) - n * SH / 2) / SH);
+          for (let y = 0; y < n; y++) for (let x = -w; x <= w; x++) s.cell(tx + x, y0 + y, M.deck, y < n - 1 ? c.lamp : c.steel, y < n - 1 ? 1 : 0.6);
+        }
+        for (let k = 0; k < 6; k++) s.line(T.x, Y(0.79 + k * 0.035), T.x, Y(0.79 + (k + 1) * 0.035), 1.3, M.beam, k % 2 ? c.white : c.red, 1, 9);
         yield;
-        // The railway on its piers.
-        for (let x = 0; x < w; x++) { g.block(x, rail + 1, c.night); if (x % 9 === 4) for (let y = rail + 2; y < ground; y++) g.block(x, y, c.night); }
-        g.line([[0, rail + 1.1], [w, rail + 1.1]], c.midEdge, 0.22);
-        yield;
-        for (let y = ground; y < h; y++) for (let x = 0; x < w; x++) { g.block(x, y, c.park); if (hash(x, y, 71) > 0.985) g.dot(x, y, hash(x, y, 72) > 0.5 ? c.midEdge : c.steelDim, 1); }
-        yield;
-        park(g, 0, 0);
+        yield* plane(3);
+
+        // In front: trees in heaps, lit from behind by the tower, and a pagoda.
+        for (let x = 0; x < W; x++) {
+          const near = Math.exp(-(((x - T.x) / (h * 0.5)) ** 2)), rim = foot - SH * (1.9 + 1.5 * noise(x / 46, 3, 5) + 0.9 * Math.abs(Math.sin(x / 15.5 + 3 * noise(x / 60, 1, 9))));
+          for (let y = Math.floor(rim); y < H; y++) { const d = (y - rim) / SH; s.put(x, y, y >= (base + 2) * SH ? M.ground : M.leaf, y >= (base + 2) * SH ? c.blue : c.leaf(near * 0.7), y >= (base + 2) * SH ? 0.12 : d < 0.9 ? 0.26 + 0.3 * near : 0.05 + 0.12 * noise(x / 3.5, y / 3.5, 14) * (1 - clamp(d / 6)), 0, 4); }
+          if (x % 24 === 23) yield;
+        }
+        const px = Math.round(clear.x + clear.w * 0.24), tiers = 4, storey = 3;
+        for (let k = 0; k < tiers; k++) { // from the ground up, each a little narrower
+          const w = Math.round(9 - k * 1.5), y = base - 3 - k * storey, l = (px - w) * SW, r = (px + w + 1) * SW;
+          for (let x = -w + 3; x <= w - 3; x++) for (let q = 0; q < 2; q++) s.cell(px + x, y + q, q && x % 2 === 0 ? M.window : M.leaf, q && x % 2 === 0 ? c.amber : c.blue, q && x % 2 === 0 ? 0.9 : 0.02, 0, 3);
+          s.line(l + 4, y * SH - 1, r - 4, y * SH - 1, 2, M.roof, c.planes[2], 0.8); // an eave, its corners turned up
+          s.line(l, y * SH - 5, l + 5, y * SH - 1, 1.6, M.roof, c.planes[2], 0.8, 1); s.line(r, y * SH - 5, r - 5, y * SH - 1, 1.6, M.roof, c.planes[2], 0.8, 1);
+        }
+        const peak = base - 3 - tiers * storey + 2; s.line(px * SW + 1.5, peak * SH, px * SW + 1.5, (peak - 3) * SH, 1.3, M.beam, c.amber, 0.8, 9);
+        for (let x = 5; x < cols; x += 10 + Math.floor(hash(x, 2, 88) * 7)) for (let q = 0; q < 4; q++) s.put(x * SW + (q & 1), (base + 1) * SH + 2 + (q >> 1), M.lamp, c.lamp, 1, 2);
       },
-      sprites: {
-        halo: { soft: true, w: Math.ceil(moon.r * 6), h: Math.ceil(moon.r * 6), draw(g) { g.glow(g.w / 2, g.h / 2, g.w / 2, g.h / 2, c.halo, 0.34); } },
-        high: cloud(high2, 81, 6, c.mist, c.cloud, 0.5), low: cloud(high1, 57, 6, c.cloud, c.cloudLit, 0.46),
-        star: { w: 3, h: 3, draw(g) { g.dot(1, 1, c.star, 2); } }, blue: { w: 3, h: 3, draw(g) { g.dot(1, 1, c.blueStar, 2); } },
-        glint: { w: 5, h: 5, draw(g) { g.glyph(2, 2, "+", c.blueStar, 3.4, 0.2); g.dot(2, 2, c.star, 3); } },
-        warm: { w: 1, h: 1, draw(g) { g.dot(0, 0, c.lamp, 2); } }, cool: { w: 1, h: 1, draw(g) { g.dot(0, 0, c.cool, 2); } },
-        train: { ...car, draw(g) { g.shape([[0.6, 0.1], [g.w - 0.6, 0.1], [g.w, 1.9], [0, 1.9]], c.midEdge); for (let x = 1.4; x < g.w - 1.4; x += 1.6) g.line([[x, 0.85], [x + 0.55, 0.85]], c.lamp, 0.62); g.line([[g.w - 0.5, 1.4], [g.w - 0.3, 1.4]], c.star, 0.5); } },
-        aura: { soft: true, w: Math.ceil(tall * 0.66), h: tall, draw(g) { g.glow(g.w / 2, g.h * 0.62, g.w / 2, g.h * 0.38, c.steel, 0.42); } },
-        tower: { w: tw, h: tall + 2, draw: drawTower },
-        shine: { soft: true, w: tw, h: tall + 2, draw(g) { g.glow(mid0, tall * 0.86, tw * 0.42, tall * 0.2, c.steelHot, 0.55); g.glow(mid0, tall * 0.55, tw * 0.2, tall * 0.07, c.lamp, 0.7); } },
-        red: { w: 3, h: 3, draw(g) { g.glow(1.5, 1.5, 1.5, 1.5, c.red, 0.8); g.dot(1, 1, c.redHot, 3); } },
-        park: { w: w, h: Math.max(1, h - (ground - Math.ceil(deck * 1.45))), draw(g) { park(g, 0, ground - Math.ceil(deck * 1.45)); } },
-      },
-      actors: [
-        { sprite: "halo", x: moon.x - Math.ceil(moon.r * 6) / 2, y: moon.y - Math.ceil(moon.r * 6) / 2, period: 104, alpha: (t) => 0.25 + 0.7 * wave(t, 104) },
-        ...stars,
-        ...drift(cy2, "high", 7), ...drift(cy1, "low", 4),
-        ...roofLights.map((b, i) => ({ sprite: "red", x: b.x + Math.floor(b.w / 2) - 1, y: b.top - 2, period: 30 + i * 11, alpha: (t) => (t < 2 ? 0.4 : t < 8 ? 0.85 : t < 10 ? 0.35 : 0) })),
-        ...spots.map((s) => { const slot = 90 + Math.floor(hash(s.seed, 1, 9) * 200), on = (k) => (hash(k, s.seed, 19) > 0.38 ? 1 : 0); return { sprite: s.warm ? "warm" : "cool", x: s.x, y: s.y, period: slot * 7, alpha: (t) => { const k = Math.floor(t / slot), into = t - k * slot; return lerp(on((k + 6) % 7), on(k), clamp(into / 5)); } }; }),
-        { sprite: "train", every: 1, x: -car.w, y: rail - 1, period: slot * 6, alpha: (t) => (now(t, slot, trip, 44, 6) < 0 ? 0 : 1), dx: (t) => Math.max(0, now(t, slot, trip, 44, 6)) * 0.75 },
-        { sprite: "aura", x: tx - Math.ceil(tall * 0.66) / 2, y: tower.top, period: 56, alpha: (t) => 0.4 + 0.4 * wave(t, 56) },
-        { sprite: "tower", x: tx - mid0, y: tower.top - 1, period: 1 },
-        { sprite: "shine", x: tx - mid0, y: tower.top - 1, period: 56, alpha: (t) => 0.1 + 0.6 * wave(t, 56) },
-        beacon(0.995, "red", 24, 0), beacon(0.79, "red", 24, 12), beacon(0.47, "red", 40, 6, -1.6), beacon(0.47, "red", 40, 26, 1.6),
-        { sprite: "park", x: 0, y: ground - Math.ceil(deck * 1.45), period: 1 },
-      ],
     };
   },
 };

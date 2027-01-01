@@ -4,16 +4,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SCENES, FALLBACK, sceneFor } from "../ascii/mods/ascii/scene/index.js";
-import { plan, look, build, cellFor, MOST, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
+import { plan, look, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
+import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
+import { PROFILES, profileFor } from "../ascii/mods/ascii/scene/profiles.js";
+import { SKINS } from "../ascii/mods/ascii/art.js";
+import { SCENERY } from "../ascii/mods/ascii/env/inks.js";
 import { place } from "../ascii/mods/ascii/env/layout.js";
-import { completePalette, readTheme } from "../ascii/mods/ascii/themecolors.js";
+import { completePalette, readTheme, contrast, mix } from "../ascii/mods/ascii/themecolors.js";
 
 const SIZES = [[1200, 675], [905, 540], [2540, 1380], [1500, 520], [760, 330], [905, 1300]];
 const omarchy = (name) => readTheme(readFileSync(new URL(`./fixtures/omarchy/${name}.toml`, import.meta.url), "utf8")).palette;
 const DARK = omarchy("tokyo-night"), LIGHT = omarchy("white");
 const all = [...Object.values(SCENES), FALLBACK];
-const planned = (scene, [width, height], palette = DARK) => plan(scene, { width, height }, place({ width, height }), palette);
+const planned = (scene, [width, height], palette = DARK, skin = "ascii") => plan(scene, { width, height }, place({ width, height }), palette, skin);
+const moving = all.filter((s) => !s.letters), lettered = all.filter((s) => s.letters), skins = Object.keys(PROFILES);
 const run = (work) => { let s, slices = 0; while (!(s = work.next()).done) slices++; return { ...s.value, slices }; };
 
 for (const scene of all) {
@@ -31,7 +36,7 @@ for (const scene of all) {
         assert.ok(text.length < 1 << 20, `${size} ${name}: ${text.length}`);
         assert.doesNotMatch(text, /NaN|undefined|null|Infinity/, `${size} ${name}`);
       }
-      assert.ok(p.w * p.h <= MOST * 1.05 && slices > 20);
+      assert.ok((scene.letters ? p.cols * p.rows <= MOST_LETTERS * 1.05 : p.w * p.h <= MOST * 1.05) && slices > 20);
       const px = Object.values(p.sprites).reduce((n, s) => n + s.w * s.h * (s.steps ?? 1) * (s.soft ? SOFT ** 2 : 1), 0) * p.cell ** 2;
       assert.ok(px <= Math.max(500_000, size[0] * size[1]), `${size}: sprites hold ${Math.round(px / 1000)}k px`);
     }
@@ -61,13 +66,13 @@ for (const scene of all) {
   test(`${scene.id}: without animations, one picture holds it all and there is no sheet`, () => {
     const p = planned(scene, SIZES[1]), still = run(build(p, { still: true }));
     assert.deepEqual(still.sheets, {});
-    assert.ok(still.front.length > run(build(p)).front.length);
+    if (p.actors.length) assert.ok(still.front.length > run(build(p)).front.length);
     assert.equal(still.front, run(build(planned(scene, SIZES[1]), { still: true })).front);
   });
 }
 
 test("moving things redraw at most every other beat, but for the rare fast one", () => {
-  for (const scene of all) {
+  for (const scene of moving) {
     const p = planned(scene, SIZES[1]), seen = (t) => p.actors.map((a) => { const l = look(a, p, t); return l.alpha ? `${l.alpha},${l.step},${l.x},${l.y}` : "-"; }).join(" ");
     let changes = 0; const beats = 2400;
     for (let t = 1; t < beats; t++) if (seen(t) !== seen(t - 1)) changes++;
@@ -75,6 +80,47 @@ test("moving things redraw at most every other beat, but for the rare fast one",
     assert.ok(changes > 100, `${scene.id} moves`);
   }
 });
+
+// ---- scenes in letters: one scene, a profile for each skin
+
+const samples = (scene, size, palette = DARK) => { const p = planned(scene, size, palette), s = canvas(p.cols, p.rows), work = p.paint(s, palette); while (!work.next().done); return { p, s }; };
+const typed = (s, skin, palette = DARK) => { const work = read(s, PROFILES[skin], palette); let r; while (!(r = work.next()).done); return r.value; };
+
+test("every skin of the picker has its profile; an unknown one is drawn in ASCII", () => {
+  assert.deepEqual(SKINS.map((s) => s.id).sort(), [...skins].sort());
+  for (const s of [undefined, null, "nope", "constructor"]) assert.equal(profileFor(s), PROFILES.ascii);
+});
+
+for (const scene of lettered) {
+  test(`${scene.id}: each skin keeps to its own characters, and no two pictures are alike`, () => {
+    const { s } = samples(scene, SIZES[1]), sets = {};
+    for (const skin of skins) sets[skin] = new Set(typed(s, skin).list.map((c) => c[2]));
+    for (const skin of ["ascii", "rogue"]) for (const ch of sets[skin]) assert.match(ch, /^[ -~]$/, `${skin}: ${ch}`);
+    assert.ok([..."│─┌┐╳"].every((ch) => sets.tui.has(ch)) && [...sets.tui].some((ch) => ch >= "\ue000"), "box drawing and braille");
+    assert.ok([..."█▀░▒"].every((ch) => sets.dos.has(ch)), "blocks and shades");
+    for (const a of skins) for (const b of skins) if (a < b) { const both = [...sets[a]].filter((ch) => sets[b].has(ch)).length; assert.ok(both < Math.max(sets[a].size, sets[b].size) * 0.7, `${a} and ${b} share ${both}`); }
+    const colours = new Set(typed(s, "dos").list.flatMap((c) => [c[3], c[4]]).filter(Boolean));
+    assert.ok(colours.size <= 16, `DOS has ${colours.size} colours`);
+  });
+
+  test(`${scene.id}: the landmarks are in the same cells whatever the skin`, () => {
+    const { s } = samples(scene, SIZES[1]), marks = new Map(), work = cells(s, (c) => { if ([M.beam, M.deck].includes(c.mat) || (c.mat === M.moon && c.cover === 1)) marks.set(`${c.x},${c.y}`, c.mat); });
+    while (!work.next().done);
+    assert.ok(marks.size > 300);
+    for (const skin of skins) { const drawn = new Set(typed(s, skin).list.filter((c) => c[2] !== " " || c[4]).map((c) => `${c[0]},${c[1]}`)), missing = [...marks.keys()].filter((k) => !drawn.has(k)).length; assert.ok(missing <= marks.size * 0.03, `${skin}: ${missing} of ${marks.size}`); }
+  });
+
+  test(`${scene.id}: every skin holds at every size, in the theme's colours, and stays calm under text`, () => {
+    for (const skin of skins) for (const size of SIZES) {
+      const { back, front } = run(build(planned(scene, size, DARK, skin)));
+      for (const text of [back, front]) { assert.ok(text.length < 1 << 20, `${skin} ${size}: ${text.length}`); assert.doesNotMatch(text, /NaN|undefined|null|Infinity/, `${skin} ${size}`); }
+    }
+    for (const palette of [DARK, LIGHT]) for (const skin of skins) {
+      const ground = palette.darker_background, most = contrast(mix(ground, palette.foreground, SCENERY), ground) + 0.01;
+      for (const [hex] of run(build(planned(scene, SIZES[1], palette, skin))).back.matchAll(/#[0-9a-f]{6}/g)) assert.ok(contrast(hex, ground) <= most, `${skin}: ${hex}`);
+    }
+  });
+}
 
 test("a theme has its own scene, a custom one that of its origin, anything else the common one", () => {
   const tokyo = SCENES["tokyo-night"];
@@ -93,4 +139,26 @@ test("tools: the cell grows with the panel; rare events stay in their slot; nois
   }
   assert.ok(Math.abs(wave(0, 40) - wave(40, 40)) < 1e-9 && wave(20, 40) === 1);
   for (let y = 0; y < 3; y += 0.7) assert.ok(Math.abs(noise(0.3, y, 1, 6) - noise(6.3, y, 1, 6)) < 1e-9);
+});
+
+test("Node's pictures are those Herdr would draw; done ones stay, old ones go", async () => {
+  const { execFileSync } = await import("node:child_process"), { mkdtempSync, mkdirSync, writeFileSync, utimesSync, readFileSync: read, readdirSync, statSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
+  const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height }, rects = place(size);
+  const draw = (jobs, more) => execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, size, rects, jobs, ...more })]);
+  try {
+    const jobs = all.flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/-/g, ""), key: `${scene.id} ${skin}`, scene: scene.id, skin, palette: DARK, still: false })));
+    draw(jobs);
+    for (const { dir, key, scene, skin } of jobs) {
+      const p = planned(all.find((s) => s.id === scene), SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, dir, name), "utf8");
+      assert.equal(at("key.txt"), key); assert.equal(at("back.svg"), made.back); assert.equal(at("front.svg"), made.front);
+      Object.keys(p.sprites).forEach((name, i) => assert.equal(at(`${i}.svg`), made.sheets[name]));
+      assert.ok(readdirSync(join(folder, dir)).every((name) => /\.(svg|txt)$/.test(name)));
+    }
+    const first = jobs[0].dir, before = statSync(join(folder, first, "back.svg")).mtimeMs;
+    for (const [name, age] of [["old1", 300], ["old2", 200], ["kept", 400]]) { mkdirSync(join(folder, name)); const f = join(folder, name, "key.txt"); writeFileSync(f, name); utimesSync(f, new Date(Date.now() - age * 1000), new Date(Date.now() - age * 1000)); }
+    mkdirSync(join(folder, "not-ours")); mkdirSync(join(folder, "nokey"));
+    draw(jobs, { keep: ["kept"], most: jobs.length + 2 });
+    assert.equal(statSync(join(folder, first, "back.svg")).mtimeMs, before);
+    assert.deepEqual(readdirSync(folder).sort(), [...jobs.map((j) => j.dir), "kept", "nokey", "not-ours", "old2"].sort());
+  } finally { rmSync(folder, { recursive: true }); }
 });

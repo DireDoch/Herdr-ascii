@@ -4,6 +4,7 @@ import still from "../scenes/ridges.js";
 
 export const SCENES = { "tokyo-night": tokyoNight };
 export const FALLBACK = still;
+export const sceneById = (id) => [...Object.values(SCENES), FALLBACK].find((s) => s.id === id);
 
 // theme: an entry of the theme library. A custom theme has the scene of the theme it was
 // made from, never one guessed from its name or its colours.

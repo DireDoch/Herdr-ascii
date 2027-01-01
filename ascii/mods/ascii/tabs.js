@@ -5,6 +5,7 @@ import { spaces, panes, run, theme, openOverlay, layout, shared } from "herdr";
 import { marker } from "./skins.js";
 import { isOpen, togglePanel } from "./panels.js";
 import { startThemes, stopThemes, followChoice } from "./themes.js";
+import Ahead from "./scene/ahead.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -15,7 +16,7 @@ function find(node, id) {
 const BIG = [["changes", "Changes"], ["tree", "Git tree"], ["usage", "Usage"], ["viewer", "Images"]];
 
 export default class Tabs extends View {
-  init(_props, cx) { startThemes(cx); }
+  init(_props, cx) { startThemes(cx); this.ahead = cx.new(Ahead, {}); }
 
   close() { stopThemes(); }
 
@@ -65,6 +66,7 @@ export default class Tabs extends View {
           .on_mouse_down("left", stop)
           .on_click(() => openOverlay({ mod: "ascii-new-menu", kind: "popup", frame: "none", width: 250, height: 512 })).child("[+]")))
       .when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files")))
-      .children(BIG.map(([id, name]) => bigButton(id, name)));
+      .children(BIG.map(([id, name]) => bigButton(id, name)))
+      .children(this.ahead ? [this.ahead] : []);
   }
 }
