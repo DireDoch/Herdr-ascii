@@ -7,11 +7,11 @@
 import { div, View, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, exec, home, panes, props, settings, shared, spaces, theme, window } from "herdr";
-import { animated, askFor, button, closePanel, forgetOverlay, header, ink, location, modeSwitch, tilde } from "../panels.js";
+import { animated, askFor, button, closePanel, forgetOverlay, header, ink, modeSwitch, tilde } from "../panels.js";
 import { token } from "../env/keys.js";
 import { Decoder } from "./decode.js";
 import { extOf, TIER } from "./formats.js";
-import { listCommand, neighbours, parseListing, scrollTo } from "./folder.js";
+import { listCommand, neighbours, parseListing, scrollTo, spaceFolder } from "./folder.js";
 import { clampPan, fit } from "./fit.js";
 
 const ROW = 20, LIST = 280, NARROW = 620, CHROME = 62; // px: a row, the list, when it goes, header + hints
@@ -49,7 +49,7 @@ export default class Viewer extends View {
   }
 
   // The two things that change from outside: the animations switch, and what to show.
-  // What was asked for: a file (a link, openImage), else the active space's folder.
+  // What was asked for: a file (a link, openImage), else the folder its space is named after.
   follow(cx) {
     if (this.moving !== animated()) { this.moving = animated(); this.show(cx); }
     let want = shared("ascii.viewer");
@@ -61,9 +61,14 @@ export default class Viewer extends View {
     this.asked = at;
     if (want?.path) return this.load(parent(want.path), base(want.path), cx);
     if (!first) return;
-    const { cwd, on } = location();
-    if (on) this.note = `pictures on ${on} can't be shown: only this computer's`;
-    else this.load(cwd ?? home(), null, cx);
+    const space = spaces().find((s) => (mine ? s.id === mine : s.active)), cwd = spaceFolder(space, panes()) ?? home();
+    if (space?.machine) { this.note = `pictures on ${space.machine} can't be shown: only this computer's`; return; }
+    const turn = this.turn;
+    cx.spawn(async (cx) => {
+      // Inside a repository the space has the repository's name, so its root.
+      const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd }).catch(() => null);
+      if (turn === this.turn) this.load((top?.code === 0 && top.stdout.trim()) || cwd, null, cx);
+    });
   }
 
   // Lists a folder. `name`: what to select there; null keeps the selection (a refresh).
