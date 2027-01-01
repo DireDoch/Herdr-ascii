@@ -1,4 +1,4 @@
-// What every frame of the Git environment is made of. No skin: only the theme counts here.
+// What every frame over the scene is made of. No skin: only the theme counts here.
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar, v_virtual_list } from "gpui-base";
 

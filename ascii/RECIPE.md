@@ -14,7 +14,8 @@ Below, the ASCII skin with the Teal palette.
 
 ## What you see
 
-Left to right, top to bottom. All text is the layout's `ui_font`
+Left to right, top to bottom. All text, but in the Git environment and Usage (the
+terminal's `font_family`, fixed-width), is the layout's `ui_font`
 (JetBrainsMono Nerd Font, falling back to JetBrains Mono); chrome text is 13px,
 pane headers and the status bar 12px.
 
@@ -59,20 +60,11 @@ pane headers and the status bar 12px.
   overlay (dialog, no frame, 100% x 100%) or as a tab of its own named
   `Git` / `Usage` whose only pane is the mod. The header's
   `[overlay|tab]` switch picks the way for all three (`ascii.panelMode`) and
-  moves the open panel over. Usage, top to bottom, text 13, 10px padding,
-  1px `border`:
-  - A 7-row ASCII **scene** for the palette (`scenes.js`): `dungeon` (default,
-    top-down rooms: `#` walls, `.` floor, `,` moss, `+` doors, `=` chest, `o`
-    pot, `>` stairs, `~` pool, wall torches), `church` (gothic: arches, rose
-    window and lancets in stained-glass colours, pillars, candles with purple
-    flames, pews), `forest` (pines, fireflies, grass, dirt with `$` ore),
-    `crt` (scanlines, glyph rain, `C:\HERDR> _` with a blinking cursor),
-    plus `surface` and `cavern`. Palette ids `gothic`, `dungeon`, `forest`,
-    `crt` (and `*-dark` / `*-light`, same scene, the theme does the colours);
-    other ids are matched by words, else `dungeon`. Flames, fireflies, rain and
-    the cursor animate with native `frames` (and a flame opacity `loop`);
-    with `ascii.animations` false they stay on frame 0.
-  - Header `+-- title -- ~/repo (branch ^ahead v behind) ------ [..] [r] [overlay|tab] [x] +`.
+  moves the open panel over. All of them, Images too, have the theme's illustrated scene behind
+  them, the very same picture, and at the far right of the bottom line a button with the key and
+  how much of it shows (`v scenery: soft 60%`). `v` or a click: full, soft 60%, faint 30%,
+  hidden. The look picker's slider takes any value. One setting, `ascii.scenery`, in percent
+  (`env/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
     text 12, theme colours only (the skin changes nothing but the scene), 1px frames of glass
     (`env/inks.js`) over an illustrated scene that fills the panel and goes with the theme. One per space, always the same
@@ -108,10 +100,11 @@ pane headers and the status bar 12px.
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
       parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
       Tab list / detail, Esc back (diff, detail, list, closed); `b t s + /`
-      branches, tags, stashes, merges, search; `v` how much of the scenery shows (full, soft, faint,
-      hidden; kept in `ascii.scenery`), `y` copy, `r` refresh, `?` help.
+      branches, tags, stashes, merges, search; `v` scenery, `y` copy, `r` refresh, `?` help.
     - Mode, selection and scroll are kept per space while Herdr runs.
-  - **Usage** (only local files, see Built from): `== subscriptions & limits ==`
+  - **Usage** (only local files, see Built from), in the Git environment's places: limits, tokens
+    and spaces in the list's, agents and models in the detail's, or all in one frame when there is
+    no room for two: `== subscriptions & limits ==`
     with the program icon (`svg`/`image` of Herdr's icon, else a letter):
     Claude Code plan from `~/.claude.json` (`organizationType`, tier), 5h/7d
     `[####....] 42% used  resets 2h 14m  real · statusLine, 3m ago` while the
@@ -179,8 +172,9 @@ pane headers and the status bar 12px.
   ![Theme page](theme-panel.png) ![Theme editor](theme-editor.png)
 - **Look page**: `skin` (cursor `>`, radio, name, sample characters, three icons as
   that skin draws them) and `options` (`Mode` with `dark` `light` `auto (system)`,
-  for the herdr ascii palettes; `Animations` with a switch; `Budgets`, Enter opens
-  the budgets popup). Left/Right change Mode or the switch; Space applies and stays
+  for the herdr ascii palettes; `Animations` with a switch; `Scenery` with a slider,
+  how much of the scene shows behind the big panels; `Budgets`, Enter opens the budgets
+  popup). Left/Right change Mode, the switch or the slider (by 10); Space applies and stays
   open; Enter applies a skin and closes; Esc closes; a click applies and stays.
 - **Following Omarchy** (the default): Herdr takes Omarchy's active theme at launch
   and changes with it, with no button. The same three modes are in Herdr's
@@ -264,9 +258,11 @@ pane headers and the status bar 12px.
   `| grep`, 3s after start then every 2 minutes while the window is visible,
   one at a time across copies, never under `herdr-app check`; skipped when no
   budget is set.
-- Big panels: `panels.js` (scene painter, `ink(role)` colours, header,
+- Big panels: `env/scenery.js` (the scene behind them, its button), `panels.js` (the theme cards'
+  scene painter, `ink(role)` colours, header,
   overlay/tab opening, `location()`), `usage.js` (role `usage`), and pure,
-  node-testable `usagedata.js`, `scenes.js`. Colours go through
+  node-testable `usagedata.js`, `scenes.js` (small scenes for the theme cards: `dungeon`, `church`,
+  `forest`, `crt`, `surface`, `cavern`, by palette id or words in its name). Colours go through
   `ink(role)`: semantic roles (`bold`, `secondary`, `added`, `staged`, `head`,
   `tag`, ...) and scene roles (`wall`, `flame`, `glass1`, `moss`, ...). It takes the
   palette roles from `rolesFor(theme())` in `skins.js` first, else Herdr theme
@@ -383,8 +379,6 @@ pane headers and the status bar 12px.
 - With Animations off, don't add `.frames()`/`.loop()` at all (a static child),
   so nothing ticks.
 - `find ... -exec grep {} +` exits 1 when nothing matched: read stdout anyway.
-- Scenes are measured in characters: the panel turns its width (`on_size_change`,
-  divided by `settings().zoom`) into columns at 7.8px a character (13px mono).
 - Claude Code writes no subscription limit locally. The 5h figure is an
   estimate against your own peak, labelled so; real percentages need a
   statusLine that saves `rate_limits` (ours: `ascii/tools/statusline-usage.mjs`;

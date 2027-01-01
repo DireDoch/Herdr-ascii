@@ -123,6 +123,13 @@ for (const scene of lettered) {
   });
 }
 
+test("a scene with actors stays calm under text too, day and night", () => {
+  for (const palette of [DARK, LIGHT]) {
+    const ground = palette.background, most = contrast(mix(ground, palette.foreground, SCENERY), ground) + 0.01;
+    for (const [hex] of run(build(planned(FALLBACK, SIZES[1], palette))).back.matchAll(/#[0-9a-f]{6}\b/g)) assert.ok(contrast(hex, ground) <= most, hex);
+  }
+});
+
 test("one score for every skin: the same things, at the same place and time", () => {
   assert.deepEqual(Object.keys(MOTIONS).sort(), [...skins].sort());
   for (const scene of lettered) for (const size of SIZES) {

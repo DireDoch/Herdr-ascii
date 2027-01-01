@@ -7,14 +7,17 @@
 import { div, View, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, exec, home, panes, props, settings, shared, spaces, theme, window } from "herdr";
-import { animated, askFor, button, closePanel, forgetOverlay, header, ink, modeSwitch, tilde } from "../panels.js";
+import { animated, askFor, button, closePanel, forgetOverlay, header, modeSwitch, tilde } from "../panels.js";
 import { token } from "../env/keys.js";
+import { rest } from "../env/frame.js";
+import { Scenery, inSight as onScreen, sceneryButton, turnVisibility } from "../env/scenery.js";
 import { Decoder } from "./decode.js";
 import { extOf, TIER } from "./formats.js";
 import { listCommand, neighbours, parseListing, scrollTo, spaceFolder } from "./folder.js";
 import { clampPan, fit } from "./fit.js";
 
-const ROW = 20, LIST = 280, NARROW = 620, CHROME = 62; // px: a row, the list, when it goes, header + hints
+const ROW = 20, LIST = 280, NARROW = 620; // px: a row, the list, when it goes
+const PAD = 10, GAP = 4, HEAD = 20, FOOT = 18, CHROME = 2 * (PAD + GAP) + HEAD + FOOT; // all that is not the picture's height
 const SKIM = 40, TICK = 150, POLL = 3000, ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];
 const HINTS = "j k move   h l folder   J K page   + - 0 zoom   o open   Esc close";
 
@@ -25,7 +28,9 @@ const join = (folder, name) => (folder === "/" ? `/${name}` : `${folder}/${name}
 
 export default class Viewer extends View {
   init(_props, cx) {
-    Object.assign(this, { folder: null, list: [], raw: null, sel: 0, top: 0, turn: 0, page: null, pic: null, warm: [], error: null, note: null, busy: false, zoom: 1, pan: { x: 0, y: 0 }, size: { width: 1000, height: 640 } });
+    Object.assign(this, { folder: null, list: [], raw: null, sel: 0, top: 0, turn: 0, page: null, pic: null, warm: [], error: null, note: null, busy: false, zoom: 1, pan: { x: 0, y: 0 } });
+    this.scenery = new Scenery(cx, () => onScreen("viewer"));
+    this.size = this.scenery.size;
     this.handle = cx.focus_handle();
     this.handle.focus();
     cx.timer.after(100, () => this.handle.focus());
@@ -39,8 +44,9 @@ export default class Viewer extends View {
     cx.timer.every(POLL, (cx) => { if (this.inSight() && this.folder) this.load(this.folder, null, cx); });
   }
 
-  close() { this.turn++; this.decoder.stop(); forgetOverlay("viewer"); }
+  close() { this.turn++; this.decoder.stop(); this.scenery.close(); forgetOverlay("viewer"); }
 
+  // For the folder's refresh: a tab the person renamed counts too.
   inSight() {
     if (window()?.visible === false) return false;
     if (props()?.overlay) return true;
@@ -100,7 +106,7 @@ export default class Viewer extends View {
   keep() { const e = this.list[this.sel]; if (e) askFor(join(this.folder, e.name)); }
 
   file(e = this.list[this.sel]) { return e && !e.dir ? { path: join(this.folder, e.name), size: e.size, time: e.time } : null; }
-  rows() { return Math.max(1, Math.floor((this.size.height - CHROME) / ROW)); }
+  rows() { return Math.max(1, Math.floor((this.size.height - CHROME - 2) / ROW)); }
   scroll() { this.top = scrollTo(this.top, this.sel, this.rows(), this.list.length); }
   want(over) { return { page: this.page, tier: this.zoom > 1.5 ? TIER * 2 : TIER, still: !this.moving, ...over }; }
 
@@ -192,6 +198,7 @@ export default class Viewer extends View {
       J: () => this.turnPage(1, cx), space: () => this.turnPage(1, cx), "]": () => this.turnPage(1, cx), K: () => this.turnPage(-1, cx), "[": () => this.turnPage(-1, cx),
       "+": () => this.zoomBy(1, cx), "=": () => this.zoomBy(1, cx), "-": () => this.zoomBy(-1, cx), "0": () => this.setZoom(1, cx),
       o: () => { const f = this.file(); if (f) exec("setsid", ["-f", "xdg-open", f.path]).catch(() => {}); },
+      v: () => { turnVisibility(); cx.notify(); },
       q: () => closePanel("viewer"), escape: () => closePanel("viewer"),
     }[k];
     if (!act) return;
@@ -199,52 +206,56 @@ export default class Viewer extends View {
     cx.stop_propagation();
   }
 
-  row(e, i, t) {
-    const on = i === this.sel, tone = on ? ink("bold", t) : e.dir ? ink("branch", t) : t.foreground;
-    return h_flex().id(`row-${i}`).h(ROW).flex_none().px(6).gap(6).items_center().text_color(tone).when(on, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))
+  row(e, i, c) {
+    const on = i === this.sel, tone = on ? c.accent : e.dir ? c.branch : c.text;
+    return h_flex().id(`row-${i}`).h(ROW).flex_none().px(6).gap(6).items_center().text_color(tone).when(on, (el) => el.bg(c.selected)).hover((x) => x.bg(c.hover))
       .on_click((ev, cx) => { this.handle.focus(); if (e.dir && (on || ev.click_count === 2)) { this.sel = i; this.enter(cx); } else this.select(i, cx); })
-      .child(div().flex_none().text_color(t.dim).child(on ? ">" : " "))
+      .child(div().flex_none().text_color(c.muted).child(on ? ">" : " "))
       .child(div().flex_1().min_w(0).truncate().child(e.dir ? `${e.name}/` : e.name))
-      .when(!e.dir, (el) => el.child(div().flex_none().text_color(t.dim).child(extOf(e.name))));
+      .when(!e.dir, (el) => el.child(div().flex_none().text_color(c.muted).child(extOf(e.name))));
   }
 
-  picture(box, t) {
-    const middle = (text, color = t.dim) => v_flex().size_full().items_center().justify_center().whitespace_normal().text_color(color).child(text);
+  picture(box, c) {
+    const middle = (text, color = c.muted) => v_flex().size_full().items_center().justify_center()
+      .child(div().max_w_full().px(10).py(6).whitespace_normal().bg(c.thick).border(1).border_color(c.line).text_color(color).child(text));
     const p = this.pic, e = this.list[this.sel];
     if (!p) {
-      if (this.error) return middle(`can't show ${e?.name ?? "this"}: ${this.error}`, ink("conflict", t));
+      if (this.error) return middle(`can't show ${e?.name ?? "this"}: ${this.error}`, c.bad);
       return middle(this.busy ? "..." : e?.dir ? `${e.name}/   (enter: open)` : this.note ?? "no pictures or PDFs here");
     }
     const size = fit(p, box, this.zoom);
     this.pan = clampPan(this.pan, size, box);
     // The id carries the name: an animation keeps its place in it, a new picture starts over.
-    return image(p.image).id(`pic-${p.image}`).absolute().w(size.width).h(size.height)
-      .left(Math.round((box.width - size.width) / 2 + this.pan.x)).top(Math.round((box.height - size.height) / 2 + this.pan.y));
+    // On a plate: what is transparent in it would show the scene.
+    return div().absolute().w(size.width).h(size.height).bg(c.frame)
+      .left(Math.round((box.width - size.width) / 2 + this.pan.x)).top(Math.round((box.height - size.height) / 2 + this.pan.y))
+      .child(image(p.image).id(`pic-${p.image}`).w(size.width).h(size.height));
   }
 
   render() {
-    const t = theme(), scale = settings().zoom ?? 1, p = this.pic, e = this.list[this.sel];
-    const wide = this.size.width >= NARROW, box = { width: Math.max(40, this.size.width - 22 - (wide ? LIST + 9 : 0)), height: Math.max(40, this.size.height - CHROME) };
+    const c = this.scenery.inks(), t = { ...theme(), foreground: c.text, muted: c.muted, dim: c.muted, accent: c.accent }; // t: for what panels.js draws
+    const scale = settings().zoom ?? 1, p = this.pic, e = this.list[this.sel];
+    const wide = this.size.width >= NARROW, box = { width: Math.max(40, this.size.width - 2 * PAD - (wide ? LIST + 2 * GAP : 0)), height: Math.max(40, this.size.height - CHROME) };
     const facts = p ? [extOf(e?.name ?? "") || null, p.vector ? null : `${p.w}x${p.h}`, e ? bytes(e.size) : null, p.pages > 1 ? `page ${this.page ?? p.page}/${p.pages}` : null, this.zoom !== 1 ? `x${this.zoom}` : null].filter(Boolean).join(" · ") : "";
     const paged = p?.pages > 1;
-    return v_flex().id("viewer").size_full().p(10).gap(4).bg(t.background).text_color(t.foreground).text_size(13).whitespace_nowrap().border(1).border_color(t.border)
+    return v_flex().id("viewer").relative().size_full().overflow_hidden().p(PAD).gap(GAP).bg(c.ground).text_color(c.text).text_size(13).whitespace_nowrap()
       .font_family(settings().ui_font ?? settings().font_family ?? "JetBrains Mono")
-      .on_size_change((s, cx) => { this.size = { width: s.width / scale, height: s.height / scale }; this.scroll(); cx.notify(); })
+      .on_size_change((s, cx) => { this.size = this.scenery.resize(s); this.scroll(); cx.notify(); })
       .track_focus(this.handle).on_key_down((ev, cx) => this.key(ev, cx))
+      .child(this.scenery.stage)
       .child(header("images", [facts, tilde(this.folder, home())].filter(Boolean).join("   "), [
         ...(paged ? [button("page-prev", "<", (_e, cx) => this.turnPage(-1, cx), t), button("page-next", ">", (_e, cx) => this.turnPage(1, cx), t)] : []),
         button("zoom-out", "-", (_e, cx) => this.zoomBy(-1, cx), t), button("zoom-in", "+", (_e, cx) => this.zoomBy(1, cx), t),
-        modeSwitch("viewer", t, () => this.keep()), button("close", "x", () => closePanel("viewer"), t)], t))
-      .child(h_flex().flex_1().min_h(0).gap(4).items_start()
-        .when(wide, (el) => el.child(v_flex().id("viewer-list").w(LIST).h(box.height).flex_none().overflow_hidden()
+        modeSwitch("viewer", t, () => this.keep()), button("close", "x", () => closePanel("viewer"), t)], t).h(HEAD).px(8).bg(c.glass))
+      .child(h_flex().flex_1().min_h(0).gap(2 * GAP).items_start()
+        .when(wide, (el) => el.child(v_flex().id("viewer-list").w(LIST).h(box.height).flex_none().overflow_hidden().bg(c.glass).border(1).border_color(c.line)
           .on_scroll_wheel((ev, cx) => {
             this.wheel = (this.wheel ?? 0) - ev.delta.y / scale / ROW;
             const by = Math.trunc(this.wheel); this.wheel -= by;
             const top = Math.max(0, Math.min(this.list.length - this.rows(), this.top + by));
             if (by && top !== this.top) { this.top = top; cx.notify(); }
           })
-          .children(this.list.slice(this.top, this.top + this.rows()).map((x, i) => this.row(x, this.top + i, t))))
-          .child(div().w(1).h(box.height).flex_none().bg(t.border)))
+          .children(this.list.slice(this.top, this.top + this.rows()).map((x, i) => this.row(x, this.top + i, c)))))
         .child(div().id("viewer-picture").relative().w(box.width).h(box.height).flex_none().overflow_hidden()
           .on_mouse_down("left", (ev, cx) => { cx.stop_propagation(); this.handle.focus(); this.drag = { x: ev.position.x, y: ev.position.y, pan: this.pan }; })
           .on_window_mouse_move((ev, cx) => {
@@ -263,10 +274,11 @@ export default class Viewer extends View {
             const up = this.spin > 0; this.spin = 0;
             if (ev.modifiers.control) this.zoomBy(up ? 1 : -1, cx); else if (paged) this.turnPage(up ? -1 : 1, cx);
           })
-          .child(this.picture(box, t))
+          .child(this.picture(box, c))
           // Decoded before they are asked for: Herdr loads what it lays out.
           .children(this.warm.filter((src) => src !== p?.image).map((src) => image(src).id(`warm-${src}`).absolute().left(-9).top(-9).size(1)))))
-      .child(h_flex().flex_none().gap(12).text_color(t.dim).child(div().flex_none().child(this.list.length ? `${this.sel + 1}/${this.list.length}` : "0/0"))
-        .child(div().min_w(0).truncate().text_color(this.error && p ? ink("conflict", t) : t.dim).child(this.error && p ? this.error : HINTS)));
+      .child(h_flex().h(FOOT).flex_none().pl(8).gap(8).items_center().bg(c.glass).text_size(11).text_color(c.muted)
+        .child(div().flex_none().child(this.list.length ? `${this.sel + 1}/${this.list.length}` : "0/0"))
+        .child(this.error && p ? rest(this.error, c.bad) : rest(HINTS, c.muted)).child(sceneryButton(c)));
   }
 }

@@ -5,18 +5,15 @@
 // mode or going to another space and back finds it as it was. This view only holds
 // what belongs to the window: the keyboard, the scroll handles, the timer.
 import { View, div } from "gpui-kit";
-import { h_flex, VirtualListScrollHandle } from "gpui-base";
-import { theme, props, home, settings, window, spaces, openOverlay, checking, shared, setShared } from "herdr";
-import { animated, location, tilde, panelMode, switchPanelMode, panelTab, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
+import { VirtualListScrollHandle } from "gpui-base";
+import { props, home, settings, window, spaces, openOverlay, checking } from "herdr";
+import { location, tilde, closePanel, forgetOverlay, gitOf, gitMode, setGit } from "../panels.js";
 import { Repo } from "../git/repo.js";
 import * as K from "./keys.js";
 import * as W from "./rows.js";
 import { place } from "./layout.js";
-import Stage from "../scene/stage.js";
-import { wanted, early, lastSize } from "../scene/store.js";
-import { skin, tellPicked } from "../skins.js";
-import { inks, levelOf, nextLevel } from "./inks.js";
-import { ROW, inside, cell, rest, button } from "./frame.js";
+import { Scenery, bottomLine, inSight, turnVisibility, waysToOpen } from "./scenery.js";
+import { ROW, inside, button } from "./frame.js";
 import { headView } from "./head.js";
 import { treeView } from "./tree.js";
 import { changesView } from "./changes.js";
@@ -37,9 +34,8 @@ const NO_REPO = { status: null, stats: {}, states: [], commits: [], graph: [], s
 export default class Environment extends View {
   init(_props, cx) {
     this.overlay = Boolean(props()?.overlay);
-    // As it was the last time, so the first frame already has its scene.
-    this.guess = lastSize();
-    this.size = this.guess ?? { width: 1000, height: 640 };
+    this.scenery = new Scenery(cx, () => Boolean(this.s) && this.shown());
+    this.size = this.scenery.size;
     this.later = {}; // scrolls that wait for their list's first layout
     this.box = null; this.said = null; this.states = false; this.kept = {}; this.turn = 0;
     this.scroll = Object.fromEntries(SCROLLS.map((n) => [n, VirtualListScrollHandle.new()]));
@@ -55,13 +51,12 @@ export default class Environment extends View {
     this.own = !this.overlay && spaces().some((s) => s.id === props()?.space) ? props().space : null;
     const space = this.own ?? this.active(), asked = props()?.mode; // mode: tabs saved by older versions
     if (space && asked && !gitOf(space).mode) setGit(space, { mode: asked });
-    this.stage = cx.new(Stage, { feed: (fresh) => this.scene(fresh) });
     this.enter(space, cx);
     cx.timer.every(250, (cx) => this.pulse(cx));
   }
 
   close() {
-    this.leave();
+    this.leave(); this.scenery.close();
     forgetOverlay("git");
     for (const h of Object.values(this.scroll)) h.release();
     this.scroll = {};
@@ -100,16 +95,7 @@ export default class Environment extends View {
   active() { return spaces().find((s) => s.active)?.id ?? null; }
   mode() { return gitMode(this.space); }
   now() { return this.s[this.mode()]; }
-  shown() { return this.overlay || (this.active() === this.space && Boolean(panelTab("git", this.space)?.active)); }
-
-  // What the scene needs to know; null while nobody can see it. Its frames are those of
-  // this size with nothing enlarged: reading a diff never moves the picture, nor stops it.
-  scene(fresh) {
-    if (!this.s || !(this.sized || this.guess) || early() || window()?.visible === false || !this.shown()) return null;
-    const at = Date.now(), level = levelOf(shared("ascii.scenery"));
-    if (fresh || !this.art || at - this.art.at > 500) this.art = { at, ...wanted(this.size) };
-    return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated(), veil: level.veil && this.inks().veils[level.id], hidden: level.veil === 1 };
-  }
+  shown() { return inSight("git", this.space); }
 
   // Four looks a second at what costs nothing; git only when something changed.
   pulse(cx) {
@@ -312,7 +298,7 @@ export default class Environment extends View {
         if (text) { cx.write_to_clipboard(text); this.say(`copied ${text}`, cx); }
         return;
       }
-      case "scenery": { const { id: level } = nextLevel(shared("ascii.scenery")); setShared("ascii.scenery", level); tellPicked(); return this.say(`scenery: ${level}`, cx); }
+      case "scenery": turnVisibility(); return cx.notify();
       case "refresh": this.box = null; if (!this.overlay) setGit(this.space, { cwd: null }); return this.again(cx);
       case "back": return this.back(cx);
     }
@@ -393,23 +379,20 @@ export default class Environment extends View {
 
   // ---- drawing ----
 
-  inks() { return this.keep("inks", [JSON.stringify(theme())], () => inks(theme())); }
-
   render(cx) {
-    const c = this.inks(), { repo } = this.s, mode = this.mode(), at = this.now(), r = this.rects();
-    const zoom = settings().zoom ?? 1, where = this.where();
-    const how = (m) => button(`as-${m}`, m, panelMode() === m ? c.accent : c.muted, c, () => switchPanelMode("git", m));
-    const right = [button("refresh", "refresh", c.muted, c, (_e, cx) => this.act("refresh", cx)), h_flex().flex_none().gap(4).child(how("overlay")).child(cell("|", c.muted)).child(how("tab")), button("close", "close", c.muted, c, () => closePanel("git"))];
+    const c = this.scenery.inks(), { repo } = this.s, mode = this.mode(), at = this.now(), r = this.rects();
+    const where = this.where();
+    const right = [button("refresh", "refresh", c.muted, c, (_e, cx) => this.act("refresh", cx)), waysToOpen("git", c), button("close", "close", c.muted, c, () => closePanel("git"))];
     const list = { repo, sel: at.index, on: where === "list" && !this.box, thick: !place(this.size).clear, scroll: this.scroll[`${mode}.list`], pick: (key, cx) => this.pickRow(key, cx) };
     return div().id("git-environment").relative().size_full().overflow_hidden().bg(c.ground).text_color(c.text).text_size(12).whitespace_nowrap()
       .font_family(settings().font_family ?? "JetBrains Mono") // a fixed-width one: lines are cut by counting letters
       .on_size_change((s, cx) => {
         // A tab saved before it was told: the first time it shows, its space is the active one.
         if (!this.sized && !this.overlay && !this.own && this.active() !== this.space) this.enter(this.active(), cx);
-        this.sized = true; this.size = { width: s.width / zoom, height: s.height / zoom }; cx.notify(); })
+        this.sized = true; this.size = this.scenery.resize(s); cx.notify(); })
       .track_focus(this.handle).key_context("GitEnvironment").on_key_down((e, cx) => this.key_down(e, cx))
       .on_action("git::tab", (_e, cx) => this.key_down({ key: "tab" }, cx)).on_action("git::escape", (_e, cx) => this.key_down({ key: "escape" }, cx))
-      .children(this.stage ? [this.stage] : [])
+      .child(this.scenery.stage)
       .child(headView(r.head, {
         repo, mode, right, path: `${repo.on ? `${repo.on}:` : ""}${tilde(repo.root ?? repo.cwd ?? "", home())}`, showStates: this.states,
         onMode: (m, cx) => this.setMode(m, cx), onStates: (_e, cx) => { this.states = !this.states; cx.notify(); },
@@ -417,8 +400,7 @@ export default class Environment extends View {
       .child(mode === "tree" ? treeView(r.list, { ...list, work: this.work(), toggleAll: (_e, cx) => this.act("all", cx) }, c)
         : changesView(r.list, { ...list, rows: this.changeRows(), commitTool: () => openOverlay({ mod: "changes", kind: "dialog", width: 0.8, height: 0.85 }) }, c))
       .children(r.detail ? [this.detailView(r.detail, where !== "list" && !this.box, c)] : [])
-      .child(h_flex().absolute().left(r.keys.x).top(r.keys.y).w(r.keys.w).h(r.keys.h).px(8).bg(c.glass).text_size(11)
-        .child(rest(this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c.muted)))
+      .child(bottomLine(r.keys, this.said?.text ?? (this.box ? "" : K.hints(where, mode)), c))
       .children(this.box ? [boxView({ x: r.list.x, y: r.list.y, w: r.head.w, h: r.keys.y - r.list.y }, { box: this.box, data: repo, loaded: repo.commits.length, pick: (hash, cx) => { this.box = null; this.goto(hash, cx); } }, c)] : []);
   }
 

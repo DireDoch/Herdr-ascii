@@ -13,8 +13,12 @@ Ce que montre la zone centrale de l'environnement Git : Changes (travail non com
 _Avoid_: onglet, vue
 
 **Scène** :
-Illustration originale, avec son sujet et ses mouvements propres, qui sert de fond à l'environnement Git.
+Illustration originale, avec son sujet et ses mouvements propres, qui sert de fond à l'environnement Git, à Usage et à Images.
 _Avoid_: bannière, backdrop, animation
+
+**Visibilité du décor** :
+À quel point on voit la scène, de 0 à 100 % ; une seule valeur pour tous les panneaux.
+_Avoid_: luminosité, opacité
 
 **Sujet** :
 L'élément d'une scène qui doit rester reconnaissable et visible (la tour, les grenouilles).
