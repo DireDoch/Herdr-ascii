@@ -21,7 +21,7 @@
 import { grid, body, svg } from "./kit.js";
 import { canvas, cells, read, picture, calm, SW, SH } from "./cells.js";
 import { profileFor } from "./profiles.js";
-import { MOTIONS, motionFor } from "./motion.js";
+import { MOTIONS, motionFor, common } from "./motion.js";
 import { GAP } from "../env/layout.js";
 import { SCENERY } from "../env/inks.js";
 
@@ -53,12 +53,20 @@ function letters(scene, size, { view }, p, skin) {
   const x = Math.ceil(view.x / wide), y = Math.ceil(view.y / high), clear = { x, y, w: Math.floor((view.x + view.w) / wide) - x, h: Math.floor((view.y + view.h) / high) - y };
   const left = view.x - GAP, top = view.y - GAP, clip = { x: left / cell, y: top / cell, w: (size.width - left) / cell, h: (view.h + 2 * GAP) / cell };
   const profile = profileFor(skin), parts = scene.compose({ cols, rows, clear }), x0 = Math.ceil(left / wide), y0 = Math.ceil(top / high);
-  const motion = motionFor(profile.id, { p, cols, rows, places: parts.places, view: { x: x0, y: y0, w: Math.floor(size.width / wide) - x0, h: Math.floor((top + view.h + 2 * GAP) / high) - y0 } });
+  const open = { x: x0, y: y0, w: Math.floor(size.width / wide) - x0, h: Math.floor((top + view.h + 2 * GAP) / high) - y0 };
+  const motion = motionFor(profile.id, { p, cols, rows, places: parts.places, view: open });
   const layers = Object.entries(parts.layers ?? {});
-  const over = (t) => layers.flatMap(([pic, l]) => { const step = l.at(t); return step === null ? [] : [{ pic, x: l.x, y: l.y, w: l.w, h: l.h, step, dx: 0, dy: 0, a: 1 }]; });
+  // Seen alone, all of it is in the clear. Else a layer is calm, and what of it stands in the
+  // clear is laid over that: dx, dy say where the whole would be.
+  const alone = left <= 0 && top <= 0 && view.h + 2 * GAP >= size.height, seen = new Map(layers.map(([pic, l]) => {
+    const whole = { pic, x: l.x, y: l.y, w: l.w, h: l.h, quiet: 0, dx: 0, dy: 0, a: 1 }, part = common(l, open);
+    if (alone) return [pic, [whole]];
+    return [pic, [{ ...whole, quiet: l.steps }, ...(part.w && part.h ? [{ ...whole, ...part, dx: l.x - part.x, dy: l.y - part.y }] : [])]];
+  }));
+  const over = (t) => layers.flatMap(([pic, l]) => { const step = l.at(t); return step === null ? [] : seen.get(pic).map(({ quiet, ...i }) => ({ ...i, step: step + quiet })); });
   return { scene, cell, w: cols * SW, h: rows * SH, cols, rows, clip, pose: 0, p, profile, actors: [], ...parts, wide, high, moves: (t) => [...motion.at(t), ...over(t)],
     // Each in two tones, one under the other: as it is, and calm for where text may lie over it.
-    sprites: { alt: { w: clip.w, h: clip.h, again: true }, ...Object.fromEntries(Object.entries(motion.sprites).map(([name, s]) => [name, { w: s.w * SW, h: s.h * SH, steps: s.steps.length * 2, cells: s }])), ...Object.fromEntries(layers.map(([name, l]) => [name, { w: l.w * SW, h: l.h * SH, steps: l.steps, layer: l }])) } };
+    sprites: { alt: { w: clip.w, h: clip.h, again: true }, ...Object.fromEntries(Object.entries(motion.sprites).map(([name, s]) => [name, { w: s.w * SW, h: s.h * SH, steps: s.steps.length * 2, cells: s }])), ...Object.fromEntries(layers.map(([name, l]) => [name, { w: l.w * SW, h: l.h * SH, steps: l.steps * (alone ? 1 : 2), layer: l }])) } };
 }
 // A layer's steps, one under the other: only the cells it has something in, and nothing shows
 // through those.
@@ -87,7 +95,11 @@ function* typed(plan, still) {
     sheets.alt = svg(o, plan.cell, yield* picture(seen.alt ?? seen, profile, { part }));
     const few = profile.colors?.(p) ?? ((c) => c);
     for (const [name, { cells: c, layer, w, h, steps }] of Object.entries(plan.sprites)) {
-      if (layer) { sheets[name] = svg({ x: 0, y: 0, w, h: h * steps }, plan.cell, yield* picture(yield* layered(layer, p, profile), profile, { bare: true, rich: false })); continue; }
+      if (layer) {
+        const all = yield* layered(layer, p, profile), high = layer.h * layer.steps;
+        if (steps > layer.steps) { all.list.push(...all.list.map(([x, y, ch, fg, bg]) => [x, y + high, ch, fg && tone(fg), tone(bg)])); all.rows *= 2; }
+        sheets[name] = svg({ x: 0, y: 0, w, h: h * steps }, plan.cell, yield* picture(all, profile, { bare: true, rich: false })); continue;
+      }
       if (!c) continue;
       const list = [0, 1].flatMap((quiet) => c.steps.flatMap((one, i) => one.map(([cx, cy, ch, fg, bg]) => { const on = (hex) => hex && (quiet ? tone(few(hex)) : few(hex)); return [cx, cy + (i + quiet * c.steps.length) * c.h, ch, on(fg), on(bg) ?? null]; })));
       sheets[name] = svg({ x: 0, y: 0, w, h: h * steps }, plan.cell, yield* picture({ ground: p.darker_background, list, cols: c.w, rows: c.h * steps }, profile, { rich: false, bare: true }));

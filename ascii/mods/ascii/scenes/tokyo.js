@@ -1,4 +1,4 @@
-// What the views of Tokyo are made of (tokyo-night.js, tokyo-bay.js, tokyo-window.js): its moon, its clouds,
+// What the scenes of Tokyo are made of (tokyo-bay.js, tokyo-window.js): its moon, its clouds,
 // its streets and its tower, as things and light. Lengths are samples unless said.
 import { clamp, lerp, smooth, hash, noise, fbm } from "../scene/kit.js";
 import { M, EDGE, SW, SH } from "../scene/cells.js";

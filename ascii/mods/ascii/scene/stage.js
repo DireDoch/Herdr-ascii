@@ -102,7 +102,7 @@ export default class Stage extends View {
       const hole = i.pic === "alt" || i.pic === "front", s = hole ? null : p.sprites[i.pic], pic = i.pic === "front" ? front(e) : image(e.files[i.pic]);
       const box = div().absolute().left(i.x * W).top(i.y * H).w(i.w * W).h(i.h * H).overflow_hidden().opacity(i.a);
       return box.child(hole ? pic.absolute().left(c.x * cell + (i.dx - i.x) * W).top(c.y * cell + (i.dy - i.y) * H).w(c.w * cell).h(c.h * cell)
-        : pic.absolute().left(0).top(-i.step * s.h * cell).w(s.w * cell).h(s.h * cell * s.steps));
+        : pic.absolute().left(i.dx * W).top(i.dy * H - i.step * s.h * cell).w(s.w * cell).h(s.h * cell * s.steps));
     };
     return div().absolute().inset_0().overflow_hidden()
       .children(only === "front" ? [] : [back(e).absolute().left(0).top(0).w(p.w * cell).h(p.h * cell)])

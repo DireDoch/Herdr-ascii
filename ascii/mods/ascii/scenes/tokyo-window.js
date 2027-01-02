@@ -1,4 +1,4 @@
-// Tokyo Night seen alone, from a room: somebody leans on the sill, smoking, before the moon and
+// Tokyo Night, scene 2, from a room: somebody leans on the sill, smoking, before the moon and
 // the tower; a cat keeps them company, or not. The room is dark: all that is seen of it, and of
 // them, is the edge the city lights, cold on the moon's side, warm on the tower's.
 // The two, the smoke and the cat are layers: whatever moves outside goes behind them.

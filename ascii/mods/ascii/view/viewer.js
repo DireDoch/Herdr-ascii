@@ -197,7 +197,7 @@ export default class Viewer extends View {
       J: () => this.turnPage(1, cx), space: () => this.turnPage(1, cx), "]": () => this.turnPage(1, cx), K: () => this.turnPage(-1, cx), "[": () => this.turnPage(-1, cx),
       "+": () => this.zoomBy(1, cx), "=": () => this.zoomBy(1, cx), "-": () => this.zoomBy(-1, cx), "0": () => this.setZoom(1, cx),
       o: () => { const f = this.file(); if (f) exec("setsid", ["-f", "xdg-open", f.path]).catch(() => {}); },
-      v: () => { turnShown(k); cx.notify(); }, V: () => { turnShown(k); cx.notify(); },
+      c: () => { turnShown(k); cx.notify(); }, v: () => { turnShown(k); cx.notify(); }, V: () => { turnShown(k); cx.notify(); },
       q: () => closePanel("viewer"), escape: () => closePanel("viewer"),
     }[k];
     if (!act) return;
