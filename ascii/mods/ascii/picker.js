@@ -56,6 +56,8 @@ export default class ThemePicker extends View {
     this.handle = cx.focus_handle();
     this.handle.focus();
     cx.timer.after(100, () => this.handle.focus());
+    // Only the cards on screen are drawn, and nothing tells when a list scrolls.
+    cx.timer.every(60, (cx) => { if (this.page === "theme" && this.themes.scrolled()) cx.notify(); });
   }
 
   dismiss() { closeOverlay(props().overlay); }

@@ -47,13 +47,20 @@ export function chosen(lib = library()) {
 
 // ---- the library
 
+const made = new Map(); // a palette's id -> its entry and the colours it was made from: every render asks for them
 // Herdr ASCII's own palettes, in the half (dark or light) that would show now.
 function builtin() {
   const have = new Map(themes().map((x) => [x.name, x])), light = isLight();
   return PALETTES.flatMap((p) => {
     const colors = have.get(light ? p.light : p.dark)?.colors;
-    const palette = colors && paletteFromHerdr(colors);
-    return palette ? [{ id: `builtin:${p.id}`, kind: "builtin", slug: p.id, name: p.name, palette, theme: herdrTheme(palette), light }] : [];
+    if (!colors) return [];
+    const key = `${light} ${Object.values(colors).join()}`, had = made.get(p.id);
+    if (had?.key === key) return [had.entry];
+    const palette = paletteFromHerdr(colors);
+    if (!palette) return [];
+    const entry = { id: `builtin:${p.id}`, kind: "builtin", slug: p.id, name: p.name, palette, theme: herdrTheme(palette), light };
+    made.set(p.id, { key, entry });
+    return [entry];
   });
 }
 

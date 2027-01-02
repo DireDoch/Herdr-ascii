@@ -50,7 +50,7 @@ const SCENE_INK = { church: { flame: "ansi13", wax: "foreground", wall: "border"
 export function scene(cols, rows = 7, t = theme(), { name: of = paletteId(), still = false, seed = 1 } = {}) {
   const name = sceneFor(of);
   const over = SCENE_INK[name] ?? {};
-  const color = (role) => (over[role] ? t[over[role]] ?? ink(role, t) : ink(role, t));
+  const known = {}, color = (role) => (known[role] ??= (over[role] && t[over[role]]) || ink(role, t)); // asked for every run
   const on = !still && animated();
   return v_flex().id(`scene-${name}`).flex_none().overflow_hidden().whitespace_nowrap().children(
     drawScene(name, cols, rows, seed).map((runs, y) => h_flex().id(`scene-row-${y}`).flex_none().children(runs.map((r, x) => {

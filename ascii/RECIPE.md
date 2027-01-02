@@ -411,6 +411,9 @@ pane headers and the status bar 12px.
 - A long history is many objects: with one set of empty lists per commit, garbage
   collection paused 114 ms on 12 000 commits and Herdr dropped the frame
   (`interrupted`). Rows share them instead (19 ms at worst).
+- A render has 50 ms, then Herdr drops it (`interrupted`) and a popup opens on the error.
+  The Theme page took 42 with its 29 cards, so a busy computer was enough: it draws the cards
+  on screen and keeps the palettes it made (`themepanel.js`, `themes.js`; 13 to 24 ms).
 - `herdr-app check` loads no props: `tests/check-roles.sh` checks every role
   from a copy, with the fixtures plugged into the panels through `demo()`.
 
