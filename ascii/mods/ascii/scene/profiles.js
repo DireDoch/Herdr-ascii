@@ -11,15 +11,20 @@ import { clamp } from "./kit.js";
 
 const lit = (c, t, k = 1, least = 0.16) => t.ink(c.ink, least + c.lum * k);
 const faint = (c, t, k) => t.paper(c.tint, Math.min(0.42, c.light * k)); // paper, tinted by what the cell holds
+const bright = (c, k = 0.3) => c.lums.map((v) => (v > k ? 1 : 0)), edged = (c) => Math.max(...c.lums) > 0.3; // the lit edge of who stands in the dark
 const body = (c) => c.lum * Math.min(1, c.cover * 1.3); // a cloud's rim thins out
 
 // ---- ASCII: letters by weight, strokes by direction. 7-bit only.
 const MOON = ramp(".:-=+oO08@"), CLOUD = ramp(".:oO8", true), WINDOWS = ["#", "=", "H", ":", "-"];
-const beam = matcher("/\\|-=X+"), rim = matcher("/\\()_-'\".,"), eave = matcher("/\\_=-");
+const beam = matcher("/\\|-=X+"), rim = matcher("/\\()_-'\".,"), eave = matcher("/\\_=-"), outline = matcher("/\\|-_()'.");
 const CORNER = { [EDGE.left]: "|", [EDGE.right]: "|", [EDGE.top]: "_", [EDGE.topLeft]: ".", [EDGE.topRight]: "." };
 function ascii(c, t, out) {
   out.bg = faint(c, t, 0.3); out.fg = lit(c, t, 1, 0.22);
   switch (c.mat) {
+    case M.eye: out.ch = c.part ? "-" : "o"; out.fg = t.ink(c.ink, 1); out.bg = null; break;
+    case M.zzz: out.ch = c.part ? "Z" : "z"; out.fg = t.ink(c.ink, c.lum); out.bg = null; break;
+    case M.smoke: out.ch = c.lum > 0.5 ? "~" : "'"; out.fg = lit(c, t, 1, 0); break;
+    case M.figure: case M.room: out.bg = null; out.fg = null; if (edged(c)) { out.ch = outline(bright(c)); out.fg = lit(c, t, 0.7, 0.3); } else if (c.mat === M.room && c.lum > 0.03) { out.ch = c.part === 1 ? "|" : ":"; out.fg = t.ink(c.ink, c.lum); } break;
     case M.beam: out.ch = c.part === 9 ? "|" : beam(c.zones); break;
     case M.deck: out.ch = c.lum > 0.8 ? "#" : "="; break;
     case M.star: out.ch = c.lum > 0.8 ? "*" : c.lum > 0.5 ? "+" : "."; out.fg = lit(c, t, 0.9, 0.1); break;
@@ -49,6 +54,10 @@ function dotted(c, gain) {
 function tui(c, t, out) {
   out.bg = faint(c, t, 0.24); out.fg = lit(c, t, 1, 0.24);
   switch (c.mat) {
+    case M.eye: out.ch = c.part ? "─" : "◆"; out.fg = t.ink(c.ink, 1); out.bg = null; break;
+    case M.zzz: out.ch = c.part ? "Z" : "z"; out.fg = t.ink(c.ink, c.lum); out.bg = null; break;
+    case M.smoke: out.ch = dotted(c, 1.2); out.fg = lit(c, t, 0.6, 0.2); break;
+    case M.figure: case M.room: out.bg = null; out.fg = null; if (edged(c)) { out.ch = dotted({ ...c, lums: bright(c) }, 1); out.fg = lit(c, t, 0.7, 0.35); } else if (c.mat === M.room && c.lum > 0.03) { out.ch = c.part === 1 ? "│" : "·"; out.fg = t.ink(c.ink, c.lum); } break;
     case M.beam: out.ch = c.part === 9 ? "┃" : strut(c.zones); break;
     case M.deck: out.ch = c.lum > 0.8 ? "▪" : "━"; out.bg = t.ink(c.ink, 0.3); break;
     case M.star: out.ch = c.lum > 0.8 ? "◆" : "·"; out.fg = lit(c, t, 0.9, 0.15); break;
@@ -71,6 +80,10 @@ const SHADES = [" ", "░", "▒", "▓", "█"], block = matcher("█▀▄▌�
 function dos(c, t, out) {
   const { p } = t, wall = t.shade(p.blue, c.depth === 1 ? 0.3 : 0.16);
   switch (c.mat) {
+    case M.eye: out.ch = c.part ? "▄" : "■"; out.fg = t.ink(c.ink, 1); out.bg = null; break;
+    case M.zzz: out.ch = c.part ? "Z" : "z"; out.fg = t.ink(c.ink, c.lum); out.bg = null; break;
+    case M.smoke: out.ch = c.lum > 0.5 ? "▒" : "░"; out.fg = lit(c, t, 0.8, 0.2); break;
+    case M.figure: case M.room: out.bg = null; out.fg = null; if (edged(c)) { out.ch = chunk(bright(c)); out.fg = lit(c, t, 0.7, 0.35); } else if (c.mat === M.room && c.lum > 0.03) { out.ch = c.part === 1 ? "▌" : "░"; out.fg = t.shade(p.blue, 0.16); } break;
     case M.beam: out.ch = c.part === 9 ? "▌" : block(c.zones); out.fg = lit(c, t, 1, 0.2); break;
     case M.deck: out.ch = c.lum > 0.8 ? "■" : "▀"; out.fg = c.lum > 0.8 ? t.shade(p.yellow, 1) : lit(c, t, 1, 0.3); out.bg = t.shade(p.orange, 0.45); break;
     case M.star: out.ch = c.lum > 0.75 ? "+" : "·"; out.fg = lit(c, t, 1, 0.2); break;
@@ -102,6 +115,10 @@ function crt(c, t, out) {
   const ink = t.color(c.ink), hot = (c.mat === M.beam || c.mat === M.deck || c.mat === M.lamp || c.mat === M.window || c.mat === M.water) && warm(ink), on = (k, least) => t.shade(hot ? ink : t.p.cyan, least + c.lum * k);
   out.fg = on(0.9, 0.2);
   switch (c.mat) {
+    case M.eye: out.ch = c.part ? "-" : "●"; out.fg = t.ink(c.ink, 1); out.bg = null; break;
+    case M.zzz: out.ch = c.part ? "Z" : "z"; out.fg = t.ink(c.ink, c.lum); out.bg = null; break;
+    case M.smoke: out.ch = c.lum > 0.5 ? "•" : "·"; out.fg = on(0.7, 0.1); break;
+    case M.figure: case M.room: out.bg = null; out.fg = null; if (edged(c)) { out.ch = wire(bright(c)); out.fg = t.shade(warm(ink) ? ink : t.p.cyan, 0.35 + c.lum * 0.65); } else if (c.mat === M.room && c.lum > 0.03) { out.ch = "·"; out.fg = on(1, 0.02); } break;
     case M.beam: out.ch = c.part === 9 ? "|" : wire(c.zones); break;
     case M.deck: out.ch = c.lum > 0.8 ? "●" : "="; break;
     case M.star: out.ch = c.lum > 0.8 ? "•" : "·"; out.fg = on(0.9, 0.1); break;
@@ -125,6 +142,10 @@ const tube = (ink, w, h) => `<filter id="far" x="0" y="0" width="1" height="1"><
 function rogue(c, t, out) {
   const h = hash(c.x, c.y, 4), flat = (k) => t.ink(c.ink, k);
   switch (c.mat) {
+    case M.eye: out.ch = c.part ? "-" : "*"; out.fg = t.ink(c.ink, 1); out.bg = null; break;
+    case M.zzz: out.ch = c.part ? "Z" : "z"; out.fg = t.ink(c.ink, c.lum); out.bg = null; break;
+    case M.smoke: out.ch = "'"; out.fg = flat(0.6); break;
+    case M.figure: case M.room: if (edged(c)) { out.ch = c.mat === M.room ? "#" : c.part ? "f" : "@"; out.fg = flat(0.8); } break;
     case M.beam: out.ch = c.part === 9 ? "!" : c.part === 1 ? "x" : c.part === 2 ? "=" : "#"; out.fg = flat(c.part === 1 ? 0.6 : 1); break;
     case M.deck: out.ch = c.lum > 0.8 ? "+" : "="; out.fg = flat(1); break;
     case M.star: out.ch = c.lum > 0.5 ? "*" : "'"; out.fg = flat(0.35 + c.lum * 0.6); break;

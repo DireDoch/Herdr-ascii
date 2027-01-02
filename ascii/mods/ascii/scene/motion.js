@@ -20,7 +20,7 @@
 //   Rogue  everything waits for the turn
 //
 // None knows a given scene, only the places it names (compose's `places`, in characters, each
-// optional): moon { x, y, rx, ry }, tower { x, tip, half(row), decks: [rect] }, clouds: [rect], street: row.
+// optional): glass, the part of the picture it all happens in, [x, y, w, h]; moon { x, y, rx, ry }, tower { x, tip, half(row), decks: [rect] }, clouds: [rect], street: row.
 //
 //   pace, alt(c, t, out)   alt: the clear zone once more, stirred or lit. out: what the skin's
 //                          profile answered; t: its tools, and tint(hex, to, k)
@@ -38,6 +38,8 @@ import { M } from "./cells.js";
 const art = (rows, colour, paper) => rows.flatMap((text, y) => [...text].flatMap((ch, x) => (ch === " " ? [] : [[x, y, ch, typeof colour === "function" ? colour(x, y, ch) : colour, paper]])));
 const sprite = (...steps) => ({ w: Math.max(...steps.flat().map((c) => c[0])) + 1, h: Math.max(...steps.flat().map((c) => c[1])) + 1, steps });
 const overlaps = (r, v) => r.x < v.x + v.w && r.x + r.w > v.x && r.y < v.y + v.h && r.y + r.h > v.y;
+// What two rectangles share; w or h is 0 when they share nothing.
+export const common = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y); return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) }; };
 const mod = (a, n) => ((a % n) + n) % n;
 const sky = (c) => c.mat === M.cloud || c.mat === M.star || c.mat === M.moon, tower = (c) => c.mat === M.beam || c.mat === M.deck;
 // A meteor's colours, from its tail to its head.
@@ -154,9 +156,10 @@ const WIND = 176, BLOW = 112, METEOR = 264, FALL = 30, TURN = 4; // beats. Betwe
 
 // -> { sprites, at(t) }. An item is { pic, x, y, w, h, step, dx, dy, a }, in characters, cut to
 // what can be seen: pic is "alt" or "front", seen through a hole and moved by dx, dy, or a
-// sprite; one that leaves the clear zone takes its calm half (steps past its own).
-export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
-  const skin = MOTIONS[id], sprites = skin.sprites(p, v), { tower, street, moon } = places, decks = (tower?.decks ?? []).filter((d) => overlaps(d, v));
+// sprite; one that leaves the clear zone takes its calm half (steps past its own), one that
+// leaves the glass is behind a wall.
+export function motionFor(id, { p, cols, rows, view, places = {} }) {
+  const g = places.glass, glass = g && { x: g[0], y: g[1], w: g[2], h: g[3] }, v = glass ? common(glass, view) : view, skin = MOTIONS[id], sprites = skin.sprites(p, v), { tower, street, moon } = places, decks = (tower?.decks ?? []).filter((d) => overlaps(d, v));
   // Who matters stands out from what lies behind.
   for (const name of ["hero", "beast", "bolt", "wreck"]) for (const step of sprites[name].steps) for (const c of step) c[4] ??= p.darker_background;
   const hole = (x, y, w, h, { pic = "alt", dx = 0, dy = 0, a = 1 } = {}) => {
@@ -164,7 +167,8 @@ export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
     return x1 > x0 && y1 > y0 ? { pic, x: x0, y: y0, w: x1 - x0, h: y1 - y0, step: 0, dx, dy, a } : null;
   };
   const put = (pic, x, y, step = 0) => {
-    const s = sprites[pic], open = x >= v.x && y >= v.y && x + s.w <= v.x + v.w && y + s.h <= v.y + v.h;
+    const s = sprites[pic], inside = (r) => x >= r.x && y >= r.y && x + s.w <= r.x + r.w && y + s.h <= r.y + r.h, open = inside(v);
+    if (glass && !inside(glass)) return null;
     return { pic, x, y, w: s.w, h: s.h, step: (step % s.steps.length) + (open ? 0 : s.steps.length), dx: 0, dy: 0, a: 1 };
   };
   // The climb, in turns: up to the deck, the beast crosses the sky, one bolt, back down.

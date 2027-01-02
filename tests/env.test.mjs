@@ -178,6 +178,17 @@ test("history loaded in slices is the history loaded at once, older stashes incl
 
 // ---- colours ----
 
+test("a button takes a bright colour of the theme when it has one to itself: cyan in Tokyo Night", () => {
+  const { theme, palette } = readTheme(readFileSync(new URL("./fixtures/omarchy/tokyo-night.toml", import.meta.url), "utf8"));
+  const colors = { ...Object.fromEntries(theme.ansi.map((c, i) => [`ansi${i}`, c])), background: theme.background, foreground: theme.foreground, ...theme.colors };
+  const off = (c) => apart(lab(actionOf(c)), lab(palette.bright_cyan));
+  assert.ok(off(colors) <= 8, actionOf(colors)); // a touch lighter, to be read over the moon
+  const white = { ...colors, foreground: "#eeeeef" }; // a whiter text lights the scene more
+  assert.ok(off(white) <= 18 && off(white) < apart(lab(actionOf(white)), lab(palette.cyan)), actionOf(white));
+  // Taken already: another one, or one made for it.
+  assert.ok(off({ ...colors, working: palette.bright_cyan }) >= 15);
+});
+
 // A frame, as it looks over that colour of the scene.
 const over = (glass, behind) => mix(behind.slice(0, 7), glass.slice(0, 7), parseInt(glass.slice(7), 16) / 255);
 

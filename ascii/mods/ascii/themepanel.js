@@ -21,7 +21,19 @@ const GROUPS = [
 const TAG = Object.fromEntries(GROUPS.map((g) => [g.kind, g.tag]));
 const SWATCHES = ["background", "foreground", "accent", "selection", "red", "green", "yellow", "blue", "magenta", "cyan"];
 const CARD = 50, SCENE_COLS = 46, SCENE_ROWS = 4;
+const HEAD = 20, WIDE = 34, GAP = 4; // heights in the list, with CARD
 const SCENE = { size: 11, line: 1.1, w: 46 * 6.6 };
+
+// Herdr drops a render that takes 50 ms, and thirty cards with their scenes come close: only
+// those on screen are drawn, with a few around them and the one the keys are on. Where the
+// list is isn't known the first time: FIRST cards each way from that one.
+const AROUND = 2, FIRST = 6;
+// tops: where each card starts -> the first and the last on screen, or null before the first layout.
+export function onScreen(tops, top, height) {
+  if (!height) return null;
+  const seen = tops.flatMap((y, i) => (y + CARD > top && y < top + height ? [i] : []));
+  return seen.length ? [seen[0], seen.at(-1)] : null;
+}
 
 // A theme file's colours under the names theme() uses, so the usual drawing code can paint with it.
 export function inks(x) {
@@ -37,8 +49,14 @@ export class ThemePanel {
     this.choosing = false;  // picking what a new theme starts from
     this.editor = null;
     this.cx = cx;
+    this.tops = [];         // where each card starts in the list, as last drawn
+    this.seen = null;       // the cards that were on screen then
     this.toChosen();
   }
+
+  onScreen() { return onScreen(this.tops, this.scroll.offset().y, this.scroll.viewport_size().height); }
+  // Scrolled since the last render, by the wheel, the bar or the keys?
+  scrolled() { return !this.editor && String(this.onScreen()) !== String(this.seen); }
 
   list() { return library().all(); }
   toChosen() {
@@ -105,20 +123,27 @@ export class ThemePanel {
   render() {
     if (this.editor) return this.editor.render();
     // Another theme came up (Omarchy changed, one was deleted): bring its card into view.
-    if (!this.choosing && !this.confirming && chosen()?.id !== this.shown) this.toChosen();
-    const t = theme(), s = skin(), list = this.list(), on = chosen()?.id, mode = themeMode();
-    const kids = [];
-    let kind = null;
+    const on = chosen()?.id;
+    if (!this.choosing && !this.confirming && on !== this.shown) this.toChosen();
+    const t = theme(), s = skin(), list = this.list(), mode = themeMode();
+    const kids = [], tops = [];
+    let kind = null, y = this.choosing ? WIDE + GAP : 0;
+    this.seen = this.onScreen();
+    const drawn = (i) => Math.abs(i - this.at) <= (this.seen ? 1 : FIRST) || (this.seen && i >= this.seen[0] - AROUND && i <= this.seen[1] + AROUND);
     list.forEach((x, i) => {
       if (x.kind !== kind) {
         kind = x.kind;
         const n = list.filter((y) => y.kind === kind).length;
-        kids.push(h_flex().flex_none().h(20).text_color(t.dim).whitespace_nowrap()
+        kids.push(h_flex().flex_none().h(HEAD).text_color(t.dim).whitespace_nowrap()
           .child(`${s.rule}${s.rule} ${GROUPS.find((g) => g.kind === kind).title} (${n}) `).child(fill(s.rule, t.dim)));
+        y += HEAD + GAP;
       }
-      kids.push(this.card(x, i, x.id === on));
+      kids.push(drawn(i) ? this.card(x, i, x.id === on) : div().flex_none().w_full().h(CARD));
+      tops.push(y);
+      y += CARD + GAP;
     });
-    const wide = (id, label, run) => h_flex().id(id).flex_none().w_full().h(34).items_center().justify_center()
+    this.tops = tops;
+    const wide = (id, label, run) => h_flex().id(id).flex_none().w_full().h(WIDE).items_center().justify_center()
       .border(1).border_color(t.border).bg(t.surface).text_color(action(t)).cursor_pointer()
       .hover((h) => h.border_color(t.accent).bg(t.hover)).on_click(run).child(label);
     const error = library().error();
@@ -134,7 +159,7 @@ export class ThemePanel {
             .on_click((_e, cx) => { this.mode(cx, m.id); cx.notify(); }).child(m.label);
         })))
       .when(Boolean(error), (el) => el.child(div().flex_none().whitespace_normal().text_size(11).text_color(t.ansi1).child(error)))
-      .child(v_flex().id("themes").flex_1().min_h(0).pr(10).gap(4).overflow_y_scrollbar().track_scroll(this.scroll)
+      .child(v_flex().id("themes").flex_1().min_h(0).pr(10).gap(GAP).overflow_y_scrollbar().track_scroll(this.scroll)
         .children(this.choosing ? [wide("blank", "Blank palette", (_e, cx) => this.create(cx, {})), ...kids] : kids)
         .when(list.length === 0, (el) => el.child(div().text_color(t.dim).child("  no themes found")))
         .when(!this.choosing, (el) => el.child(wide("add", "+ Add Custom Theme", (_e, cx) => { this.choosing = true; this.scroll.scroll_to_item(0); cx.notify(); }))));

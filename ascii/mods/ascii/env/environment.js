@@ -298,7 +298,7 @@ export default class Environment extends View {
         if (text) { cx.write_to_clipboard(text); this.say(`copied ${text}`, cx); }
         return;
       }
-      case "scenery": case "panels": turnShown(id); return cx.notify();
+      case "scene": case "scenery": case "panels": turnShown(id); return cx.notify();
       case "refresh": this.box = null; if (!this.overlay) setGit(this.space, { cwd: null }); return this.again(cx);
       case "back": return this.back(cx);
     }

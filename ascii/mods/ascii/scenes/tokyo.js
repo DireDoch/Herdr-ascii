@@ -1,4 +1,4 @@
-// What both views of Tokyo are made of (tokyo-night.js, tokyo-bay.js): its moon, its clouds,
+// What the scenes of Tokyo are made of (tokyo-bay.js, tokyo-window.js): its moon, its clouds,
 // its streets and its tower, as things and light. Lengths are samples unless said.
 import { clamp, lerp, smooth, hash, noise, fbm } from "../scene/kit.js";
 import { M, EDGE, SW, SH } from "../scene/cells.js";
@@ -67,6 +67,9 @@ export function* buildings(s, c, list, edge, { depth, base, rows, lamp, mast, si
     yield;
   }
 }
+
+// A window's colour: a house is warm, an office cold, and far away one colour does for a building.
+export const windowOf = (c, depth, b, x, y) => (depth === 1 ? c.far[b.i % 3] : (b.warm ? c.homes : c.offices)[Math.floor(hash(x >> 1, y, b.seed + b.i) ** 1.5 * 5)]);
 
 // moon: { x, y, r }
 export function* moonOn(s, c, moon) {

@@ -5,7 +5,7 @@ import { image } from "gpui-kit";
 import { appHome, exec, readTextFile, writeTextFile, shared, setShared, theme } from "herdr";
 import { plan, build } from "./build.js";
 import { PROFILES } from "./profiles.js";
-import { sceneFor, aloneFor } from "./index.js";
+import { scenesFor, pickedIn, sceneFor } from "./index.js";
 import { place, placeAlone } from "../env/layout.js";
 import { ALONE, visibilityOf } from "../env/inks.js";
 import { chosen, library } from "../themes.js";
@@ -13,7 +13,7 @@ import { completePalette, paletteFromHerdr } from "../themecolors.js";
 import { animated, panelMode } from "../panels.js";
 import { skin } from "../skins.js";
 
-const FOLDER = "mods/ascii-scene", VERSION = 8; // VERSION: up when kit.js or a scene draws differently
+const FOLDER = "mods/ascii-scene", VERSION = 10; // VERSION: up when kit.js or a scene draws differently
 const SLICE = 7, REST = 5, MOST = 120; // ms: work, pause; folders kept
 export const LOAD = 450; // ms Herdr may take to read pictures
 // ---- what to show
@@ -24,12 +24,20 @@ const born = Date.now();
 let known = false;
 export const early = () => !known && !(known = Boolean(chosen()) || Date.now() - born > 4000);
 
-const framed = (scene, size, alone) => ({ scene: alone ? aloneFor(scene) : scene, size, alone, rects: alone ? placeAlone(size) : place(size) });
+// What the person chose: each theme's scene, by name, and the cat or not.
+const PICKS = "ascii.scene.picks";
+export const withCat = () => shared("ascii.cat") !== false;
+const choice = () => ({ picks: shared(PICKS), cat: withCat() });
+// The scenes of the theme on screen, and which one shows: { id, list, at }.
+export const scenesNow = () => { const all = scenesFor(chosen()); return { ...all, at: pickedIn(all, shared(PICKS)) }; };
+const picksWith = (id, name) => ({ ...shared(PICKS), [id]: name });
+export const pickScene = (id, name) => setShared(PICKS, picksWith(id, name));
+const framed = (scene, size, alone) => ({ scene, size, alone, rects: alone ? placeAlone(size) : place(size) });
 // { scene, size, alone, rects, palette, skin, still } for a panel of that size, with the look of
 // now. alone: the panels are faint or hidden, so nothing of it need be calm.
 export function wanted(size) {
   const t = chosen();
-  return { ...framed(sceneFor(t), size, visibilityOf(shared("ascii.panels")) <= ALONE), palette: completePalette(t?.palette ?? {}) ?? paletteFromHerdr(theme()), skin: skin().id, still: !animated() };
+  return { ...framed(sceneFor(t, choice()), size, visibilityOf(shared("ascii.panels")) <= ALONE), palette: completePalette(t?.palette ?? {}) ?? paletteFromHerdr(theme()), skin: skin().id, still: !animated() };
 }
 const textHash = (s, h = 5381) => { for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const hashes = new WeakMap(); // a palette -> its hash: asked at every beat
@@ -89,10 +97,10 @@ export async function make(cx, f, go) {
   return go() ? entry : null;
 }
 
-// On disk before they are asked for: the other way to see this one, this theme in every skin,
-// then every theme there is.
+// On disk before they are asked for: the other way to see this one, this theme's other scenes,
+// this one in every skin, then every theme there is.
 export function makeOthers(f) {
-  const t = chosen(), all = [{ ...f, ...framed(sceneFor(t), f.size, !f.alone) }, ...Object.keys(PROFILES).map((skin) => ({ ...f, skin })), ...library().all().flatMap((t) => { const palette = completePalette(t.palette ?? {}); return palette ? [{ ...f, scene: f.alone ? aloneFor(sceneFor(t)) : sceneFor(t), palette }] : []; })];
+  const { id, list } = scenesNow(), all = [{ ...f, ...framed(f.scene, f.size, !f.alone) }, ...list.map(({ name }) => ({ ...f, scene: sceneFor(chosen(), { ...choice(), picks: picksWith(id, name) }) })), ...Object.keys(PROFILES).map((skin) => ({ ...f, skin })), ...library().all().flatMap((t) => { const palette = completePalette(t.palette ?? {}); return palette ? [{ ...f, scene: sceneFor(t, choice()), palette }] : []; })];
   const jobs = new Map(all.map((x) => { const j = jobOf(x); return [j.key, j]; }));
   return node(f, [...jobs.values()], { nice: true, keep: [...loaded.values()].map((e) => e.dir), most: MOST });
 }
