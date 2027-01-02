@@ -25,11 +25,12 @@ _Avoid_: luminosité, opacité
 _Avoid_: luminosité, premier plan
 
 **Scène vue seule** :
-La scène quand les panneaux sont discrets ou cachés : en couleurs vives partout, et avec sa propre composition si elle en a une.
+La scène quand les panneaux sont discrets ou cachés : en couleurs vives partout. C'est la même image que derrière les panneaux, sans partie calmée.
 _Avoid_: plein écran, recadrage
 
-**Vue** :
-Une des compositions d'une scène vue seule, au choix de la personne : pour Tokyo Night, la baie ou la fenêtre.
+**Scène 1, scène 2** :
+Les scènes d'un thème, numérotées, au choix de la personne (`c`) : pour Tokyo Night, la baie et la fenêtre.
+_Avoid_: vue
 
 **Calque** :
 Ce qui reste devant tout ce qui bouge dans une scène : la personne à la fenêtre, sa fumée, le chat.

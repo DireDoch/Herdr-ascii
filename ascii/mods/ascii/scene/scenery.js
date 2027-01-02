@@ -1,11 +1,12 @@
 // The scene behind a big panel (the Git environment, Usage, Images), and how much of it shows:
 // one value for all of them, set by `v`, by the button at the bottom right, or by the slider
-// of the look picker. The same, with `V`, for what lies over it. Every panel shows the very same picture, so the others cost nothing.
+// of the look picker. The same, with `V`, for what lies over it. Beside them, which of the
+// theme's scenes it is: `c`, or its number. Every panel shows the very same picture, so the others cost nothing.
 import { settings, shared, setShared, theme } from "herdr";
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import Stage from "./stage.js";
-import { wanted, early, lastSize } from "./store.js";
+import { wanted, early, lastSize, scenesNow, pickScene } from "./store.js";
 import { panelMode, switchPanelMode } from "../ui/panels.js";
 import { skin, animations, tellPicked } from "../ui/look.js";
 import { button, cell, rest } from "../ui/frame.js";
@@ -18,8 +19,15 @@ export function setShown(id, n) {
   const value = visibilityOf(n), { saved } = SHOWN[id];
   if (value !== shared(saved)) { setShared(saved, value); tellPicked(); }
 }
-// id: one of them, or its key. Is it one?
+// Which scene, for a theme that has several: `at` is its place in the list, else the next one.
+const SCENE = "c";
+export function turnScene(at) {
+  const { id, list, at: now } = scenesNow(), next = at ?? (now + 1) % list.length;
+  if (next !== now) { pickScene(id, list[next].name); tellPicked(); }
+}
+// id: one of these settings, or its key. Is it one?
 export function turnShown(id) {
+  if (id === "scene" || id === SCENE) { turnScene(); return true; }
   const name = SHOWN[id] ? id : Object.keys(SHOWN).find((k) => SHOWN[k].key === id);
   if (name) setShown(name, nextVisibility(shown(name)));
   return Boolean(name);
@@ -73,17 +81,27 @@ export function over(el) {
   return n ? [el.opacity(n / 100)] : [];
 }
 
-// A panel's bottom line: what its keys do, then the theme's two buttons, always there to come back.
+// A panel's bottom line: what its keys do, then the theme's buttons, always there to come back.
 export const bottomRow = (text, c, ink = c.muted) => h_flex().gap(6).items_center().text_size(11)
   .child(h_flex().flex_1().min_w(0).h_full().pl(8).items_center().bg(c.glass).opacity(shown("panels") / 100).child(rest(text, ink)))
+  .children(sceneButton(c))
   .children(Object.keys(SHOWN).map((id) => shownButton(id, c)));
 export const bottomLine = (r, text, c) => bottomRow(text, c).absolute().left(r.x).top(r.y).w(r.w).h(r.h);
 
-// Its key on a solid chip, unlike the keys that do something in the panel; then how much shows.
-function shownButton(id, c) {
-  return h_flex().id(id).flex_none().h(18).pr(6).gap(6).items_center().whitespace_nowrap().border(1).border_color(c.action).bg(c.frame).text_color(c.action)
-    .cursor_pointer().hover((x) => x.text_color(c.text).border_color(c.text))
-    .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click((_e, cx) => { turnShown(id); cx.notify(); })
-    .child(h_flex().h_full().px(5).items_center().bg(c.action).text_color(c.frame).child(SHOWN[id].key)).child(`${id} ${levelName(shown(id))}`);
+// Its key on a solid chip, unlike the keys that do something in the panel; then what it is at.
+const themeButton = (id, key, c) => h_flex().id(id).flex_none().h(18).gap(6).items_center().whitespace_nowrap().border(1).border_color(c.action).bg(c.frame).text_color(c.action)
+  .cursor_pointer().hover((x) => x.text_color(c.text).border_color(c.text))
+  .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+  .on_click((_e, cx) => { turnShown(id); cx.notify(); })
+  .child(h_flex().h_full().px(5).items_center().bg(c.action).text_color(c.frame).child(key));
+const shownButton = (id, c) => themeButton(id, SHOWN[id].key, c).pr(6).child(`${id} ${levelName(shown(id))}`);
+// Every scene by its number, the one on screen filled: a press on a number goes straight to it,
+// anywhere else to the next. Nothing where there is no choice.
+function sceneButton(c) {
+  const { list, at } = scenesNow();
+  if (list.length < 2) return [];
+  const number = ({ name }, i) => h_flex().id(`scene-${i + 1}`).h_full().px(6).items_center().cursor_pointer().tooltip(name)
+    .when(i === at, (x) => x.bg(c.action).text_color(c.frame)).when(i !== at, (x) => x.hover((h) => h.bg(c.hover).text_color(c.text)))
+    .on_click((_e, cx) => { cx.stop_propagation(); turnScene(i); cx.notify(); }).child(String(i + 1));
+  return [themeButton("scene", SCENE, c).child("scene").child(h_flex().h_full().children(list.map(number)))];
 }

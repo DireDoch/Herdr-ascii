@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { H, cx, sleep } from "./herdr.mjs";
 
 const S = await import("../ascii/mods/ascii/scene/store.js");
-const { sceneFor, SCENES, FALLBACK } = await import("../ascii/mods/ascii/scene/index.js");
+const { sceneFor, SCENES, COMMON } = await import("../ascii/mods/ascii/scene/index.js");
 const { knownTheme } = await import("../ascii/mods/ascii/themes/themefallback.js");
 const home = mkdtempSync(join(tmpdir(), "store-test-")), exec = H.exec;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -44,8 +44,10 @@ test("a view that closes while it draws does not hold the next one", async () =>
 test("cards: the scene of the panels, whatever the name; on disk, and out of their way", async () => {
   const tokyo = { id: "official:tokyo-night", kind: "official", slug: "tokyo-night", name: "Tokyo Night", palette };
   const mine = { id: "custom:x", kind: "custom", name: "Forest mix", sourceTheme: tokyo.id, palette }, nord = { id: "official:nord", kind: "official", slug: "nord", name: "Nord", palette };
-  assert.deepEqual([tokyo, mine, nord].map(sceneFor), [SCENES["tokyo-night"], SCENES["tokyo-night"], FALLBACK]);
-  const of = (t) => S.cardPicture(t, "tui");
+  assert.deepEqual([tokyo, mine, nord].map((t) => sceneFor(t)), [SCENES["tokyo-night"][0].scene, SCENES["tokyo-night"][0].scene, COMMON[0].scene]);
+  const of = (t) => S.cardPicture(t, "tui"), bay = of(tokyo);
+  S.pickScene("tokyo-night", "window"); assert.notEqual(of(tokyo), bay); // the one picked
+  S.pickScene("tokyo-night", "bay"); assert.equal(of(tokyo), bay);
   assert.equal(of(tokyo), of(mine)); assert.notEqual(of(tokyo), of(nord));
   drawn = 0;
   await S.cards(cx(), [tokyo, mine, nord, { id: "x", palette: {} }], "tui", go);

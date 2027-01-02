@@ -67,11 +67,18 @@ pane headers and the status bar 12px.
   (`scene/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
   Beside it `V panels`, the same for everything over the scene (`ascii.panels`): less than full
   is harder to read, by choice; the two buttons stay as they are, to come back. At faint or
-  less (`ALONE`, 30 %) the scene is what one looks at: it has the whole panel in full colour,
-  and Tokyo Night has another view made for that (`scene/scenes/tokyo-bay.js`), or from
-  a room, somebody at the window and a cat or not (`scene/scenes/tokyo-window.js`): View and Cat in
-  the look picker (`ascii.view`, `ascii.cat`). Those at the window are layers (`build.js`):
-  nothing that moves outside comes before them.
+  less (`ALONE`, 30 %) the scene is what one looks at: all of it in full colour. Under the
+  panels it is the same picture, calm where text lies and lit where nothing does.
+  Left of the two, `c scene 1 2`: which of the theme's scenes it is, for a theme that has
+  several. `c` or a click: the next; a click on a number: that one. Kept for each theme, by name
+  (`ascii.scene.picks`). Tokyo Night has the bay (`scene/scenes/tokyo-bay.js`) and the
+  window, somebody at the sill and a cat or not (`scene/scenes/tokyo-window.js`; Cat in the look
+  picker, `ascii.cat`). Those at the window are layers (`build.js`): nothing that moves outside
+  comes before them.
+- A scene for a theme: a file in `scene/scenes/`, a line under the theme's slug in `SCENES`
+  (`scene/index.js`), in the order of the numbers. The key, the button, the pictures drawn
+  ahead and the tests follow. Compose it for the whole panel, and put its landmark around three
+  quarters of the width, in the upper part: that is where the panels leave it in the clear.
 - Buttons, and only they, are written in `action` (PALETTES.md); the choice in use among several
   is in the text colour, or filled with `action`.
   - **The Git environment** (`git/`, design in `docs/design/git-environment.md`):
@@ -109,7 +116,7 @@ pane headers and the status bar 12px.
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
       parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
       Tab list / detail, Esc back (diff, detail, list, closed); `b t s + /`
-      branches, tags, stashes, merges, search; `v` scenery, `V` panels, `y` copy, `r` refresh, `?` help.
+      branches, tags, stashes, merges, search; `c` the theme's next scene, `v` scenery, `V` panels, `y` copy, `r` refresh, `?` help.
     - Mode, selection and scroll are kept per space while Herdr runs.
   - **Usage** (only local files, see Built from), in the Git environment's places: limits, tokens
     and spaces in the list's, agents and models in the detail's, or all in one frame when there is
@@ -417,6 +424,9 @@ pane headers and the status bar 12px.
 - A long history is many objects: with one set of empty lists per commit, garbage
   collection paused 114 ms on 12 000 commits and Herdr dropped the frame
   (`interrupted`). Rows share them instead (19 ms at worst).
+- A render has 50 ms, then Herdr drops it (`interrupted`) and a popup opens on the error.
+  The Theme page took 42 with its 29 cards, so a busy computer was enough: it draws the cards
+  on screen and keeps the palettes it made (`picker/themepanel.js`, `themes/themes.js`; under 10 ms).
 - `herdr-app check` loads no props: `tests/check-roles.sh` checks every role
   from a copy, with the fixtures plugged into the panels through `demo()`.
 

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SCENES, ALONE, FALLBACK, sceneFor, aloneFor } from "../ascii/mods/ascii/scene/index.js";
+import { SCENES, COMMON, everyScene, scenesFor, pickedIn, sceneFor } from "../ascii/mods/ascii/scene/index.js";
 import { plan, look, looks, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
@@ -18,16 +18,22 @@ import { completePalette, readTheme, contrast, mix } from "../ascii/mods/ascii/b
 const SIZES = [[1200, 675], [905, 540], [2540, 1380], [1500, 520], [760, 330], [905, 1300]];
 const omarchy = (name) => readTheme(readFileSync(new URL(`./fixtures/omarchy/${name}.toml`, import.meta.url), "utf8")).palette;
 const DARK = omarchy("tokyo-night"), LIGHT = omarchy("white");
-// Seen alone, a scene has the whole panel: those made for it, and the common one.
-const ridgesAlone = { ...FALLBACK, id: "ridges, alone" }, BAY = ALONE["tokyo-night"].bay, WINDOW = ALONE["tokyo-night"].window, CAT = ALONE["tokyo-night"]["window+cat"], alone = new Set([...Object.values(ALONE).flatMap(Object.values), ridgesAlone]);
-const all = [...Object.values(SCENES), FALLBACK, ...alone];
+// Every scene twice: seen alone it has the whole panel, else the panels lie over it.
+const [BAY, WINDOW] = SCENES["tokyo-night"].map((x) => x.scene), CAT = SCENES["tokyo-night"][1].cat, RIDGES = COMMON[0].scene;
+const alone = new Set(everyScene), under = everyScene.map((x) => ({ ...x, id: `${x.id}, under panels` })), all = [...alone, ...under], underOf = (scene) => under[everyScene.indexOf(scene)];
 const rectsOf = (scene, size) => (alone.has(scene) ? placeAlone : place)(size);
 const planned = (scene, [width, height], palette = DARK, skin = "ascii") => plan(scene, { width, height }, rectsOf(scene, { width, height }), palette, skin);
 const moving = all.filter((s) => !s.letters), lettered = all.filter((s) => s.letters), skins = Object.keys(PROFILES);
 const run = (work) => { let s, slices = 0; while (!(s = work.next()).done) slices++; return { ...s.value, slices }; };
 
 for (const scene of all) {
+  // A lettered scene is one picture for the whole panel: under the panels, its tower is what
+  // shows: across the zone, its tip over it or well inside.
   test(`${scene.id}: the subject stands in the clear zone at every size`, () => {
+    if (scene.letters && !alone.has(scene)) {
+      for (const size of SIZES) { const p = planned(scene, size), { view } = rectsOf(scene, { width: size[0], height: size[1] }), { decks } = p.places.tower, d = decks.at(-1), tip = p.places.tower.tip * p.high; assert.ok(d.x * p.wide >= view.x && (d.x + d.w) * p.wide <= view.x + view.w && tip < view.y + view.h * 0.75, `${size}: ${JSON.stringify([d, tip, view])}`); }
+      return;
+    }
     for (const size of SIZES) {
       const clear = alone.has(scene) ? { x: 0, y: 0, w: size[0], h: size[1] } : place({ width: size[0], height: size[1] }).clear, { subject: s, cell } = planned(scene, size), slack = cell;
       assert.ok(s.w > 0 && s.h > 0 && s.x * cell >= clear.x - slack && s.y * cell >= clear.y - slack && (s.x + s.w) * cell <= clear.x + clear.w + slack && (s.y + s.h) * cell <= clear.y + clear.h + slack, `${size}: ${JSON.stringify(s)}`);
@@ -130,7 +136,7 @@ for (const scene of lettered) {
 test("a scene with actors stays calm under text too, day and night", () => {
   for (const palette of [DARK, LIGHT]) {
     const ground = palette.background, most = contrast(mix(ground, palette.foreground, SCENERY), ground) + 0.01;
-    for (const [hex] of run(build(planned(FALLBACK, SIZES[1], palette))).back.matchAll(/#[0-9a-f]{6}\b/g)) assert.ok(contrast(hex, ground) <= most, hex);
+    for (const [hex] of run(build(planned(RIDGES, SIZES[1], palette))).back.matchAll(/#[0-9a-f]{6}\b/g)) assert.ok(contrast(hex, ground) <= most, hex);
   }
 });
 
@@ -140,20 +146,33 @@ test("seen alone, a scene leaves nothing calm: one light from edge to edge, more
   for (let i = 0; i < s.lum.length; i++) { if (i % s.W < s.W / 2) left += s.lum[i]; else right += s.lum[i]; if (s.mat[i] === M.sign) signs++; }
   assert.ok(left > right * 1.1, `${left} ${right}`);
   assert.ok(signs > 0 && signs < s.lum.length * 0.05, `signs: ${signs / s.lum.length}`);
-  const tokyo = SCENES["tokyo-night"];
-  for (const [choice, scene] of [[undefined, BAY], [{ view: "bay", cat: true }, BAY], [{ view: "window", cat: false }, WINDOW], [{ view: "window", cat: true }, CAT], [{ view: "nope" }, BAY]]) assert.equal(aloneFor(tokyo, choice), scene);
-  assert.equal(aloneFor(FALLBACK, { view: "window", cat: true }), FALLBACK);
 });
 
 test("at the window, whatever moves outside stays outside, behind the two at the sill", () => {
-  for (const skin of skins) for (const size of SIZES) {
-    const p = planned(CAT, size, DARK, skin), [gx, gy, gw, gh] = p.places.glass, names = Object.keys(p.layers);
+  for (const scene of [CAT, underOf(CAT)]) for (const skin of skins) for (const size of SIZES) {
+    const p = planned(scene, size, DARK, skin), [gx, gy, gw, gh] = p.places.glass, names = Object.keys(p.layers);
     for (const l of Object.values(p.layers)) assert.ok(l.x >= 0 && l.y >= 0 && l.w > 0 && l.h > 0 && l.x + l.w <= p.cols && l.y + l.h <= p.rows, `${size}`);
     for (let t = 0; t < 1400; t += 6) {
       const items = p.moves(t), first = items.findIndex((i) => names.includes(i.pic));
       assert.ok(items.slice(first).every((i) => names.includes(i.pic)) && items.some((i) => i.pic === "person"));
       for (const i of items.slice(0, first)) assert.ok(i.x >= gx && i.y >= gy && i.x + i.w <= gx + gw && i.y + i.h <= gy + gh, `${skin} ${size} ${t}: ${i.pic}`);
     }
+  }
+});
+
+test("under the panels the two at the sill are calm, and lit only in the clear", () => {
+  for (const palette of [DARK, LIGHT]) for (const skin of skins) {
+    const p = planned(underOf(CAT), SIZES[0], palette, skin), { sheets } = run(build(p)), ground = palette.darker_background, most = contrast(mix(ground, palette.foreground, SCENERY), ground) + 0.01;
+    for (const [name, l] of Object.entries(p.layers)) {
+      assert.equal(p.sprites[name].steps, l.steps * 2);
+      // Each row's colours, by the half of the sheet it is in.
+      for (const [, fill, body] of sheets[name].matchAll(/<(?:path|g) fill="(#[0-9a-f]{6})"([^>]*>(?:<use[^>]*>)*)/g)) {
+        const ys = [...[...body.matchAll(/ y="(\d+)"/g)].map((m) => m[1] / 120), ...[...body.matchAll(/M\d+ (\d+)h/g)].map((m) => +m[1])];
+        if (ys.some((y) => y >= l.h * l.steps)) assert.ok(contrast(fill, ground) <= most, `${skin} ${name}: ${fill}`);
+      }
+    }
+    const { x, y, w, h } = p.clip;
+    for (let t = 0; t < 1400; t += 14) for (const i of p.moves(t)) if (p.layers[i.pic] && i.step < p.layers[i.pic].steps) assert.ok(i.x * 3 >= x && i.y * 6 >= y && (i.x + i.w) * 3 <= x + w && (i.y + i.h) * 6 <= y + h, `${skin} ${t}: ${i.pic}`);
   }
 });
 
@@ -188,7 +207,7 @@ test("each skin plays it its own way: by whole characters, within its means, few
       const items = p.moves(t), now = JSON.stringify(items);
       if (now !== last) changes++;
       last = now;
-      assert.ok(items.length <= 48, `${skin}: ${items.length} at ${t}`);
+      assert.ok(items.length <= 54, `${skin}: ${items.length} at ${t}`);
       for (const i of items) assert.ok([i.x, i.y, i.w, i.h, i.step, i.dx, i.dy].every(Number.isInteger) && i.w > 0 && i.h > 0 && (!p.sprites[i.pic]?.steps || i.step < p.sprites[i.pic].steps), `${skin} at ${t}: ${JSON.stringify(i)}`);
       if (t % 97 === 0) assert.equal(JSON.stringify(again.moves(t)), now);
     }
@@ -203,6 +222,10 @@ test("each skin plays it its own way: by whole characters, within its means, few
   }
 });
 
+test("what moves stays few in every scene, fewer under the panels", () => {
+  for (const scene of lettered) for (const skin of skins) { const p = planned(scene, SIZES[2], DARK, skin); for (let t = 0; t < 2400; t += 4) { const n = p.moves(t).length; assert.ok(n <= (alone.has(scene) ? 54 : 48), `${scene.id} ${skin}: ${n} at ${t}`); } }
+});
+
 test("every scene says what moves, in letters or with actors, before the first beat too", () => {
   for (const scene of all) for (const beat of [null, 0, 7, 500]) {
     const p = planned(scene, SIZES[1]), list = looks(p, beat);
@@ -211,12 +234,17 @@ test("every scene says what moves, in letters or with actors, before the first b
   }
 });
 
-test("a theme has its own scene, a custom one that of its origin, anything else the common one", () => {
-  const tokyo = SCENES["tokyo-night"];
-  assert.equal(sceneFor({ id: "official:tokyo-night", kind: "official" }), tokyo);
-  assert.equal(sceneFor({ id: "user:tokyo-night", kind: "user" }), tokyo);
-  assert.equal(sceneFor({ id: "custom:1", kind: "custom", name: "Mine", sourceTheme: "official:tokyo-night" }), tokyo);
-  for (const theme of [null, { id: "custom:2", kind: "custom", name: "Tokyo Night", sourceTheme: null }, { id: "builtin:gothic", kind: "builtin" }, { id: "official:constructor", kind: "official" }, { id: "builtin:tokyo-night", kind: "builtin" }]) assert.equal(sceneFor(theme), FALLBACK);
+test("a theme has its own scenes, a custom one those of its origin, anything else the common one", () => {
+  const tokyo = SCENES["tokyo-night"], custom = { id: "custom:1", kind: "custom", name: "Mine", sourceTheme: "official:tokyo-night" }, official = { id: "official:tokyo-night", kind: "official" };
+  for (const theme of [official, { id: "user:tokyo-night", kind: "user" }, custom]) assert.deepEqual(scenesFor(theme), { id: "tokyo-night", list: tokyo });
+  for (const theme of [null, { id: "custom:2", kind: "custom", name: "Tokyo Night", sourceTheme: null }, { id: "builtin:gothic", kind: "builtin" }, { id: "official:constructor", kind: "official" }, { id: "builtin:tokyo-night", kind: "builtin" }]) { assert.equal(scenesFor(theme).list, COMMON); assert.equal(sceneFor(theme, { picks: { "tokyo-night": "window" }, cat: true }), RIDGES); }
+  for (const [name, cat, scene] of [[undefined, true, BAY], ["bay", true, BAY], ["window", false, WINDOW], ["window", true, CAT], ["gone", true, BAY]]) assert.equal(sceneFor(custom, { picks: { "tokyo-night": name }, cat }), scene);
+  assert.equal(pickedIn(scenesFor(official), undefined), 0);
+});
+
+test("scenes: names told apart within a theme, ids everywhere", () => {
+  for (const list of [...Object.values(SCENES), COMMON]) assert.ok(list.length && new Set(list.map((x) => x.name)).size === list.length);
+  assert.equal(new Set(everyScene.map((x) => x.id)).size, everyScene.length);
 });
 
 test("tools: the cell grows with the panel; rare events stay in their slot; noise wraps", () => {
@@ -235,10 +263,10 @@ test("Node's pictures are those Herdr would draw; done ones stay, old ones go", 
   const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height };
   const draw = (jobs, more) => execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, jobs, ...more })]);
   try {
-    const jobs = all.filter((x) => x !== ridgesAlone).flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/-/g, ""), key: `${scene.id} ${skin}`, scene: scene.id, size, rects: rectsOf(scene, size), skin, palette: DARK, still: false })));
+    const jobs = all.flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/[^a-z]/g, ""), key: `${scene.id} ${skin}`, scene: scene.id.split(",")[0], size, rects: rectsOf(scene, size), skin, palette: DARK, still: false })));
     draw(jobs);
-    for (const { dir, key, scene, skin } of jobs) {
-      const p = planned(all.find((s) => s.id === scene), SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, dir, name), "utf8");
+    for (const { dir, key, skin } of jobs) {
+      const p = planned(all.find((s) => key === `${s.id} ${skin}`), SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, dir, name), "utf8");
       assert.equal(at("key.txt"), key); assert.equal(at("back.svg"), made.back); assert.equal(at("front.svg"), made.front);
       Object.keys(p.sprites).forEach((name, i) => assert.equal(at(`${i}.svg`), made.sheets[name]));
       assert.ok(readdirSync(join(folder, dir)).every((name) => /\.(svg|txt)$/.test(name)));

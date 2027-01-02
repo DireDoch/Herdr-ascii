@@ -1,6 +1,6 @@
-// Tokyo Night seen alone, once the panels step aside: the city from across its bay. A great
+// Tokyo Night, scene 1: the city from across its bay. A great
 // moon on the left, the tower on the right, and between them the city comes down to a bridge;
-// the water gives it all back. A picture of its own, not the other one (tokyo-night.js) cropped.
+// the water gives it all back. The tower stands where the panels leave room.
 // Each colour has its part: blue and violet for the night, orange for the tower, the warm ones
 // and a few cold for windows, the vivid ones for the signs, which stay rare.
 import { mix, clamp, lerp, smooth, hash, noise } from "../kit.js";

@@ -32,6 +32,7 @@ export const KEYS = [
   { id: "merges",   keys: ["+"],             in: LISTS, group: "find", label: "merge commits" },
   { id: "search",   keys: ["/"],             in: LISTS, group: "find", label: "search the loaded commits", hint: "search" },
   { id: "copy",     keys: ["y"],             in: ALL,   group: "panel", label: "copy the commit's hash, or the file's path", hint: "copy" },
+  { id: "scene",    keys: ["c"],             in: ALL,   group: "theme", label: "the theme's next scene" },
   { id: "scenery",  keys: ["v"],             in: ALL,   group: "theme", label: "scenery: full, soft, faint, hidden" },
   { id: "panels",   keys: ["V"],             in: ALL,   group: "theme", label: "panels over it: the same" },
   { id: "refresh",  keys: ["r"],             in: ALL,   group: "panel", label: "refresh" },
