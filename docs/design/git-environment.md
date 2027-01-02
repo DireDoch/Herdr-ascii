@@ -165,8 +165,8 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - Ajoutée ensuite : `V`, la visibilité des panneaux, avec les mêmes niveaux, gardée dans `ascii.panels`. Elle efface ce qui est posé sur la scène, pour mieux la voir ; sous 100 %, le texte peut passer sous 4,5:1, c'est le choix de la personne. Les boutons du thème restent toujours pleins. À 0, les panneaux ne sont plus là : on ne peut pas cliquer sur ce qu'on ne voit pas.
 - À 30 % des panneaux ou moins (`ALONE`), la scène est **vue seule** : elle prend tout le panneau, en couleurs vives, sans partie calmée. Derrière les panneaux, c'est la même image, calmée sous le texte et vive dans la zone dégagée.
 - Ajoutée ensuite : `c`, la scène du thème, et son bouton `scene 1 2` à gauche des deux autres : un clic sur un numéro y va directement. Chaque thème peut en avoir plusieurs (`SCENES`, `scene/index.js`) ; avec une seule, pas de bouton. Le choix est gardé par thème (`ascii.scene.picks`). L'ancienne composition avec la lune à droite, faite pour la zone dégagée, est retirée : la personne préférait les deux autres.
-- Tokyo Night a deux scènes : la baie, grande lune à gauche et tour à droite, et la **fenêtre** (`scenes/tokyo-window.js`), où une personne fume accoudée au rebord. Réglage « Cat » : un chat l'accompagne. Il regarde la ville, balance la queue, se tourne vers son maître, et dort environ la moitié du temps. La personne, la fumée et le chat sont des calques (`layers`, `scene/build.js`) posés sur tout ce qui bouge dehors. Seules leurs silhouettes sont éclairées ; le vert des yeux n'est employé nulle part ailleurs dans l'image fixe.
-- Un bouton a sa propre couleur, `action`, une par thème (`actionOf`, `env/inks.js`) : une des couleurs vives de sa palette que rien d'autre n'utilise, le cyan d'abord ; si aucune ne convient, la teinte la plus éloignée de toutes celles du thème. Toujours lisible à 4,5:1. Les touches du thème sont en plus sur une pastille pleine.
+- Tokyo Night a deux scènes : la baie, grande lune à gauche et tour à droite, et la **fenêtre** (`scene/scenes/tokyo-window.js`), où une personne fume accoudée au rebord. Réglage « Cat » : un chat l'accompagne. Il regarde la ville, balance la queue, se tourne vers son maître, et dort environ la moitié du temps. La personne, la fumée et le chat sont des calques (`layers`, `scene/build.js`) posés sur tout ce qui bouge dehors. Seules leurs silhouettes sont éclairées ; le vert des yeux n'est employé nulle part ailleurs dans l'image fixe.
+- Un bouton a sa propre couleur, `action`, une par thème (`actionOf`, `base/inks.js`) : une des couleurs vives de sa palette que rien d'autre n'utilise, le cyan d'abord ; si aucune ne convient, la teinte la plus éloignée de toutes celles du thème. Toujours lisible à 4,5:1. Les touches du thème sont en plus sur une pastille pleine.
 - Même touche, même sens dans les deux modes. `Tab` ne perd jamais la sélection.
 
 | Contexte | `j/k` | `Entrée` | `Tab` | `Échap` |
@@ -202,7 +202,7 @@ Statut : **conception approuvée le 2026-12-30 ; développement par PR (section 
 - Checkout, amend et rebase ne produisent aucun événement.
 
 ### D22. Anciennes mini-scènes (Q22)
-- `scenes.js` reste pour les cartes du sélecteur de thème. Une dernière PR pourra y mettre des aperçus des nouvelles scènes.
+- Les cartes du sélecteur de thème montrent la vraie scène du thème, petite et fixe (`scene/store.js`, `cards`). L'ancien `scenes.js` a disparu.
 
 ### D23. Validation artistique obligatoire (Q23)
 Pour Tokyo Night, Miasma et toutes les suivantes :
@@ -241,13 +241,13 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `git/repo.js` | état d'un dépôt : chargement, surveillance, cache, annulation | non |
 | `git/graph.js` | commits → couloirs, liens, nœuds, sans plafond de couloirs | oui |
 | `git/signals.js` | ancien et nouvel état → signaux à jouer | oui |
-| `env/layout.js` | taille du panneau → cadres, zone dégagée, repli | oui |
-| `env/keys.js` | table contexte × touche, aide comprise | oui |
-| `env/rows.js` | données Git → lignes des listes, du détail et des diffs | oui |
-| `env/inks.js` | couleurs du thème, lisibles sur les cadres ; niveaux de visibilité | oui |
-| `env/scenery.js` | la scène derrière Git, Usage et Images : taille, vue, visibilité, bouton | non |
-| `env/environment.js` | vue racine : mode, sélection, focus | non |
-| `env/tree.js`, `env/changes.js`, `env/detail.js`, `env/head.js`, `env/boxes.js`, `env/frame.js` | cadres | non |
+| `base/layout.js` | taille du panneau → cadres, zone dégagée, repli | oui |
+| `base/keys.js` | table contexte × touche, aide comprise | oui |
+| `git/rows.js` | données Git → lignes des listes, du détail et des diffs | oui |
+| `base/inks.js` | couleurs du thème, lisibles sur les cadres ; niveaux de visibilité | oui |
+| `scene/scenery.js` | la scène derrière Git, Usage et Images : taille, vue, visibilité, bouton | non |
+| `git/environment.js` | vue racine : mode, sélection, focus | non |
+| `git/tree.js`, `git/changes.js`, `git/detail.js`, `git/head.js`, `git/boxes.js`, `ui/frame.js` | cadres | non |
 | `scene/kit.js` | bruit, temps, tramage, grille → SVG | oui |
 | `scene/build.js` | scène + palette + taille → images et position des acteurs | oui |
 | `scene/cells.js` | matières → caractères : formes, trames, braille, SVG | oui |
@@ -259,9 +259,9 @@ Tous sous `ascii/mods/ascii/`. « Pur » = sans import `herdr`, testé sous node
 | `scene/ahead.js` | prépare la scène avant l'ouverture | non |
 | `scene/stage.js` | vue imbriquée : horloge, événements, arrêt et reprise | non |
 | `scene/index.js` | thème → scène, repli compris | oui |
-| `scenes/<slug>.js` | une scène par fichier | oui |
+| `scene/scenes/<slug>.js` | une scène par fichier | oui |
 
-Un panneau ne connaît que `env/scenery.js`, qui donne à `stage.js` taille, zone dégagée, cadres, palette et signaux. Ajouter une scène = un fichier dans `scenes/` et une ligne dans `scene/index.js`.
+Un panneau ne connaît que `scene/scenery.js`, qui donne à `stage.js` taille, zone dégagée, cadres, palette et signaux. Ajouter une scène = un fichier dans `scene/scenes/` et une ligne dans `scene/index.js`.
 
 L'actuel `layoutLanes` regroupe des branches au-delà de 6 couloirs : il ne convient pas à un graphe exact, d'où `git/graph.js`. Les liens sont tracés en vecteur (`paint_path`), ligne par ligne de la liste.
 
@@ -282,13 +282,13 @@ export default {
 ```
 - Aucune couleur propre : seulement celles du thème et leurs mélanges (testé avec un thème gris).
 - Déterministe : même taille, même palette, même image. Chaque mouvement est une fonction pure du battement ; sa boucle se ferme donc par construction.
-- `clear` vient de `env/layout.js` (`view`) : là où se tient le sujet, même quand un cadre le recouvre. Le reste de la scène, mouvements compris, occupe toute la grille.
+- `clear` vient de `base/layout.js` (`view`) : là où se tient le sujet, même quand un cadre le recouvre. Le reste de la scène, mouvements compris, occupe toute la grille.
 - Hors de `clear`, le décor reste à mi-chemin au plus entre le fond et le texte du thème (`SCENERY`) : c'est ce qui permet des cadres transparents. Le cadre du détail, qui peut passer devant le sujet, est plus dense (`thick`). Opacités : 50 % et 73 %.
 - Déplacer ou faire varier l'opacité d'une petite image coûte moins cher qu'une planche d'étapes : `steps` ne sert qu'à ce qui change de forme.
 - L'image représentative est l'étape `pose` des mêmes acteurs, peinte dans l'image fixe.
 - Cellule de 4 px, agrandie sur les grands panneaux pour rester sous environ 42 000 cellules.
 - L'image fixe est écrite deux fois : entière à 40 % de sa taille (vue à travers les cadres) et nette autour de `clear`. Une lueur (`soft`) est gardée au quart de sa taille.
-- Ajouter une scène : un fichier dans `scenes/`, une ligne dans `scene/index.js`.
+- Ajouter une scène : un fichier dans `scene/scenes/`, une ligne dans `scene/index.js`.
 
 ### Scène en caractères
 ```js

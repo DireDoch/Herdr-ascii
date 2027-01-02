@@ -4,9 +4,9 @@
 //   name   what is saved of the person's choice, and said over its number
 //   scene  one picture for the whole panel, seen alone or behind the panels
 //   cat    the same with the cat, where there is one
-import tokyoBay from "../scenes/tokyo-bay.js";
-import { tokyoWindow, tokyoWindowCat } from "../scenes/tokyo-window.js";
-import ridges from "../scenes/ridges.js";
+import tokyoBay from "./scenes/tokyo-bay.js";
+import { tokyoWindow, tokyoWindowCat } from "./scenes/tokyo-window.js";
+import ridges from "./scenes/ridges.js";
 
 export const SCENES = {
   "tokyo-night": [{ name: "bay", scene: tokyoBay }, { name: "window", scene: tokyoWindow, cat: tokyoWindowCat }],

@@ -1,7 +1,7 @@
 // node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emptyStore, parseStore, serializeStore, addScore, isBetter, recentAverage, mergeStores, HISTORY } from "../ascii/mods/ascii/records.js";
+import { emptyStore, parseStore, serializeStore, addScore, isBetter, recentAverage, mergeStores, HISTORY } from "../ascii/mods/ascii/games/records.js";
 
 test("first play sets the record without celebrating", () => {
   const r = addScore(emptyStore(), "reaction", 250, 1);

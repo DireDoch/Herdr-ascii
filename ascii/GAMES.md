@@ -3,7 +3,7 @@
 Small games to play while agents work, in the ASCII skin. Short answer: **yes, it
 works.** A mod can take keys and mouse presses, run timers, draw grids of text
 boxes, animate natively and save JSON under `~/.config/herdr-app/data/`. Two games
-are built: **Reaction Time** and **Sequence Memory** (`mods/ascii/games.js`).
+are built: **Reaction Time** and **Sequence Memory** (`mods/ascii/games/games.js`).
 
 Note: `Prompts/game ideas.md`, which the request pointed to, is empty. This document
 works from the request alone (Human Benchmark style games, addictive games, records,

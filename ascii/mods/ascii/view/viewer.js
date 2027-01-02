@@ -7,9 +7,12 @@
 import { div, View, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, exec, home, panes, props, settings, shared, spaces, theme, window } from "herdr";
-import { animated, askFor, button, closePanel, forgetOverlay, header, modeSwitch, tilde } from "../panels.js";
-import { token } from "../env/keys.js";
-import { Scenery, bottomRow, inSight as onScreen, over, turnShown } from "../env/scenery.js";
+import { askFor, closePanel, inSight, opened, closed } from "../ui/panels.js";
+import { button, header, modeSwitch } from "../ui/panelframe.js";
+import { animations } from "../ui/look.js";
+import { tilde } from "../base/paths.js";
+import { token } from "../base/keys.js";
+import { Scenery, bottomRow, over, turnShown } from "../scene/scenery.js";
 import { Decoder } from "./decode.js";
 import { extOf, TIER } from "./formats.js";
 import { listCommand, neighbours, parseListing, scrollTo, spaceFolder } from "./folder.js";
@@ -28,35 +31,29 @@ const join = (folder, name) => (folder === "/" ? `/${name}` : `${folder}/${name}
 export default class Viewer extends View {
   init(_props, cx) {
     Object.assign(this, { folder: null, list: [], raw: null, sel: 0, top: 0, turn: 0, page: null, pic: null, warm: [], error: null, note: null, busy: false, zoom: 1, pan: { x: 0, y: 0 } });
-    this.scenery = new Scenery(cx, () => onScreen("viewer"));
+    this.scenery = new Scenery(cx, () => inSight("viewer"));
+    opened("viewer");
     this.size = this.scenery.size;
     this.handle = cx.focus_handle();
     this.handle.focus();
     cx.timer.after(100, () => this.handle.focus());
     this.decoder = new Decoder();
-    this.moving = animated();
+    this.moving = animations();
     if (this.demo) return this.demo();
     if (checking()) return;
     this.follow(cx);
     // Not in render: Herdr drops the redraw asked for by work that starts there.
     cx.timer.every(TICK, (cx) => this.follow(cx));
-    cx.timer.every(POLL, (cx) => { if (this.inSight() && this.folder) this.load(this.folder, null, cx); });
+    cx.timer.every(POLL, (cx) => { if (inSight("viewer") && this.folder) this.load(this.folder, null, cx); });
   }
 
-  close() { this.turn++; this.decoder.stop(); this.scenery.close(); forgetOverlay("viewer"); }
-
-  // For the folder's refresh: a tab the person renamed counts too.
-  inSight() {
-    if (window()?.visible === false) return false;
-    if (props()?.overlay) return true;
-    const open = new Set(spaces().filter((s) => s.active).flatMap((s) => s.tabs.filter((c) => c.active).map((c) => c.id)));
-    return panes().some((p) => p.mod === "ascii" && open.has(p.tab));
-  }
+  close() { this.turn++; this.decoder.stop(); closed("viewer"); }
 
   // The two things that change from outside: the animations switch, and what to show.
   // What was asked for: a file (a link, openImage), else the folder its space is named after.
   follow(cx) {
-    if (this.moving !== animated()) { this.moving = animated(); this.show(cx); }
+    if (!inSight("viewer")) return;
+    if (this.moving !== animations()) { this.moving = animations(); this.show(cx); }
     let want = shared("ascii.viewer");
     const mine = props()?.space;
     if (mine && want?.space && want.space !== mine) want = null; // asked of another space's tab

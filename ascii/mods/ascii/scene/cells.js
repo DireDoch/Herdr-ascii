@@ -7,7 +7,7 @@
 //
 // Pure and deterministic, node-tested. The long loops are generators: Herdr's engine is slow
 // and nothing may wait for a picture.
-import { mix, contrast } from "../themecolors.js";
+import { mix, contrast } from "../base/themecolors.js";
 import { clamp, hash } from "./kit.js";
 import { GLYPHS } from "./glyphs.js";
 

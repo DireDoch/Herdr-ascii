@@ -64,27 +64,27 @@ pane headers and the status bar 12px.
   them, the very same picture, and at the far right of the bottom line a button with the key and
   how much of it shows (`v scenery soft`). `v` or a click: full, soft 60%, faint 30%,
   hidden. The look picker's slider takes any value. One setting, `ascii.scenery`, in percent
-  (`env/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
+  (`scene/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
   Beside it `V panels`, the same for everything over the scene (`ascii.panels`): less than full
   is harder to read, by choice; the two buttons stay as they are, to come back. At faint or
   less (`ALONE`, 30 %) the scene is what one looks at: all of it in full colour. Under the
   panels it is the same picture, calm where text lies and lit where nothing does.
   Left of the two, `c scene 1 2`: which of the theme's scenes it is, for a theme that has
   several. `c` or a click: the next; a click on a number: that one. Kept for each theme, by name
-  (`ascii.scene.picks`). Tokyo Night has the bay (`scenes/tokyo-bay.js`) and the
-  window, somebody at the sill and a cat or not (`scenes/tokyo-window.js`; Cat in the look
+  (`ascii.scene.picks`). Tokyo Night has the bay (`scene/scenes/tokyo-bay.js`) and the
+  window, somebody at the sill and a cat or not (`scene/scenes/tokyo-window.js`; Cat in the look
   picker, `ascii.cat`). Those at the window are layers (`build.js`): nothing that moves outside
   comes before them.
-- A scene for a theme: a file in `scenes/`, a line under the theme's slug in `SCENES`
+- A scene for a theme: a file in `scene/scenes/`, a line under the theme's slug in `SCENES`
   (`scene/index.js`), in the order of the numbers. The key, the button, the pictures drawn
   ahead and the tests follow. Compose it for the whole panel, and put its landmark around three
   quarters of the width, in the upper part: that is where the panels leave it in the clear.
 - Buttons, and only they, are written in `action` (PALETTES.md); the choice in use among several
   is in the text colour, or filled with `action`.
-  - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):
+  - **The Git environment** (`git/`, design in `docs/design/git-environment.md`):
     text 12, theme colours only (the skin changes nothing but the scene), 1px frames of glass
-    (`env/inks.js`) over an illustrated scene that fills the panel and goes with the theme. One per space, always the same
-    places (`env/layout.js`):
+    (`base/inks.js`) over an illustrated scene that fills the panel and goes with the theme. One per space, always the same
+    places (`base/layout.js`):
     - **Head**, two lines: folder, branch `→ upstream ↑n ↓n`, HEAD and its age;
       `1 Changes` `2 Git tree`, counts (in conflict, staged, modified, untracked,
       stashes), and on the right what is in progress (`CONFLICTS 1 +1`, `REBASE
@@ -111,7 +111,7 @@ pane headers and the status bar 12px.
       Animations off.
       Text stays at 4.5:1 or more. Its pictures are written to `mods/ascii-scene/` (made again when
       missing; safe to delete).
-    - **Keys** (`env/keys.js`: one table runs them, writes `?` and the bottom line;
+    - **Keys** (`base/keys.js`: one table runs them, writes `?` and the bottom line;
       a key has one meaning everywhere). Move `j k ↑ ↓ PgUp PgDn g G`; history `h`
       HEAD, `n N` branch tips, `u U` pushes, `< >` parent and child, `p` which
       parent a merge is compared with, `a` all branches; `1 2` mode, Enter deeper,
@@ -241,48 +241,52 @@ pane headers and the status bar 12px.
   `changes`]; `status`: `ascii` `{ role: "status" }`].
 - `mods/ascii/` is one mod. `main.js` picks a part by `props().role`, else
   `pane` when `props().pane` is set (pane headers), and copies that part's
-  methods onto itself: `sidebar.js`, `tabs.js`, `pane.js`, `status.js`,
-  `picker.js` (role `picker`), `sort.js` (role `sort`). `art.js` holds the
-  tables as strict JSON between `ART_BEGIN`/`ART_END` (skins, palettes, icons;
-  `check.py` reads the same block). `skins.js` holds the state (`skin`,
-  `palette`, `mode`, `isLight`, `animations`, `applySkin`, `applyPalette`,
-  `setMode`, `setAnimations`, `applyLook`), the roles (`PALETTE_ROLES`,
-  `rolesFor(theme())` for other mods) and the drawing helpers (`marker`, `icon`,
-  `iconStrip`, `spaceWindows`, `toggle`, `btn`, `fill`, `popupBox`, `openPicker`,
-  `chord`, `alpha`).
-- Themes: `themecolors.js` (pure: reading `colors.toml`, filling in missing colours,
-  contrast, the Herdr theme), `themefallback.js` (known palettes of a few official
+  methods onto itself. Folders go from the bottom up, and a file only imports from its own
+  folder or one below it (`tests/modules.test.mjs` fails otherwise):
+  `base/` (pure: colours, tables, sizes, keys), `ui/` (look, drawing, panels), `themes/`,
+  `scene/`, then side by side `usage/`, `git/`, `view/` (Images), `games/`, then `picker/` (the look
+  picker and its theme page), `bar/` (sidebar, tabs, status, pane headers, sort menu).
+- `base/art.js` holds the tables as strict JSON between `ART_BEGIN`/`ART_END` (skins, palettes,
+  icons; `check.py` reads the same block). `ui/look.js` holds the state (`skin`, `palette`, `mode`,
+  `isLight`, `animations` and what sets them), `ui/settings.js` changes `settings.json` (one
+  change at a time, it rejects when it could not save), `ui/draw.js` the roles (`PALETTE_ROLES`,
+  `rolesFor(theme())` for other mods) and what every part is drawn with (`marker`, `toggle`,
+  `btn`, `fill`, `popupBox`, `chord`, `alpha`, `fade`), `ui/icons.js` programs as icons.
+- Themes: `base/themecolors.js` (pure: reading `colors.toml`, filling in missing colours,
+  contrast, the Herdr theme), (the rest in `themes/`) `themefallback.js` (known palettes of a few official
   themes, only for when theirs can't be read), `omarchy.js` (where Omarchy keeps
   things, one `find` that lists it), `customthemes.js` (one's own, in
   `data/ascii/themes.json`: `{ id, name, colors, sourceTheme? }`, the last one a library
   id such as `official:nord`, never guessed from a name or colours), `themelib.js` (all of them, cached by file date),
   `themesync.js` (watches, decides what to show): all node-tested through an `io`
-  object. `themes.js` joins them to Herdr; `themepanel.js` and `themeeditor.js` draw.
+  object. `themes.js` joins them to Herdr; `picker/themepanel.js` and
+  `picker/themeeditor.js` draw. One theme is shown at a time and the last one asked for wins;
+  one that could not be shown is tried again.
   The `tabs` part starts and stops the sync. Shared keys: `ascii.theme`
   (`{ manual, custom }` ids), `ascii.theme.shown`, `ascii.theme.rev`. Omarchy 4:
   active theme in `~/.local/state/omarchy/current/` (`theme.name`, `theme/`),
   official in `$OMARCHY_PATH/themes` or `/usr/share/omarchy/themes`, the person's in
   `~/.config/omarchy/themes`; older paths are tried too. These are only ever read.
-- Budgets: `budgets.js` (pure, node-tested: periods, config parsing, the usage
+- Budgets (`usage/`): `budgets.js` (pure, node-tested: periods, config parsing, the usage
   snapshot, rows, levels, warnings, `barParts`), `budgetstate.js` (scan, shared
-  state, `notify`, the sidebar's `budgetLine`, `openBudgets`), `budgetpanel.js`
+  state, `notify`, the sidebar's `budgetLine`), `budgetpanel.js`
   (role `budgets`). Shared keys: `ascii.budgets` (config: `{ period, amount,
   thresholds: [percent], spaces: { <id>: { amount?, period? } } }`),
   `ascii.budgets.usage` (last scan: tokens per space today and this week),
-  `ascii.budgets.warned` (`{ <id>: { start, at } }`, what was announced). The
-  scan is the Usage panel's `find ... -mtime -2` (`-8` when a budget is weekly)
-  `| grep`, 3s after start then every 2 minutes while the window is visible,
-  one at a time across copies, never under `herdr-app check`; skipped when no
-  budget is set.
-- Big panels: `env/scenery.js` (the scene behind them, its button), `panels.js` (the theme cards'
-  scene painter, `ink(role)` colours, header,
-  overlay/tab opening, `location()`), `usage.js` (role `usage`), and pure,
-  node-testable `usagedata.js`, `scenes.js` (small scenes for the theme cards: `dungeon`, `church`,
-  `forest`, `crt`, `surface`, `cavern`, by palette id or words in its name). Colours go through
-  `ink(role)`: semantic roles (`bold`, `secondary`, `added`, `staged`, `head`,
-  `tag`, ...) and scene roles (`wall`, `flame`, `glass1`, `moss`, ...). It takes the
-  palette roles from `rolesFor(theme())` in `skins.js` first, else Herdr theme
-  names. Palette id: `palette().id` from `skins.js`.
+  `ascii.budgets.warned` (`{ <id>: { start, at } }`, what was announced). It counts
+  from the shared reading, 3s after start then every 2 minutes while the window is visible,
+  never under `herdr-app check`; skipped when no budget is set.
+- One reading of the logs for Usage and the budgets: `usage/readings.js`. Herdr keeps 8 MiB of
+  a program's output and a week of logs is often more, so Node reads them (`usage/scan.mjs`,
+  same commands, same parsing) and sends back only the totals (`usage/digest.js`): adding up
+  a month inside `render` takes long enough for Herdr to interrupt it. Without Node: fewer days, and
+  `partial` when even two don't fit. Spaces on another machine are left out.
+- Big panels: `scene/scenery.js` (the scene behind them, its buttons), `ui/panels.js` (the one
+  place that opens, closes and toggles panels and popups, and says whether a person can see one:
+  `inSight`; a panel out of sight runs no program), `ui/panelframe.js` (their frame in the skin's
+  characters), `usage/usage.js` (role `usage`), and pure, node-testable `usage/usagedata.js`.
+  Herdr keeps shared values when it stops but never an overlay, so an overlay's id counts only
+  once this run has seen it (`opened`, `closed`).
   - Images (role `viewer`, `ctrl-shift-i`, `link.js` for ctrl-clicks on paths):
     `view/viewer.js` (list, picture, keys; every selection raises `turn`, and work that
     comes back for an older one is dropped), `view/decode.js` (runs the decoders, keeps
@@ -293,14 +297,14 @@ pane headers and the status bar 12px.
     `data/ascii-viewer/`. Herdr plays GIF and WebP by itself, but only in a focused
     window; it shows APNG still. `cx.notify()` throws inside `render`, and is lost in a task
     spawned from it: react to shared state from a timer. There is no `Intl`.
-  - Git environment (role `git`): `env/environment.js` (the view: selection, focus,
-    keys), `env/{head,tree,changes,detail,boxes,frame}.js` (drawing), and pure,
-    node-tested `env/{layout,keys,rows,inks}.js`, `git/read.js` (what we ask git and
+  - Git environment (role `git`): `git/environment.js` (the view: selection, focus,
+    keys), `git/{head,tree,changes,detail,boxes}.js` and `ui/frame.js` (drawing), and pure,
+    node-tested `base/{layout,keys,inks}.js`, `git/rows.js`, `git/read.js` (what we ask git and
     how its answers read), `git/graph.js` (exact lanes, no cap). `git/repo.js` loads,
     watches and caches a repository. Shared key `ascii.git`:
     `{ <space id>: { mode, cwd } }`.
   - Scenes: `scene/stage.js` (the nested view and its clock), `scene/store.js` (files), and pure,
-    node-tested `scene/{kit,build,index}.js` and `scenes/*.js`. To add one: a file
+    node-tested `scene/{kit,build,index}.js` and `scene/scenes/*.js`. To add one: a file
     there, a line in `scene/index.js`; the contract is at the top of `scene/build.js`.
     A scene with `letters: true` names materials, never characters: `scene/cells.js` reads
     3x6 samples a cell, `scene/profiles.js` has each skin choose the character and its colour.
@@ -312,6 +316,8 @@ pane headers and the status bar 12px.
     Characters are drawn as outlines from `scene/glyphs.js`, made by
     `uvx --from fonttools python ascii/tools/scene-glyphs.py` (JetBrains Mono, OFL): add one
     to `SET` there before using it.
+    The theme cards show the same scene, small and still (`cards()` in `scene/store.js`).
+    A picture is drawn once however many ask for it (`ready()`).
     When a scene draws differently, raise `VERSION` in `store.js`: pictures on disk are
     kept until their key changes.
   - Git only reads (`--no-optional-locks -c core.fsmonitor=false ...`), on the
@@ -420,11 +426,11 @@ pane headers and the status bar 12px.
   (`interrupted`). Rows share them instead (19 ms at worst).
 - A render has 50 ms, then Herdr drops it (`interrupted`) and a popup opens on the error.
   The Theme page took 42 with its 29 cards, so a busy computer was enough: it draws the cards
-  on screen and keeps the palettes it made (`themepanel.js`, `themes.js`; 13 to 24 ms).
+  on screen and keeps the palettes it made (`picker/themepanel.js`, `themes/themes.js`; under 10 ms).
 - `herdr-app check` loads no props: `tests/check-roles.sh` checks every role
   from a copy, with the fixtures plugged into the panels through `demo()`.
 
-- `.bg()` takes colours only. A gradient is painted: `fade()` in `skins.js`
+- `.bg()` takes colours only. A gradient is painted: `fade()` in `ui/draw.js`
   (`globalThis.window.paint_path` with a `Background.linear_gradient`).
 - `line_height(12)` is twelve times the text size; pixels are `"12px"`.
 - `watchFolder` answers once: start the next watch before reading the files, or a

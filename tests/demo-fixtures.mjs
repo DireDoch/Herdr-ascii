@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import * as R from "../ascii/mods/ascii/git/read.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import { repo } from "./git-repo.mjs";
-import * as U from "../ascii/mods/ascii/usagedata.js";
+import * as U from "../ascii/mods/ascii/usage/usagedata.js";
+import { digest } from "../ascii/mods/ascii/usage/digest.js";
 
 const F = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const read = (n) => readFileSync(F + n, "utf8");
@@ -37,7 +38,7 @@ const git = {
 undo.forEach((f) => f());
 const codex = U.codexSessions(run(U.codexCommand(H, 100000)));
 const usage = {
-  days: 30, at: Date.now(), claude: U.claudeRecords(run(U.claudeCommand(H, 100000))), codex, codexLimits: codex[0].limits,
+  days: 30, at: Date.now(), partial: false, ...digest({ claude: U.claudeRecords(run(U.claudeCommand(H, 100000))), codex, spaces: [{ id: "s1", name: "app", folders: ["/work/app"] }] }),
   live: U.claudeLive(run(U.claudeSessionsCommand(H))), plan: U.claudePlan(run(U.claudePlanCommand(H))),
   claudeLimits: U.claudeLimits(readFileSync(U.claudeLimitsPath(H), "utf8")),
 };

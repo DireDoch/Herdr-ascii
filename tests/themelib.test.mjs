@@ -1,8 +1,8 @@
-// The theme library: ascii/mods/ascii/themelib.js over real folders. `node --test tests/`.
+// The theme library: ascii/mods/ascii/themes/themelib.js over real folders. `node --test tests/`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { machine, colors, NORD, MOCHA } from "./omarchy-home.mjs";
-import { createLibrary } from "../ascii/mods/ascii/themelib.js";
+import { createLibrary } from "../ascii/mods/ascii/themes/themelib.js";
 
 async function open(t, opts) {
   const m = machine(opts);
@@ -191,4 +191,31 @@ test("a damaged themes file is never overwritten", async (t) => {
   assert.equal(lib.all().length, 3);
   await assert.rejects(lib.create({ name: "X" }), /themes\.json/);
   assert.equal(await m.io.readTextFile(file), "{ half a file");
+});
+
+test("custom themes: one that can't be read stays in the file when another changes", async (t) => {
+  const m = machine();
+  t.after(m.dispose);
+  const path = `${m.app}/data/ascii/themes.json`, fine = { background: "#101010", foreground: "#eeeeee", accent: "#ff8800" };
+  const broken = { id: "custom:typo", name: "Mine", colors: { ...fine, background: "#10101" } };
+  m.put(path, JSON.stringify({ note: "by hand", themes: [broken, { id: "custom:b", name: "Other", colors: fine }, "what"] }));
+  const lib = createLibrary(m.io);
+  await lib.refresh();
+  const file = async () => JSON.parse(await m.io.readTextFile(path));
+  await lib.update("custom:b", { name: "Renamed" });
+  assert.deepEqual((await file()).themes.map((x) => x.name ?? x), ["Mine", "Renamed", "what"]);
+  const made = await lib.create({ name: "New" });
+  await lib.remove("custom:b");
+  assert.deepEqual(await file(), { note: "by hand", themes: [broken, "what", (await file()).themes[2]] });
+  assert.equal((await file()).themes[2].name, "New");
+  assert.deepEqual(lib.all().filter((x) => x.kind === "custom").map((x) => x.id), [made.id]);
+});
+
+test("one theme file that can't be read hides that theme only", async (t) => {
+  const m = machine(), read = m.io.readTextFile;
+  t.after(m.dispose);
+  m.io.readTextFile = async (path) => { if (path.includes("my-mocha")) throw new Error("not UTF-8"); return read(path); };
+  const lib = createLibrary(m.io);
+  await lib.refresh();
+  assert.ok(lib.get("official:nord")); assert.equal(lib.get("user:my-mocha"), null);
 });

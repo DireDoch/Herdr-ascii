@@ -1,7 +1,7 @@
 // What a scene is drawn with: a grid of square cells holding halftone dots, plus shapes and
 // strokes placed on the same grid, and the noise that keeps it from looking mechanical.
 // Pure and deterministic (no Math.random, no clock), node-tested.
-export { mix } from "../themecolors.js";
+export { mix } from "../base/themecolors.js";
 
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, k) => a + (b - a) * k;

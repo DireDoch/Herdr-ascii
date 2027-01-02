@@ -2,23 +2,20 @@
 // A format whose program isn't installed is skipped (a CI runner has few of them).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { H } from "./herdr.mjs";
 
 let missing = null; // a program to pretend away
 const home = mkdtempSync(join(tmpdir(), "viewer-test-"));
-globalThis.fakeHerdr = {
-  appHome: () => home,
+Object.assign(H, {
+  appHome: home,
   exec: (cmd, args, o) => new Promise((resolve, reject) => execFile(cmd === missing ? "/nowhere" : cmd, args, { timeout: o?.timeout, maxBuffer: 8 << 20 }, (e, stdout, stderr) =>
     (e?.code === "ENOENT" ? reject(new Error(`cannot start ${cmd}: program not found`)) : resolve({ code: e ? e.code ?? 1 : 0, stdout, stderr })))),
-};
-registerHooks({
-  resolve: (s, c, next) => (s === "herdr" ? { url: "data:text/javascript,export const {appHome,exec}=globalThis.fakeHerdr", shortCircuit: true } : next(s, c)),
 });
 const { Decoder } = await import("../ascii/mods/ascii/view/decode.js");
 test.after(() => rmSync(home, { recursive: true, force: true }));

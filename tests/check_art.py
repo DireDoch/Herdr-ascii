@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static art checks: every skin x palette x dark/light x icon set.
 
-Reads the JSON tables in ascii/mods/ascii/art.js and every theme in ascii/themes/.
+Reads the JSON tables in ascii/mods/ascii/base/art.js and every theme in ascii/themes/.
 Thresholds (contrast ratios, WCAG 2.x formula) are documented in ascii/PALETTES.md:
 
   text      foreground on background/chrome/surface/popover   >= 7.0  (AAA body text)
@@ -27,7 +27,7 @@ from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "ascii"
-ART_JS = ROOT / "mods/ascii/art.js"
+ART_JS = ROOT / "mods/ascii/base/art.js"
 HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 

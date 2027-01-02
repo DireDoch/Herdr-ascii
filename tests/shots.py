@@ -30,8 +30,25 @@ def app(env, *args, check=True):
 
 
 def sync(home):
-    for d in ("layouts", "themes", "mods"):
-        shutil.copytree(REPO / "ascii" / d, home / d, dirs_exist_ok=True)
+    env = {**os.environ, "HERDR_APP_HOME": str(home), "SYNC_SKIP_HERDR_CHECK": "1"}
+    r = subprocess.run([str(REPO / "sync.sh")], env=env, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(r.stdout + r.stderr)
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+# The commands that bring back the look of a window as it is now.
+def look_of(home):
+    s, settings = read(home / "shared.json"), read(home / "settings.json")
+    anim = "off" if s.get("ascii.animations") is False else "on"
+    picks = s.get("ascii.theme") or {}
+    mode = settings.get("layouts", {}).get(s.get("layout", "ascii"), {}).get("theme_mode", "follow")
+    back = [f"ascii.look.{s.get('ascii.skin', 'ascii')}..{s.get('ascii.mode', 'auto')}.{anim}"]
+    back += [f"ascii.theme.{picks.get('manual') or 'builtin:' + s.get('ascii.palette', 'ascii')}"]
+    return back + [f"ascii.theme.{mode}"]
 
 
 def main():
@@ -50,7 +67,6 @@ def main():
     if a.launch:
         home = Path(tempfile.mkdtemp(prefix="herdr-ascii-home-"))
         sync(home)
-        shutil.copy(REPO / "ascii/keys.json", home / "keys.json")
         (home / "shared.json").write_text(json.dumps({"layout": "ascii", "frame.welcomed": "finished"}))
         env["HERDR_APP_HOME"] = str(home)
         proc = subprocess.Popen(["herdr-app"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -75,7 +91,7 @@ def main():
     status = json.loads(app(env, "status"))
     if status.get("layout") != "ascii":
         app(env, "do", "layout.switch", "--name", "ascii")
-    n = 0
+    n, back = 0, look_of(home)
     try:
         for sid, pid, mode, _theme in check_art.combos(art):
             if (skins and sid not in skins) or (pals and pid not in pals):
@@ -94,7 +110,9 @@ def main():
             n += 1
     finally:
         if a.mine:
-            app(env, "do", "ascii.look.ascii.ascii.auto", check=False)
+            for command in back:
+                app(env, "do", command, check=False)
+                time.sleep(a.wait)
         if proc:
             proc.terminate()
             shutil.rmtree(env["HERDR_APP_HOME"], ignore_errors=True)

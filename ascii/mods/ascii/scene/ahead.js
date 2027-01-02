@@ -3,9 +3,9 @@
 // read by Herdr; once the look holds still, the other skins and themes are drawn on disk.
 import { View, div } from "gpui-kit";
 import { checking, window } from "herdr";
-import { picks } from "../skins.js";
-import { library } from "../themes.js";
-import { LOAD, early, wanted, keyOf, lastSize, load, make, makeOthers, everyPicture } from "./store.js";
+import { isLight, picks } from "../ui/look.js";
+import { library } from "../themes/themes.js";
+import { early, wanted, keyOf, lastSize, ready, makeOthers, everyPicture } from "./store.js";
 
 const QUICK = 250, LOOK = 2000, HOLD = 2000; // ms: to notice a pick, between two looks, before drawing the rest
 
@@ -27,7 +27,7 @@ export default class Ahead extends View {
     if (!size || early() || window()?.visible === false) return; // no size: never opened yet
     const f = wanted(size), key = keyOf(f);
     if (key !== this.key) { this.key = key; this.since = Date.now(); this.get(cx, f, key); return; }
-    const rest = `${key} ${library().all().map((t) => JSON.stringify(t.palette)).join()}`;
+    const rest = `${key} ${library().rev()} ${isLight()}`;
     if (rest === this.rest || Date.now() - this.since < HOLD) return;
     this.rest = rest;
     cx.spawn(() => makeOthers(f));
@@ -37,11 +37,7 @@ export default class Ahead extends View {
     const go = () => !this.gone && this.key === key;
     cx.spawn(async (cx) => {
       try {
-        const entry = await make(cx, f, go);
-        if (!entry) return;
-        this.entry = entry;
-        await cx.sleep(LOAD);
-        load(entry);
+        await ready(cx, f, go, (entry) => { this.entry = entry; });
       } catch (e) { console.warn(`scene ahead: ${e?.message ?? e}`); }
     });
   }

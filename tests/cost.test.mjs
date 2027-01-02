@@ -1,9 +1,9 @@
 // Pricing, statusLine cache and real-vs-estimate tests: `node --test tests/`.
 // Expected dollar figures are worked by hand from the dated table in
-// ascii/mods/ascii/prices.js (platform.claude.com/docs/en/about-claude/pricing).
+// ascii/mods/ascii/usage/prices.js (platform.claude.com/docs/en/about-claude/pricing).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as P from "../ascii/mods/ascii/prices.js";
+import * as P from "../ascii/mods/ascii/usage/prices.js";
 
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg ?? ""} ${a} != ${b}`);
 
@@ -57,7 +57,7 @@ test("cost: unknown models are not guessed", () => {
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import * as U from "../ascii/mods/ascii/usagedata.js";
+import * as U from "../ascii/mods/ascii/usage/usagedata.js";
 const F = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const HOME = F + "home";
 const run = ([cmd, args]) => { try { return execFileSync(cmd, args, { encoding: "utf8" }); } catch (e) { return e.stdout ?? ""; } };

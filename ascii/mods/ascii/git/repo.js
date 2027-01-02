@@ -1,6 +1,7 @@
 // One repository, as the Git environment shows it: loads it, watches it, and keeps what
-// was read. Only reads (git/read.js). It outlives the panel that shows it, so whoever
-// shows it calls attach(), and every method gets the caller's cx.
+// was read. Only reads (git/read.js). It outlives the views that show it, and several may at
+// once (a tab and an overlay): each calls attach(), then detach(), and every method gets the
+// caller's cx. Work stops with the view that started it; the repository sees to the rest.
 import { exec, watchFolder } from "herdr";
 import * as R from "./read.js";
 import { createGraph } from "./graph.js";
@@ -23,12 +24,15 @@ export class Repo {
     this.refs = NO_REFS; this.stashes = [];
     this.version = 0; // goes up when something above changed
     this.details = new Kept(100); this.diffs = new Kept(30);
-    this.attach();
+    this.views = 0; this.turn = 0; // turn: the load under way, an older one's answer is dropped
+    this.reset();
   }
 
-  // A panel starts showing it: tasks of the one before stopped with it.
-  attach() { this.loading = false; this.growing = null; this.dirty = true; this.last = 0; this.detach(); }
-  detach() { this.watches = null; for (const w of this.pending ?? []) w.cancel(); this.pending = new Set(); }
+  attach() { if (this.views++) this.dirty = true; else this.reset(); }
+  // What the view leaving had started (a load, the watches) ends with it: the others start anew.
+  detach() { this.views = Math.max(0, this.views - 1); this.reset(); }
+  reset() { this.turn++; this.loading = false; this.growing = null; this.dirty = true; this.last = 0; this.unwatch(); }
+  unwatch() { this.watches = null; for (const w of this.pending ?? []) w.cancel(); this.pending = new Set(); }
 
   git(args) { return exec("git", args, { cwd: this.root ?? this.cwd, on: this.on, timeout: TIMEOUT }); }
   async read(args, parse) {
@@ -44,22 +48,28 @@ export class Repo {
   load(cx, done) {
     if (this.loading) { this.dirty = true; return; }
     this.loading = true; this.dirty = false; this.last = Date.now();
+    const turn = ++this.turn, old = () => turn !== this.turn;
     cx.spawn(async (cx) => {
       let changed = false;
       try {
-        changed = await this.look(cx);
+        changed = await this.look(cx, old);
+        if (old()) return;
         if (this.error) { this.error = null; changed = true; }
       } catch (e) {
+        if (old()) return;
         const error = String(e?.message ?? e);
         changed = error !== this.error; this.error = error;
-      } finally { this.loading = false; this.loaded = true; }
+      }
+      this.loading = false; this.loaded = true;
       if (changed) this.version++;
       done(cx, changed);
     });
   }
 
-  async look(cx) {
+  // old(): has another load taken over? Then nothing of this one is kept.
+  async look(cx, old) {
     const top = await exec("git", [...R.READ, "rev-parse", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"], { cwd: this.cwd, on: this.on, timeout: TIMEOUT });
+    if (old()) return false;
     if (top.code !== 0) { this.root = null; this.seen = this.past = null; this.status = null; this.states = []; this.head = null; this.commits = []; this.graph = []; this.measure(); throw new Error(/not a git repo/i.test(top.stderr) ? "Not a git repository" : top.stderr.trim()); }
     const [root, gitDir, common] = top.stdout.trim().split("\n");
     this.root = root;
@@ -70,6 +80,7 @@ export class Repo {
       this.git(R.statusArgs()), this.git(R.changesArgs({ staged: true })), this.git(R.changesArgs({ staged: false })),
       exec(grep, args, { cwd: root, on: this.on, timeout: TIMEOUT }), this.git(R.refListArgs()), this.git(R.stashArgs()), this.git(R.messageArgs("HEAD")),
     ]);
+    if (old()) return false;
     const [status, staged, unstaged, progress, refs, stashes, head] = answers.map((r) => r.stdout);
     for (const r of [answers[0], answers[4]]) if (r.code !== 0) throw new Error(r.stderr.trim());
     const now = answers.map((r) => r.stdout).join("\0\0");
@@ -81,16 +92,17 @@ export class Repo {
       this.states = R.repoStates(this.status, R.parseProgress(progress));
       this.refs = R.parseRefList(refs); this.stashes = R.parseStashes(stashes);
       this.head = answers[6].code === 0 ? R.parseMessage(head) : null; // null: no commit yet
-      this.seen = now;
     }
     if (past !== this.past) {
       const limit = Math.max(FIRST, this.commits.length);
       const commits = this.head ? await this.read(this.historyArgs({ limit }), R.parseHistory) : [];
+      if (old()) return false;
       const graph = createGraph();
       this.graph = graph.append(commits); this.grow = graph;
       this.commits = commits; this.ended = commits.length < limit; this.past = past;
       this.measure();
     }
+    this.seen = now;
     return true;
   }
 
@@ -161,7 +173,7 @@ export class Repo {
   watch(folders, cx) {
     const list = [...new Set(folders)].filter((f, _i, all) => !all.some((o) => o !== f && f.startsWith(`${o}/`)));
     if (this.watches?.join("\n") === list.join("\n")) return;
-    this.detach();
+    this.unwatch();
     const mine = (this.watches = list);
     for (const folder of list) cx.spawn(async () => {
       try {

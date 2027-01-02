@@ -93,7 +93,7 @@ labelled estimate. Don't add `refreshInterval` for this: a re-run passes the
 same old figures and would make them look fresh.
 
 The panel's dollar figures are estimates at API list price (table and its date
-in `ascii/mods/ascii/prices.js`), never a bill: subscriptions aren't billed per token.
+in `ascii/mods/ascii/usage/prices.js`), never a bill: subscriptions aren't billed per token.
 
 ## License
 

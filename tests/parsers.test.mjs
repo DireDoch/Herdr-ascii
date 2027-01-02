@@ -8,8 +8,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as G from "../ascii/mods/ascii/git/read.js";
-import * as U from "../ascii/mods/ascii/usagedata.js";
-import * as S from "../ascii/mods/ascii/scenes.js";
+import * as U from "../ascii/mods/ascii/usage/usagedata.js";
 
 const F = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const read = (name) => readFileSync(F + name, "utf8");
@@ -85,26 +84,6 @@ test("format helpers", () => {
   assert.equal(U.spark([0, 5, 10]), " +@");
   assert.equal(U.windowLabel(300), "5h");
   assert.equal(U.windowLabel(10080), "7d");
-});
-
-test("scenes: every palette, any width, 7-bit, same size every time", () => {
-  for (const id of ["gothic", "gothic-dark", "gothic-light", "dungeon", "dungeon-light", "forest", "forest-dark", "crt", "crt-light", "ascii", "nope"]) {
-    const name = S.sceneFor(id);
-    assert.ok(name in S.SCENES, id);
-    for (const cols of [8, 40, 97, 200]) {
-      const rows = S.drawScene(name, cols, 7);
-      assert.equal(rows.length, 7);
-      for (const runs of rows) {
-        const line = runs.map((r) => r.text).join("");
-        assert.equal(line.length, Math.max(8, cols), `${name} ${cols}`);
-        assert.ok(/^[\x20-\x7e]*$/.test(line), `${name}: 7-bit only`);
-        for (const r of runs) if (r.anim) assert.ok(r.anim.every((f) => f.length === r.text.length), `${name}: frames keep width`);
-      }
-    }
-  }
-  assert.equal(S.sceneFor("gothic-light"), "church");
-  assert.equal(S.sceneFor("crt-dark"), "crt");
-  assert.equal(S.sceneFor("nope"), "dungeon");
 });
 
 test("claude: 5m/1h cache-write split, speed and inference geo from message.usage only", () => {
