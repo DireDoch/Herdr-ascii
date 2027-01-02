@@ -1,7 +1,7 @@
 // The pictures of scenes, made by Node instead of Herdr's own engine: over ten times
 // faster, and Herdr does nothing meanwhile. store.js runs it, and draws by itself where there
 // is no Node.
-//   node draw.mjs '{ folder, size, rects, jobs: [{ dir, key, scene, skin, palette, still }], keep?: [dir], most? }'
+//   node draw.mjs '{ folder, jobs: [{ dir, key, scene, size, rects, skin, palette, still }], keep?: [dir], most? }'
 // A folder holds one picture for good: its name comes from its key, and the key is written
 // last. Done already: left alone. With `most`, the oldest beyond that many go, `keep` never.
 import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, statSync, utimesSync, rmSync } from "node:fs";
@@ -9,9 +9,9 @@ import { join } from "node:path";
 import { plan, build } from "./build.js";
 import { sceneById } from "./index.js";
 
-const { folder, size, rects, jobs, keep = [], most } = JSON.parse(process.argv[2]);
+const { folder, jobs, keep = [], most } = JSON.parse(process.argv[2]);
 const read = (path) => { try { return readFileSync(path, "utf8"); } catch { return null; } };
-for (const { dir, key, scene, skin, palette, still } of jobs) {
+for (const { dir, key, scene, size, rects, skin, palette, still } of jobs) {
   const at = join(folder, dir), now = new Date();
   // Two of us may draw the same one: each writes its own files, then puts them in place.
   const put = (name, text) => { const path = join(at, name), own = `${path}.${process.pid}`; writeFileSync(own, text); renameSync(own, path); };

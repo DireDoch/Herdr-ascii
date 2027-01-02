@@ -91,6 +91,8 @@ export default class Stage extends View {
     const cell = p.cell * (k > 1.02 ? k : 1), c = p.clip;
     const actor = (a, l) => {
       const s = p.sprites[a.sprite], w = s.w * cell, h = s.h * cell, x = l.x * cell, y = l.y * cell, file = e.files[a.sprite];
+      // A small one made large shows a line along its edges: they stay out of sight.
+      if (s.soft) return div().absolute().left(x + 2).top(y + 2).w(w - 4).h(h - 4).overflow_hidden().opacity(l.alpha).child(image(file).absolute().left(-2).top(-2).w(w).h(h));
       if (!s.steps) return image(file).absolute().left(x).top(y).w(w).h(h).opacity(l.alpha);
       return div().absolute().left(x).top(y).w(w).h(h).overflow_hidden().opacity(l.alpha).child(image(file).absolute().left(0).top(-l.step * h).w(w).h(h * s.steps));
     };

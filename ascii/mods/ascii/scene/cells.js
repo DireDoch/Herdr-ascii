@@ -12,7 +12,7 @@ import { clamp, hash } from "./kit.js";
 import { GLYPHS } from "./glyphs.js";
 
 export const SW = 3, SH = 6; // samples in a cell; a cell is twice as high as wide, so samples are square
-export const M = { none: 0, sky: 1, star: 2, moon: 3, cloud: 4, wall: 5, edge: 6, window: 7, beam: 8, deck: 9, leaf: 10, ground: 11, lamp: 12, roof: 13 };
+export const M = { none: 0, sky: 1, star: 2, moon: 3, cloud: 4, wall: 5, edge: 6, window: 7, beam: 8, deck: 9, leaf: 10, ground: 11, lamp: 12, roof: 13, water: 14, sign: 15 };
 // Which part of a building an edge is.
 export const EDGE = { left: 1, top: 2, topLeft: 3, topRight: 4, right: 5 };
 
@@ -54,7 +54,7 @@ export function canvas(cols, rows) {
 
 // What wins a cell it shares, and from how many of its 18 samples. Anything else: the most.
 // The last ones give way to the trees in front of them.
-const CLAIMS = [[M.beam, 2], [M.roof, 3], [M.deck, 5], [M.lamp, 2]], BEHIND = [[M.star, 1], [M.window, 4], [M.edge, 3]];
+const CLAIMS = [[M.sign, 4], [M.beam, 2], [M.roof, 3], [M.deck, 5], [M.lamp, 2]], BEHIND = [[M.star, 1], [M.window, 4], [M.edge, 3]];
 
 // Cells in reading order, one object used again and again: { x, y, mat, ink, lum, part,
 // depth, cover (0..1), zones (where the material is, 18 of 0 or 1), lums (the samples' light),

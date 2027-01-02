@@ -11,6 +11,8 @@ export const SCENERY = 0.5; // the brightest of the scenery, from the background
 // 0 nothing is drawn and nothing moves. Panels: less than full is the person's choice to read less.
 export const LEVELS = [["full", 100], ["soft", 60], ["faint", 30], ["hidden", 0]];
 // What was saved -> a percentage. Names: as #24 saved them.
+// At that much of the panels or less, the scene is what one looks at.
+export const ALONE = 30;
 export function visibilityOf(saved) {
   const n = LEVELS.find(([name]) => name === saved)?.[1] ?? saved;
   return typeof n === "number" && Number.isFinite(n) ? Math.round(Math.max(0, Math.min(100, n))) : 100;

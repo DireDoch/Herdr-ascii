@@ -66,7 +66,9 @@ pane headers and the status bar 12px.
   hidden. The look picker's slider takes any value. One setting, `ascii.scenery`, in percent
   (`env/scenery.js`): a veil of ground over the scene, so text only gets easier to read.
   Beside it `V panels`, the same for everything over the scene (`ascii.panels`): less than full
-  is harder to read, by choice; the two buttons stay as they are, to come back.
+  is harder to read, by choice; the two buttons stay as they are, to come back. At faint or
+  less (`ALONE`, 30 %) the scene is what one looks at: it has the whole panel in full colour,
+  and Tokyo Night has another view made for that (`scenes/tokyo-bay.js`).
 - Buttons, and only they, are written in `action` (PALETTES.md); the choice in use among several
   is in the text colour, or filled with `action`.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):

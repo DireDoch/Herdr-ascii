@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SCENES, FALLBACK, sceneFor } from "../ascii/mods/ascii/scene/index.js";
+import { SCENES, ALONE, FALLBACK, sceneFor, aloneFor } from "../ascii/mods/ascii/scene/index.js";
 import { plan, look, looks, build, cellFor, MOST, MOST_LETTERS, SLOW, SOFT } from "../ascii/mods/ascii/scene/build.js";
 import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
@@ -11,21 +11,24 @@ import { PROFILES, profileFor } from "../ascii/mods/ascii/scene/profiles.js";
 import { MOTIONS, motionFor } from "../ascii/mods/ascii/scene/motion.js";
 import { SKINS } from "../ascii/mods/ascii/art.js";
 import { SCENERY } from "../ascii/mods/ascii/env/inks.js";
-import { place } from "../ascii/mods/ascii/env/layout.js";
+import { place, placeAlone } from "../ascii/mods/ascii/env/layout.js";
 import { completePalette, readTheme, contrast, mix } from "../ascii/mods/ascii/themecolors.js";
 
 const SIZES = [[1200, 675], [905, 540], [2540, 1380], [1500, 520], [760, 330], [905, 1300]];
 const omarchy = (name) => readTheme(readFileSync(new URL(`./fixtures/omarchy/${name}.toml`, import.meta.url), "utf8")).palette;
 const DARK = omarchy("tokyo-night"), LIGHT = omarchy("white");
-const all = [...Object.values(SCENES), FALLBACK];
-const planned = (scene, [width, height], palette = DARK, skin = "ascii") => plan(scene, { width, height }, place({ width, height }), palette, skin);
+// Seen alone, a scene has the whole panel: those made for it, and the common one.
+const ridgesAlone = { ...FALLBACK, id: "ridges, alone" }, alone = new Set([...Object.values(ALONE), ridgesAlone]);
+const all = [...Object.values(SCENES), FALLBACK, ...alone];
+const rectsOf = (scene, size) => (alone.has(scene) ? placeAlone : place)(size);
+const planned = (scene, [width, height], palette = DARK, skin = "ascii") => plan(scene, { width, height }, rectsOf(scene, { width, height }), palette, skin);
 const moving = all.filter((s) => !s.letters), lettered = all.filter((s) => s.letters), skins = Object.keys(PROFILES);
 const run = (work) => { let s, slices = 0; while (!(s = work.next()).done) slices++; return { ...s.value, slices }; };
 
 for (const scene of all) {
   test(`${scene.id}: the subject stands in the clear zone at every size`, () => {
     for (const size of SIZES) {
-      const { clear } = place({ width: size[0], height: size[1] }), { subject: s, cell } = planned(scene, size), slack = cell;
+      const clear = alone.has(scene) ? { x: 0, y: 0, w: size[0], h: size[1] } : place({ width: size[0], height: size[1] }).clear, { subject: s, cell } = planned(scene, size), slack = cell;
       assert.ok(s.w > 0 && s.h > 0 && s.x * cell >= clear.x - slack && s.y * cell >= clear.y - slack && (s.x + s.w) * cell <= clear.x + clear.w + slack && (s.y + s.h) * cell <= clear.y + clear.h + slack, `${size}: ${JSON.stringify(s)}`);
     }
   });
@@ -39,7 +42,7 @@ for (const scene of all) {
       }
       assert.ok((scene.letters ? p.cols * p.rows <= MOST_LETTERS * 1.05 : p.w * p.h <= MOST * 1.05) && slices > 20);
       const px = Object.values(p.sprites).reduce((n, s) => n + s.w * s.h * (s.steps ?? 1) * (s.soft ? SOFT ** 2 : 1), 0) * p.cell ** 2;
-      assert.ok(px <= Math.max(500_000, size[0] * size[1]), `${size}: sprites hold ${Math.round(px / 1000)}k px`);
+      assert.ok(px <= Math.max(500_000, size[0] * size[1]) * (alone.has(scene) ? 1.25 : 1), `${size}: sprites hold ${Math.round(px / 1000)}k px`);
     }
   });
 
@@ -130,6 +133,15 @@ test("a scene with actors stays calm under text too, day and night", () => {
   }
 });
 
+test("seen alone, a scene leaves nothing calm: one light from edge to edge, more of it on the moon's side", () => {
+  for (const scene of alone) for (const size of SIZES) { const { clip, cell } = planned(scene, size); assert.ok(clip.x === 0 && clip.y === 0 && clip.w * cell >= size[0] - 1 && clip.h * cell >= size[1] - 1, `${scene.id} ${size}`); }
+  const { s } = samples(ALONE["tokyo-night"], SIZES[1]); let left = 0, right = 0, signs = 0;
+  for (let i = 0; i < s.lum.length; i++) { if (i % s.W < s.W / 2) left += s.lum[i]; else right += s.lum[i]; if (s.mat[i] === M.sign) signs++; }
+  assert.ok(left > right * 1.1, `${left} ${right}`);
+  assert.ok(signs > 0 && signs < s.lum.length * 0.05, `signs: ${signs / s.lum.length}`);
+  assert.equal(aloneFor(SCENES["tokyo-night"]), ALONE["tokyo-night"]); assert.equal(aloneFor(FALLBACK), FALLBACK);
+});
+
 test("one score for every skin: the same things, at the same place and time", () => {
   assert.deepEqual(Object.keys(MOTIONS).sort(), [...skins].sort());
   for (const scene of lettered) for (const size of SIZES) {
@@ -194,10 +206,10 @@ test("tools: the cell grows with the panel; rare events stay in their slot; nois
 
 test("Node's pictures are those Herdr would draw; done ones stay, old ones go", async () => {
   const { execFileSync } = await import("node:child_process"), { mkdtempSync, mkdirSync, writeFileSync, utimesSync, readFileSync: read, readdirSync, statSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
-  const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height }, rects = place(size);
-  const draw = (jobs, more) => execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, size, rects, jobs, ...more })]);
+  const folder = mkdtempSync(join(tmpdir(), "scene-")), [width, height] = SIZES[1], size = { width, height };
+  const draw = (jobs, more) => execFileSync("node", [new URL("../ascii/mods/ascii/scene/draw.mjs", import.meta.url).pathname, JSON.stringify({ folder, jobs, ...more })]);
   try {
-    const jobs = all.flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/-/g, ""), key: `${scene.id} ${skin}`, scene: scene.id, skin, palette: DARK, still: false })));
+    const jobs = all.filter((x) => x !== ridgesAlone).flatMap((scene) => ["ascii", "dos"].map((skin) => ({ dir: `${scene.id}${skin}`.replace(/-/g, ""), key: `${scene.id} ${skin}`, scene: scene.id, size, rects: rectsOf(scene, size), skin, palette: DARK, still: false })));
     draw(jobs);
     for (const { dir, key, scene, skin } of jobs) {
       const p = planned(all.find((s) => s.id === scene), SIZES[1], DARK, skin), made = run(build(p)), at = (name) => read(join(folder, dir, name), "utf8");

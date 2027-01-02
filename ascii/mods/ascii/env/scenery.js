@@ -6,7 +6,6 @@ import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import Stage from "../scene/stage.js";
 import { wanted, early, lastSize } from "../scene/store.js";
-import { place } from "./layout.js";
 import { PANELS, animated, panelMode, panelTab, switchPanelMode } from "../panels.js";
 import { skin, tellPicked } from "../skins.js";
 import { button, cell, rest } from "./frame.js";
@@ -73,8 +72,8 @@ export class Scenery {
   feed(fresh) {
     if (!this.sized || early() || window()?.visible === false || (front && front !== this) || !this.shown()) return null;
     const at = Date.now(), n = shown("scenery");
-    if (fresh || !this.art || at - this.art.at > 500) this.art = { at, ...wanted(this.size) };
-    return { ...this.art, size: this.size, rects: place(this.size), skin: skin().id, still: !animated(), veil: n < 100 && veilOf(this.inks().ground, n), hidden: n === 0 };
+    if (fresh || !this.art || at - this.art.at > 500 || this.art.size !== this.size) this.art = { at, ...wanted(this.size) };
+    return { ...this.art, skin: skin().id, still: !animated(), veil: n < 100 && veilOf(this.inks().ground, n), hidden: n === 0 };
   }
 }
 
