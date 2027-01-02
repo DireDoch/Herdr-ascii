@@ -31,6 +31,8 @@ function ascii(c, t, out) {
     case M.roof: out.ch = c.part ? eave(c.zones) : "="; break;
     case M.leaf: if (c.lum > 0.085) { out.ch = c.lum > 0.17 ? "&%8@"[hash(c.x, c.y, 2) * 4 | 0] : "%"; out.fg = lit(c, t, 1, 0.03); } break;
     case M.ground: out.ch = "_"; out.fg = lit(c, t, 1, 0.05); break;
+    case M.water: out.ch = c.lum > 0.5 ? "=" : c.lum > 0.24 ? "~" : hash(c.x, c.y, 6) > 0.75 ? "-" : " "; out.fg = lit(c, t, 1, 0.1); break;
+    case M.sign: out.ch = "%#H8"[c.y % 4]; out.fg = lit(c, t, 1, 0.1); break;
     case M.sky: if (c.lum > 0.16 && bayer(c.x, c.y) < (c.lum - 0.14) * 1.6) { out.ch = "."; out.fg = lit(c, t, 1.2, 0.05); }
   }
 }
@@ -58,6 +60,8 @@ function tui(c, t, out) {
     case M.roof: out.ch = c.part ? gable(c.zones) : "━"; break;
     case M.leaf: if (c.lum > 0.085) { out.ch = c.lum > 0.17 ? "▴" : "△"; out.fg = lit(c, t, 1, 0.03); } break;
     case M.ground: out.ch = "─"; out.fg = lit(c, t, 1, 0.1); break;
+    case M.water: out.ch = c.lum > 0.3 ? "━" : c.lum > 0.16 ? "─" : hash(c.x, c.y, 6) > 0.75 ? "·" : " "; out.fg = lit(c, t, 1, 0.1); break;
+    case M.sign: out.ch = "▪═▪□"[c.y % 4]; out.fg = lit(c, t, 1, 0.1); out.bg = t.ink(c.ink, 0.25); break;
     case M.sky: if (c.x % 4 === 0 && c.y % 2 === 0 && c.lum > 0.1) { out.ch = "·"; out.fg = lit(c, t, 0.9, 0.05); }
   }
 }
@@ -79,6 +83,8 @@ function dos(c, t, out) {
     case M.roof: out.ch = c.part ? chunk(c.zones) : "▄"; out.fg = lit(c, t, 0.9, 0.1); break;
     case M.leaf: out.ch = c.lum > 0.17 ? "▒" : "░"; out.fg = c.lum > 0.17 ? t.shade(p.green, 0.3) : t.shade(p.blue, 0.16); break;
     case M.ground: out.ch = "▄"; out.fg = t.shade(p.blue, 0.16); break;
+    case M.water: out.ch = c.lum > 0.5 ? "▀" : c.lum > 0.26 ? "▒" : c.lum > 0.12 ? "░" : " "; out.fg = lit(c, t, 0.9, 0.15); out.bg = t.shade(p.blue, 0.16); break;
+    case M.sign: out.ch = "█▓█▀"[c.y % 4]; out.fg = lit(c, t, 1, 0.1); break;
     case M.sky: out.ch = halftone(SHADES, clamp((c.lum - 0.1) * 1.1), c.x, c.y); out.fg = t.ink(c.ink, 0.34);
   }
 }
@@ -89,11 +95,11 @@ function sixteen(p) {
   return (hex) => { const v = parts(hex); let win = all[0][0], least = Infinity; for (const [c, q] of all) { const d = (v[0] - q[0]) ** 2 * 0.9 + (v[1] - q[1]) ** 2 * 1.3 + (v[2] - q[2]) ** 2 * 0.8; if (d < least) { least = d; win = c; } } return win; };
 }
 
-// ---- CRT: one phosphor; only what burns (the tower, warm windows, lamps) keeps its colour.
+// ---- CRT: one phosphor; only what burns (the tower, warm windows, lamps, signs) keeps its colour.
 const TUBE = ramp("·•○◉●"), HAZE = ramp("·•○◉", true), wire = matcher("/\\|-=X+"), DOTS = ["▪", "-", "•", "▪", "="];
 const warm = (hex) => { const [r, , b] = parts(hex); return r > b + 20; };
 function crt(c, t, out) {
-  const ink = t.color(c.ink), hot = (c.mat === M.beam || c.mat === M.deck || c.mat === M.lamp || c.mat === M.window) && warm(ink), on = (k, least) => t.shade(hot ? ink : t.p.cyan, least + c.lum * k);
+  const ink = t.color(c.ink), hot = (c.mat === M.beam || c.mat === M.deck || c.mat === M.lamp || c.mat === M.window || c.mat === M.water) && warm(ink), on = (k, least) => t.shade(hot ? ink : t.p.cyan, least + c.lum * k);
   out.fg = on(0.9, 0.2);
   switch (c.mat) {
     case M.beam: out.ch = c.part === 9 ? "|" : wire(c.zones); break;
@@ -107,6 +113,8 @@ function crt(c, t, out) {
     case M.roof: out.ch = c.part ? wire(c.zones) : "="; out.fg = on(1, 0.3); break;
     case M.leaf: if (c.lum > 0.085) { out.ch = c.lum > 0.17 ? ":" : "·"; out.fg = on(0.9, 0.02); } break;
     case M.ground: out.ch = "-"; out.fg = on(1, 0.05); break;
+    case M.water: out.ch = c.lum > 0.5 ? "=" : c.lum > 0.2 ? "-" : hash(c.x, c.y, 6) > 0.75 ? "·" : " "; out.fg = on(0.8, 0.15); break;
+    case M.sign: out.ch = "●"; out.fg = t.shade(ink, 1); break;
     case M.sky: if (c.lum > 0.15 && bayer(c.x, c.y) < (c.lum - 0.12) * 1.6) { out.ch = "·"; out.fg = on(1, 0.03); }
   }
 }
@@ -128,6 +136,8 @@ function rogue(c, t, out) {
     case M.lamp: out.ch = c.part === 1 ? "!" : h > 0.6 ? "@" : "i"; out.fg = flat(1); break;
     case M.roof: out.ch = "^"; out.fg = flat(0.9); break;
     case M.leaf: if (c.lum > 0.17) { out.ch = h > 0.5 ? "&" : "T"; out.fg = t.shade(t.p.green, 0.5); } else if (h > 0.82) { out.ch = "\""; out.fg = t.shade(t.p.green, 0.25); } break;
+    case M.water: if (c.lum > 0.14 || h > 0.8) { out.ch = "~"; out.fg = flat(0.25 + c.lum * 0.7); } break;
+    case M.sign: out.ch = "$"; out.fg = flat(1); break;
     case M.ground: if (h > 0.5) { out.ch = h > 0.9 ? "," : "."; out.fg = flat(0.3); }
   }
 }

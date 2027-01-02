@@ -38,3 +38,6 @@ export function place({ width, height, detail = false, expanded = false }) {
   }
   return out;
 }
+
+// The same for a scene seen alone: it has the whole panel, edge to edge.
+export const placeAlone = ({ width, height }) => ({ view: { x: GAP, y: GAP, w: width - 2 * GAP, h: height - 2 * GAP } });

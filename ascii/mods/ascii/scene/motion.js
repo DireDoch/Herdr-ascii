@@ -59,7 +59,7 @@ const ascii = {
     hero: sprite(art(["\\o/"], p.bright_foreground)), beast: sprite(art(["/^{}^\\"], p.red), art(["\\_{}_/"], p.red)), bolt: sprite(art(["<-"], p.yellow), art(["<="], p.yellow)), wreck: sprite(art(["%;"], p.red)),
     light: sprite(art(["(*)"], p.red)), walker: sprite(art(["o-"], p.yellow), art(["o="], p.yellow)),
   }),
-  wind: (x, w, v, hole, n) => Array.from({ length: Math.ceil(v.h / 2) }, (_, i) => hole(x - i + Math.floor(hash(i, n, 4) * 9), v.y + i * 2, w - 7 + Math.floor(hash(i, n, 3) * 12), 2)),
+  wind: (x, w, v, hole, n) => { const high = Math.max(2, Math.ceil(v.h / 20)); return Array.from({ length: Math.ceil(v.h / high) }, (_, i) => hole(x - i + Math.floor(hash(i, n, 4) * 9), v.y + i * high, w - 7 + Math.floor(hash(i, n, 3) * 12), high)); },
   lamp: (x, y, w, hole) => [hole(x, y, w, 1)],
 };
 
@@ -100,7 +100,8 @@ const dos = {
   // Tiles of 6 x 3, every other row a tile ahead; a row over the next, or a seam shows.
   wind(x, w, v, hole) {
     const out = [], x0 = Math.floor((x - 6) / 6) * 6;
-    for (let y = v.y, r = 0; y < v.y + v.h; y += 3, r++) out.push(hole(x0 + (r & 1 ? 6 : 0), y, Math.round(w / 6) * 6 + 6, 4));
+    const high = 3 * Math.ceil(v.h / 60);
+    for (let y = v.y, r = 0; y < v.y + v.h; y += high, r++) out.push(hole(x0 + (r & 1 ? 6 : 0), y, Math.round(w / 6) * 6 + 6, high + 1));
     return out;
   },
   lamp: (x, y, w, hole) => [hole(x, y, w, 2)],
@@ -167,7 +168,7 @@ export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
     return { pic, x, y, w: s.w, h: s.h, step: (step % s.steps.length) + (open ? 0 : s.steps.length), dx: 0, dy: 0, a: 1 };
   };
   // The climb, in turns: up to the deck, the beast crosses the sky, one bolt, back down.
-  const foot = v.y + v.h - 1, post = tower ? Math.max(v.y + 3, Math.min(foot, ...decks.map((d) => d.y)) - 1) : 0, up = foot - post;
+  const foot = Math.min(v.y + v.h, street ?? Infinity) - 1, post = tower ? Math.max(v.y + 3, Math.min(foot, ...decks.map((d) => d.y)) - 1) : 0, up = foot - post;
   const reach = tower ? Math.max(6, Math.min(16, tower.x - v.x - 8)) : 0, way = tower ? Math.max(1, Math.ceil((tower.x - reach - v.x) / 2)) : 0, shoot = Math.max(up, 4 + way) + 3, hit = shoot + Math.ceil(reach / 3), down = hit + 5, CLIMB = down + up + 50;
   function climb(n) {
     const row = n < up ? foot - n : n < down ? post : post + n - down, out = [];
@@ -197,7 +198,7 @@ export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
     if (k < BLOW) out.push(...skin.wind(v.x - W + Math.round(((v.w + 2 * W) * k) / BLOW), W, v, hole, Math.floor(t / WIND) % 5));
     else { const n = Math.floor(t / WIND); if (n & 1) out.push(...scan(k - BLOW, n % 7)); else if (FRAME) out.push(...focus(k - BLOW)); }
     if (tower) {
-      for (let y = v.y + v.h - 1; y >= tower.tip; y--) if (mod(y + u, 8) === 0) { const w = tower.half(y) + 1; out.push(...skin.lamp(tower.x - w, y, 2 * w + 1, hole)); }
+      for (let y = foot; y >= tower.tip; y--) if (mod(y + u, 8) === 0) { const w = tower.half(y) + 1; out.push(...skin.lamp(tower.x - w, y, 2 * w + 1, hole)); }
       for (const d of decks) out.push(hole(d.x, d.y, Math.min(d.w, (u >> 1) % (d.w + 8)), d.h));
       if ((t >> 3) & 1) out.push(put("light", tower.x - 1, Math.max(v.y, tower.tip - 1)));
       out.push(...climb(Math.floor(t / TURN) % CLIMB));

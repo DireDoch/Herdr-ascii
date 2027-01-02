@@ -24,6 +24,10 @@ _Avoid_: luminosité, opacité
 À quel point on voit ce qui est posé sur la scène, de 0 à 100 % ; une seule valeur pour tous les panneaux.
 _Avoid_: luminosité, premier plan
 
+**Scène vue seule** :
+La scène quand les panneaux sont discrets ou cachés : en couleurs vives partout, et avec sa propre composition si elle en a une.
+_Avoid_: plein écran, recadrage
+
 **Couleur d'action** :
 La couleur réservée à ce qu'on peut presser, propre à chaque thème.
 _Avoid_: accent
