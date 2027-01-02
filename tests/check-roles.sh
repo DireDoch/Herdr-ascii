@@ -16,14 +16,15 @@ for role in sidebar tabs status pane picker sort games git:tree git:diff git:cha
   r=${role%%:*}; mode=${role#*:}
   [ "$mode" = stale ] && cp "$tmp/demo-stale.js" "$tmp/ascii/demo.js"
   sed -i "s/return p.role ??/return \"$r\" ??/" "$tmp/ascii/main.js"
+  grep -q "return \"$r\" ??" "$tmp/ascii/main.js" || { echo "x main.js no longer picks its part with 'return p.role ??': nothing would be checked" >&2; exit 1; }
   # git:<box>: the tree with that box open (search typed). git:diff: a commit's diff, enlarged.
-  cat >> "$tmp/ascii/env/environment.js" <<JS
+  cat >> "$tmp/ascii/git/environment.js" <<JS
 import { demoGit } from "../demo.js";
 const box = ["help", "branches", "search", "stashes"].includes("$mode") ? { ...K.openBox("$mode"), query: "$mode" === "search" ? "login" : "" } : null;
 Environment.prototype.demo = function () { demoGit.call(this, "$mode" === "changes" ? "changes" : "tree", box, "$mode" === "diff"); };
 JS
-  cat >> "$tmp/ascii/usage.js" <<'JS'
-import { demoUsage } from "./demo.js";
+  cat >> "$tmp/ascii/usage/usage.js" <<'JS'
+import { demoUsage } from "../demo.js";
 Usage.prototype.demo = demoUsage;
 JS
   # The Images panel on a page of a document, and on a file it can't show.
@@ -34,7 +35,7 @@ Viewer.prototype.demo = function () {
   else this.pic = { image: "icons/claude.svg", w: 600, h: 800, page: 2, pages: 3, vector: true };
 };
 JS
-  cat >> "$tmp/ascii/budgetstate.js" <<'JS'
+  cat >> "$tmp/ascii/usage/budgetstate.js" <<'JS'
 { const w = (p) => periodWindow(p), now = Date.now();
   DEMO.config = { amount: 1e7 };
   DEMO.spaces = [{ id: "s-ok", name: "web", folders: ["/w"] }, { id: "s-near", name: "api", folders: ["/a"] }, { id: "s-over", name: "docs", folders: ["/d"] }];

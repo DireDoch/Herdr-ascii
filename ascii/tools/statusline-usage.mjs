@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, unlinkSync } from "
 import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
-import { claudeLimitsPath, statusLineLimits, until } from "../mods/ascii/usagedata.js";
+import { claudeLimitsPath, statusLineLimits, until } from "../mods/ascii/usage/usagedata.js";
 
 const CHAIN_TIMEOUT = 5000;
 

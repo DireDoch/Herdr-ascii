@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, renameSync
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
+import { H } from "./herdr.mjs";
 
 export const colors = (o) => Object.entries(o).map(([k, v]) => `${k} = "${v}"`).join("\n") + "\n";
 export const NORD = colors({ background: "#2e3440", foreground: "#d8dee9", accent: "#81a1c1" });
@@ -22,13 +23,8 @@ export function machine({ omarchy = true } = {}) {
     home: () => home, appHome: () => app,
     exec: (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { env: { PATH: process.env.PATH, HOME: home, OMARCHY_PATH: join(root, "omarchy") } },
       (e, stdout, stderr) => (e && typeof e.code !== "number" ? no(e) : ok({ code: e?.code ?? 0, stdout, stderr })))),
-    readTextFile: async (path) => { reads.push(path); return existsSync(path) ? readFileSync(path, "utf8") : null; },
-    // Like Herdr's: refuses a stale snapshot.
-    writeTextFile: async (path, text, expected) => {
-      if ((existsSync(path) ? readFileSync(path, "utf8") : null) !== expected) throw new Error("stale snapshot");
-      writeFileSync(path, text);
-      return null;
-    },
+    readTextFile: async (path) => { reads.push(path); return H.readTextFile(path); },
+    writeTextFile: H.writeTextFile,
     // Like Herdr's: one promise per change, with cancel().
     watchFolder: (dir) => {
       let done, w;

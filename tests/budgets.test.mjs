@@ -1,8 +1,8 @@
-// Space token budgets: pure logic from ascii/mods/ascii/budgets.js. `node --test tests/`.
+// Space token budgets: pure logic from ascii/mods/ascii/usage/budgets.js. `node --test tests/`.
 // Times are built with local Date constructors so the tests hold in any TZ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as B from "../ascii/mods/ascii/budgets.js";
+import * as B from "../ascii/mods/ascii/usage/budgets.js";
 
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 
@@ -152,7 +152,7 @@ test("warning text: says space, percent, tokens, period", () => {
   assert.match(m.body, /this week/);
 });
 
-import { SKINS } from "../ascii/mods/ascii/art.js";
+import { SKINS } from "../ascii/mods/ascii/base/art.js";
 const skinBar = (id) => SKINS.find((s) => s.id === id).bar;
 
 test("bar: every skin draws exactly width cells between its brackets", () => {

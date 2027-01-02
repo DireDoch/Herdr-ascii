@@ -9,11 +9,11 @@ import { now, wave, noise } from "../ascii/mods/ascii/scene/kit.js";
 import { canvas, cells, read, calm, M } from "../ascii/mods/ascii/scene/cells.js";
 import { PROFILES, profileFor } from "../ascii/mods/ascii/scene/profiles.js";
 import { MOTIONS, motionFor } from "../ascii/mods/ascii/scene/motion.js";
-import { SKINS } from "../ascii/mods/ascii/art.js";
-import { catAt } from "../ascii/mods/ascii/scenes/tokyo-window.js";
-import { SCENERY } from "../ascii/mods/ascii/env/inks.js";
-import { place, placeAlone } from "../ascii/mods/ascii/env/layout.js";
-import { completePalette, readTheme, contrast, mix } from "../ascii/mods/ascii/themecolors.js";
+import { SKINS } from "../ascii/mods/ascii/base/art.js";
+import { catAt } from "../ascii/mods/ascii/scene/scenes/tokyo-window.js";
+import { SCENERY } from "../ascii/mods/ascii/base/inks.js";
+import { place, placeAlone } from "../ascii/mods/ascii/base/layout.js";
+import { completePalette, readTheme, contrast, mix } from "../ascii/mods/ascii/base/themecolors.js";
 
 const SIZES = [[1200, 675], [905, 540], [2540, 1380], [1500, 520], [760, 330], [905, 1300]];
 const omarchy = (name) => readTheme(readFileSync(new URL(`./fixtures/omarchy/${name}.toml`, import.meta.url), "utf8")).palette;

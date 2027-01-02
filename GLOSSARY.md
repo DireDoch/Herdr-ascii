@@ -38,6 +38,10 @@ Ce qui reste devant tout ce qui bouge dans une scène : la personne à la fenêt
 La couleur réservée à ce qu'on peut presser, propre à chaque thème.
 _Avoid_: accent
 
+**Vignette** :
+La scène d'un thème en petit et fixe, sur sa carte dans le sélecteur ; la même scène que dans les panneaux.
+_Avoid_: aperçu, bandeau
+
 **Sujet** :
 L'élément d'une scène qui doit rester reconnaissable et visible (la tour, les grenouilles).
 
@@ -81,3 +85,7 @@ La version animée d'un fichier, préparée hors de Herdr quand il ne sait pas l
 
 **Panneau de détail** :
 Le cadre qui montre ce qui est sélectionné dans la liste ; il peut s'agrandir pour lire un diff.
+
+**Relevé** :
+Ce que les agents ont consommé, lu une seule fois dans leurs journaux locaux pour Usage et pour les budgets ; il dit s'il est partiel.
+_Avoid_: scan, statistiques

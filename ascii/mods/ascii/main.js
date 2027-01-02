@@ -3,17 +3,17 @@
 // the big panels (git: the Git environment, usage, viewer: Images) come as overlays or mod tabs with their role.
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
-import Sidebar from "./sidebar.js";
-import Tabs from "./tabs.js";
-import Status from "./status.js";
-import Pane from "./pane.js";
-import Picker from "./picker.js";
-import Sort from "./sort.js";
-import Environment from "./env/environment.js";
-import Usage from "./usage.js";
-import Games from "./games.js";
+import Sidebar from "./bar/sidebar.js";
+import Tabs from "./bar/tabs.js";
+import Status from "./bar/status.js";
+import Pane from "./bar/pane.js";
+import Picker from "./picker/picker.js";
+import Sort from "./bar/sort.js";
+import Environment from "./git/environment.js";
+import Usage from "./usage/usage.js";
+import Games from "./games/games.js";
 import Viewer from "./view/viewer.js";
-import Budgets from "./budgetpanel.js";
+import Budgets from "./usage/budgetpanel.js";
 
 const PARTS = { sidebar: Sidebar, tabs: Tabs, status: Status, pane: Pane, picker: Picker, sort: Sort, git: Environment, usage: Usage, games: Games, budgets: Budgets, viewer: Viewer };
 

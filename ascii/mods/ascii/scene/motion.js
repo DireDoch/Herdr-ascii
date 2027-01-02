@@ -31,7 +31,7 @@
 //   wind(x, w, v, hole, n) what it shows of `alt` while a wind w wide stands at x
 //   lamp(x, y, w, hole)    the same for a light on the tower, w wide at row y
 // Pure: a beat always gives the same picture. Node-tested.
-import { mix } from "../themecolors.js";
+import { mix } from "../base/themecolors.js";
 import { hash } from "./kit.js";
 import { M } from "./cells.js";
 

@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { place, PAD } from "../ascii/mods/ascii/env/layout.js";
-import * as K from "../ascii/mods/ascii/env/keys.js";
-import * as W from "../ascii/mods/ascii/env/rows.js";
-import { inks, actionOf, SCENERY, LEVELS, visibilityOf, nextVisibility, levelName, veilOf } from "../ascii/mods/ascii/env/inks.js";
-import { apart, contrast, lab, mix, readTheme } from "../ascii/mods/ascii/themecolors.js";
+import { place, PAD } from "../ascii/mods/ascii/base/layout.js";
+import * as K from "../ascii/mods/ascii/base/keys.js";
+import * as W from "../ascii/mods/ascii/git/rows.js";
+import { inks, actionOf, SCENERY, LEVELS, visibilityOf, nextVisibility, levelName, veilOf } from "../ascii/mods/ascii/base/inks.js";
+import { apart, contrast, lab, mix, readTheme } from "../ascii/mods/ascii/base/themecolors.js";
 import { createGraph } from "../ascii/mods/ascii/git/graph.js";
 import * as R from "../ascii/mods/ascii/git/read.js";
 import { repo } from "./git-repo.mjs";

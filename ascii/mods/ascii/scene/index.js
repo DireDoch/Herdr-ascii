@@ -1,8 +1,8 @@
 // Which scene goes with a theme. Adding one: a file in scenes/, a line here. Pure.
-import tokyoNight from "../scenes/tokyo-night.js";
-import tokyoBay from "../scenes/tokyo-bay.js";
-import { tokyoWindow, tokyoWindowCat } from "../scenes/tokyo-window.js";
-import still from "../scenes/ridges.js";
+import tokyoNight from "./scenes/tokyo-night.js";
+import tokyoBay from "./scenes/tokyo-bay.js";
+import { tokyoWindow, tokyoWindowCat } from "./scenes/tokyo-window.js";
+import still from "./scenes/ridges.js";
 
 export const SCENES = { "tokyo-night": tokyoNight };
 export const FALLBACK = still;

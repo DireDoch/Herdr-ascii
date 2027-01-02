@@ -20,7 +20,7 @@ Every combination works: 5 skins × 5 palettes × 2 modes = 50, all checked by
 
 One meaning per colour, the same in every palette, so a mod written against the roles
 follows every palette and both modes. Mods read them with `rolesFor(theme())` from
-`mods/ascii/skins.js` (`PALETTE_ROLES` there holds these descriptions).
+`mods/ascii/ui/draw.js` (`PALETTE_ROLES` there holds these descriptions).
 
 | role | Herdr colour | used for |
 |---|---|---|

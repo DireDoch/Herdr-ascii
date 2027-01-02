@@ -1,21 +1,22 @@
 // The pictures of scenes on disk, and what Herdr has of them in memory. One folder a picture,
-// named after what it shows, next to the mod (writing inside it would reload it). Shared by
-// the scene on screen (stage.js) and what gets it ready (ahead.js).
+// named after what it shows, next to the mod (writing inside it would reload it). Who wants one
+// (the scene on screen, stage.js; what gets it ready, ahead.js; the theme cards) asks ready()
+// or cards(): a picture is drawn once however many ask.
 import { image } from "gpui-kit";
 import { appHome, exec, readTextFile, writeTextFile, shared, setShared, theme } from "herdr";
 import { plan, build } from "./build.js";
 import { PROFILES } from "./profiles.js";
 import { VIEWS, sceneFor, aloneFor } from "./index.js";
-import { place, placeAlone } from "../env/layout.js";
-import { ALONE, visibilityOf } from "../env/inks.js";
-import { chosen, library } from "../themes.js";
-import { completePalette, paletteFromHerdr } from "../themecolors.js";
-import { animated, panelMode } from "../panels.js";
-import { skin } from "../skins.js";
+import { place, placeAlone } from "../base/layout.js";
+import { ALONE, visibilityOf } from "../base/inks.js";
+import { chosen, library } from "../themes/themes.js";
+import { completePalette, paletteFromHerdr } from "../base/themecolors.js";
+import { panelMode } from "../ui/panels.js";
+import { animations, skin } from "../ui/look.js";
 
 const FOLDER = "mods/ascii-scene", VERSION = 9; // VERSION: up when kit.js or a scene draws differently
-const SLICE = 7, REST = 5, MOST = 120; // ms: work, pause; folders kept
-export const LOAD = 450; // ms Herdr may take to read pictures
+const SLICE = 7, REST = 5, MOST = 160; // ms: work, pause; folders kept
+const LOAD = 450; // ms Herdr may take to read pictures
 // ---- what to show
 
 // Herdr just started and the themes are still being read: any scene would be the wrong one.
@@ -31,12 +32,12 @@ const framed = (scene, size, alone) => ({ scene: alone ? aloneFor(scene, viewOf(
 // now. alone: the panels are faint or hidden, so nothing of it need be calm.
 export function wanted(size) {
   const t = chosen();
-  return { ...framed(sceneFor(t), size, visibilityOf(shared("ascii.panels")) <= ALONE), palette: completePalette(t?.palette ?? {}) ?? paletteFromHerdr(theme()), skin: skin().id, still: !animated() };
+  return { ...framed(sceneFor(t), size, visibilityOf(shared("ascii.panels")) <= ALONE), palette: completePalette(t?.palette ?? {}) ?? paletteFromHerdr(theme()), skin: skin().id, still: !animations() };
 }
 const textHash = (s, h = 5381) => { for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const hashes = new WeakMap(); // a palette -> its hash: asked at every beat
 const paletteHash = (p) => { let h = hashes.get(p); if (!h) hashes.set(p, h = textHash(JSON.stringify(p))); return h; };
-const lookOf = (f) => [VERSION, f.scene.id, paletteHash(f.palette), f.scene.letters ? f.skin : "", f.still ? "still" : "live", f.alone ? "alone" : ""].join(" ");
+const lookOf = (f) => [VERSION, f.scene.id, paletteHash(f.palette), f.scene.letters ? f.skin : "", f.still ? "still" : "live", f.card ? "card" : f.alone ? "alone" : ""].join(" ");
 export const keyOf = (f) => `${lookOf(f)} ${Math.round(f.size.width)} ${Math.round(f.size.height)}`;
 const dirOf = (key) => textHash(key) + textHash(key, 52711);
 const pathOf = (name) => `${appHome()}/${FOLDER}/${name}`;
@@ -51,7 +52,7 @@ export function keepSize(size) {
 // ---- what is in memory: key -> entry
 
 const loaded = new Map();
-export const load = (entry) => loaded.set(entry.key, entry);
+const load = (entry) => loaded.set(entry.key, entry);
 // That very picture, else the same one at another size.
 export function inMemory(f, key = keyOf(f)) {
   const exact = loaded.get(key);
@@ -77,7 +78,7 @@ async function put(name, text) {
 
 // Its pictures, on disk when this settles: { key, look, dir, plan, still, files }, or null when
 // go() said to stop.
-export async function make(cx, f, go) {
+async function make(cx, f, go) {
   const { key, dir, ...job } = jobOf(f), p = plan(f.scene, f.size, f.rects, f.palette, f.skin), names = f.still ? [] : Object.keys(p.sprites);
   const entry = { key, dir, look: lookOf(f), plan: p, still: f.still, width: f.size.width, height: f.size.height, files: Object.fromEntries(names.map((n, i) => [n, `${FOLDER}/${dir}/${i}.svg`])) };
   if ((await readTextFile(pathOf(`${dir}/key.txt`))) === key || (await node(f, [{ key, dir, ...job }]))) return go() ? entry : null;
@@ -91,12 +92,54 @@ export async function make(cx, f, go) {
   return go() ? entry : null;
 }
 
+// The same, drawn by the first who asks: the others wait for it. drawn(entry): it is on disk, put
+// it somewhere on screen so that Herdr reads it; settles once that is done. null: go() said to
+// stop. A view that closes takes its tasks with it without a word, so the one who draws says
+// it is there (at) and another takes over when it no longer does.
+const jobs = new Map(), BREATH = 200, DEAD = 1500; // ms: between two signs of life; without one
+export async function ready(cx, f, go, drawn) {
+  const key = keyOf(f);
+  let entry = loaded.get(key);
+  while (!entry) {
+    if (!go()) return null;
+    const other = jobs.get(key);
+    if (other && Date.now() - other.at < DEAD) { await cx.sleep(50); entry = other.entry; continue; }
+    const job = { at: Date.now(), entry: null, over: false };
+    jobs.set(key, job);
+    cx.spawn(async (cx) => { while (!job.over) { job.at = Date.now(); await cx.sleep(BREATH); } });
+    try { entry = job.entry = await make(cx, f, () => jobs.get(key) === job && go()); }
+    finally { job.over = true; if (jobs.get(key) === job) jobs.delete(key); }
+    if (!entry) return null;
+  }
+  drawn(entry);
+  if (!loaded.has(key)) { await cx.sleep(LOAD); load(entry); }
+  return go() ? entry : null;
+}
+
+// ---- the theme cards: the theme's scene, small and still
+
+// Drawn at twice its size on screen; the card shows a band of it, from `top`.
+const CARD = { width: 600, height: 200 };
+export const CARD_PICTURE = { w: CARD.width / 2, h: CARD.height / 2, top: 20 };
+function cardOf(theme, skin) {
+  const palette = completePalette(theme.palette ?? {});
+  return palette && { scene: sceneFor(theme), size: CARD, rects: placeAlone(CARD), palette, skin, still: true, card: true };
+}
+// What a theme's card shows -> its picture's path, which cards() has drawn.
+export const cardPicture = (theme, skin) => { const f = cardOf(theme, skin); return f && `${FOLDER}/${dirOf(keyOf(f))}/front.svg`; };
+// Settles when all are on disk.
+export async function cards(cx, themes, skin, go) {
+  const all = themes.map((t) => cardOf(t, skin)).filter(Boolean);
+  if (await node(all[0], all.map(jobOf))) return;
+  for (const f of all) { if (!go()) return; await make(cx, f, go); }
+}
+
 // On disk before they are asked for: the other way to see this one, this theme in every skin,
 // then every theme there is.
 export function makeOthers(f) {
   const t = chosen(), all = [{ ...f, ...framed(sceneFor(t), f.size, !f.alone) }, ...Object.keys(PROFILES).map((skin) => ({ ...f, skin })), ...library().all().flatMap((t) => { const palette = completePalette(t.palette ?? {}); return palette ? [{ ...f, scene: f.alone ? aloneFor(sceneFor(t), viewOf()) : sceneFor(t), palette }] : []; })];
-  const jobs = new Map(all.map((x) => { const j = jobOf(x); return [j.key, j]; }));
-  return node(f, [...jobs.values()], { nice: true, keep: [...loaded.values()].map((e) => e.dir), most: MOST });
+  const list = new Map(all.map((x) => { const j = jobOf(x); return [j.key, j]; }));
+  return node(f, [...list.values()], { nice: true, keep: [...loaded.values()].map((e) => e.dir), most: MOST });
 }
 
 // ---- pictures

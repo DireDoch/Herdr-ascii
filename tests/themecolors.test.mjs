@@ -1,8 +1,8 @@
-// Omarchy colors.toml -> Herdr theme: ascii/mods/ascii/themecolors.js. `node --test tests/`.
+// Omarchy colors.toml -> Herdr theme: ascii/mods/ascii/base/themecolors.js. `node --test tests/`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import * as C from "../ascii/mods/ascii/themecolors.js";
+import * as C from "../ascii/mods/ascii/base/themecolors.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/omarchy/${name}.toml`, import.meta.url), "utf8");
 

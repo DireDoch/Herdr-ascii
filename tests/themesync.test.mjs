@@ -1,9 +1,9 @@
-// Following Omarchy, and the two other modes: ascii/mods/ascii/themesync.js.
+// Following Omarchy, and the two other modes: ascii/mods/ascii/themes/themesync.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { machine, colors, NORD } from "./omarchy-home.mjs";
-import { createLibrary } from "../ascii/mods/ascii/themelib.js";
-import { createSync } from "../ascii/mods/ascii/themesync.js";
+import { createLibrary } from "../ascii/mods/ascii/themes/themelib.js";
+import { createSync } from "../ascii/mods/ascii/themes/themesync.js";
 
 const until = async (what, ok) => {
   for (let i = 0; i < 200; i++) { if (ok()) return; await new Promise((r) => setTimeout(r, 10)); }
@@ -150,4 +150,50 @@ test("one of Herdr's own palettes can be picked in manual mode", async (t) => {
   assert.deepEqual(shown, ["builtin:gothic"]);
   assert.deepEqual(lib.all().map((x) => x.kind), ["official", "official", "user", "builtin"]);
   await assert.rejects(lib.remove("builtin:gothic"), /read-only/);
+});
+
+// A sync over made-up themes: show() is the test's.
+const made = (show, extra = {}) => {
+  const s = { pick: "a" }, lib = { refresh: async () => {}, active: () => null, folders: () => [], get: (id) => ({ id, kind: "custom", theme: { id } }), ...extra };
+  const sync = createSync({ io: {}, library: lib, choice: () => ({ mode: "manual", manual: s.pick }), show, wait: async () => {} });
+  return { s, sync };
+};
+
+test("two picks in a row end on the last, one shown after the other", async () => {
+  let screen = null, busy = 0, most = 0;
+  const { s, sync } = made(async (x) => { most = Math.max(most, ++busy); await new Promise((r) => setTimeout(r, x.id === "a" ? 60 : 5)); screen = x.id; busy--; });
+  const first = sync.start();
+  await new Promise((r) => setTimeout(r, 20));
+  s.pick = "b";
+  await sync.update(); await first;
+  assert.deepEqual([screen, most], ["b", 1]);
+  sync.stop();
+});
+
+test("a theme that could not be shown is tried again, at once then at the next change", async () => {
+  const calls = []; let fail = 1;
+  const { s, sync } = made(async (x) => { calls.push(x.id); if (fail-- > 0) throw new Error("stale snapshot"); });
+  await sync.start();
+  assert.deepEqual(calls, ["a", "a"]);
+  s.pick = "b"; fail = 100;
+  await assert.rejects(sync.update(), /stale/);
+  fail = 0;
+  const before = calls.length;
+  await sync.update();
+  assert.deepEqual(calls.slice(before), ["b"]);
+  await sync.update();
+  assert.equal(calls.length, before + 1); // shown: nothing more to do
+  sync.stop();
+});
+
+test("a first look that fails does not stop following Omarchy", async (t) => {
+  const m = machine(), lib = createLibrary(m.io), shown = [], exec = m.io.exec;
+  let broken = true;
+  m.io.exec = async (...a) => { if (broken) throw new Error("no"); return exec(...a); };
+  const sync = createSync({ io: m.io, library: lib, choice: () => ({ mode: "follow" }), show: async (x) => { shown.push(x.slug); }, wait: async () => { await quiet(); } });
+  t.after(async () => { sync.stop(); await quiet(); m.dispose(); });
+  await sync.start();
+  broken = false;
+  m.setTheme("catppuccin-latte");
+  await until("latte", () => shown.at(-1) === "catppuccin-latte");
 });

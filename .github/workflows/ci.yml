@@ -53,7 +53,7 @@ jobs:
         run: |
           if [ "$REF_TYPE" = "tag" ] && [ -z "${{ github.head_ref }}" ]; then echo "tag, skipped"; exit 0; fi
           seg='[a-z0-9]+(\.[a-z0-9]+)*'
-          re="^((main|master|develop)|(feature|feat|bugfix|fix|hotfix|release|chore|ai|copilot|cursor|claude|codex)/$seg(-$seg)*)\$"
+          re="^((main|master|develop)|(feature|feat|bugfix|fix|hotfix|release|chore|refactor|ai|copilot|cursor|claude|codex)/$seg(-$seg)*)\$"
           if printf '%s' "$BRANCH" | grep -Eq "$re"; then
             echo "ok: $BRANCH"
           else

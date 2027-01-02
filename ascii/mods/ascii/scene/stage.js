@@ -1,4 +1,4 @@
-// The scene on screen: a view of its own under a big panel (env/scenery.js), so a beat redraws this
+// The scene on screen: a view of its own under a big panel (scene/scenery.js), so a beat redraws this
 // and never the panel. It asks `feed()` what to show: null when nobody can see it, else
 // { scene, size, rects, palette, skin, still, veil, hidden } (store.js, wanted). veil: a colour
 // laid over the scene, or nothing; hidden: nothing drawn, and the clock waits.
@@ -8,14 +8,14 @@
 // memory of every picture it has read: see docs/design/animation-benchmark.md.
 import { View, div, image } from "gpui-kit";
 import { BEAT, looks } from "./build.js";
-import { picks } from "../skins.js";
-import { LOAD, keyOf, load, inMemory, make, keepSize, back, front } from "./store.js";
+import { picks } from "../ui/look.js";
+import { keyOf, inMemory, ready, keepSize, back, front } from "./store.js";
 
-const SETTLE = 350, DEAD = 6000; // ms: how long a new size must hold
+const SETTLE = 350, DEAD = 1500; // ms: how long a new size must hold; a view without a sign of life
 
 // Shared by every copy of the view: one clock, and what is on screen. on, next: entries of
 // store.js; next is already drawn, under `on`. job: the preparation under way. A view that
-// closes takes its work with it, without a word: a job not heard of for DEAD ms is over.
+// closes takes its work with it, without a word: one that hasn't beaten for DEAD ms is gone.
 const now = { on: null, next: null, job: null, beat: null, moved: 0, rev: 0 };
 const fits = (e, f) => e && e.width === f.size.width && e.height === f.size.height;
 
@@ -27,6 +27,7 @@ export default class Stage extends View {
     let half = false;
     cx.timer.every(BEAT / 2, (cx) => {
       half = !half;
+      if (now.job?.view === this) now.job.at = Date.now();
       if (!half) this.tick(cx);
       else if (this.picks !== picks || this.drawn !== now.rev) { this.picks = picks; this.tick(cx, true); }
     });
@@ -64,23 +65,19 @@ export default class Stage extends View {
 
   // If it can't be made, plain ground.
   prepare(cx, key, f) {
-    const job = (now.job = { view: this, at: Date.now() }), mine = () => now.job === job && Boolean((job.at = Date.now()));
+    const job = (now.job = { view: this, at: Date.now() }), mine = () => now.job === job;
     now.next = null;
     cx.spawn(async (cx) => {
       try {
-        const next = await make(cx, f, () => mine() && this.asked === key);
+        const next = await ready(cx, f, () => mine() && this.asked === key, (e) => { if (mine()) { now.next = e; now.rev++; } });
         if (!next || !mine()) return;
-        now.next = next; now.rev++;
-        await cx.sleep(LOAD);
-        load(next);
-        if (!mine()) return;
         now.beat ??= next.plan.pose;
         now.on = next; now.next = null; now.rev++;
       } catch (e) {
         if (!mine()) return;
         this.failed = key; now.on = now.next = null; now.rev++;
         console.warn(`scene ${f.scene.id}: ${e?.message ?? e}`);
-      } finally { if (mine()) now.job = null; }
+      } finally { if (mine()) { now.job = null; if (now.next) { now.next = null; now.rev++; } } }
     });
   }
 

@@ -22,8 +22,8 @@ import { grid, body, svg } from "./kit.js";
 import { canvas, cells, read, picture, calm, SW, SH } from "./cells.js";
 import { profileFor } from "./profiles.js";
 import { MOTIONS, motionFor } from "./motion.js";
-import { GAP } from "../env/layout.js";
-import { SCENERY } from "../env/inks.js";
+import { GAP } from "../base/layout.js";
+import { SCENERY } from "../base/inks.js";
 
 // Slow things move every other beat: half the redraws, and nobody can tell.
 export const SLOW = 2, BEAT = 125, CELL = 4, MOST = 42000;
@@ -35,7 +35,7 @@ export const cellFor = ({ width, height }) => Math.max(CELL, Math.ceil(Math.sqrt
 export const LETTER = 4, MOST_LETTERS = 21000;
 export const letterFor = ({ width, height }) => Math.max(LETTER, Math.ceil(Math.sqrt((width * height) / 2 / MOST_LETTERS) * 2) / 2);
 
-// size: the panel's, in px. rects: env/layout.js's for that size, with nothing enlarged.
+// size: the panel's, in px. rects: base/layout.js's for that size, with nothing enlarged.
 export function plan(scene, size, rects, p, skin) {
   if (scene.letters) return letters(scene, size, rects, p, skin);
   const cell = cellFor(size), w = Math.ceil(size.width / cell), h = Math.ceil(size.height / cell);
