@@ -28,6 +28,12 @@ _Avoid_: luminosité, premier plan
 La scène quand les panneaux sont discrets ou cachés : en couleurs vives partout, et avec sa propre composition si elle en a une.
 _Avoid_: plein écran, recadrage
 
+**Vue** :
+Une des compositions d'une scène vue seule, au choix de la personne : pour Tokyo Night, la baie ou la fenêtre.
+
+**Calque** :
+Ce qui reste devant tout ce qui bouge dans une scène : la personne à la fenêtre, sa fumée, le chat.
+
 **Couleur d'action** :
 La couleur réservée à ce qu'on peut presser, propre à chaque thème.
 _Avoid_: accent

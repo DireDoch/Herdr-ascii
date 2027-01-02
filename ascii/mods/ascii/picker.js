@@ -17,6 +17,9 @@ import { fmt } from "./usagedata.js";
 import { ThemePanel } from "./themepanel.js";
 import { shown, setShown, turnShown } from "./env/scenery.js";
 import { levelName } from "./env/inks.js";
+import { VIEWS } from "./scene/index.js";
+import { viewOf } from "./scene/store.js";
+import { tellPicked } from "./skins.js";
 
 const MODES = ["dark", "light", "auto"];
 const ROWS = [
@@ -25,8 +28,13 @@ const ROWS = [
   { kind: "anim" },
   { kind: "shown", id: "scenery", name: "Scenery" },
   { kind: "shown", id: "panels", name: "Panels" },
+  { kind: "view" },
+  { kind: "cat" },
   { kind: "budgets" },
 ];
+// The view of a scene seen alone, and the cat at the window.
+const setView = (view) => { setShared("ascii.view", view); tellPicked(); };
+const turnCat = (on = !viewOf().cat) => { setShared("ascii.cat", on); tellPicked(); };
 const PREVIEW = ["claude", "gemini", "shell"];
 
 export default class ThemePicker extends View {
@@ -65,6 +73,8 @@ export default class ThemePicker extends View {
     if (r.kind === "mode") { const i = MODES.indexOf(mode()); setMode(MODES[(i + (step || 1) + MODES.length) % MODES.length]); return false; }
     if (r.kind === "anim") { setAnimations(step ? step > 0 : !animations()); return false; }
     if (r.kind === "shown") { if (step) setShown(r.id, shown(r.id) + step * 10); else turnShown(r.id); return false; }
+    if (r.kind === "view") { setView(VIEWS[(VIEWS.indexOf(viewOf().view) + (step || 1) + VIEWS.length) % VIEWS.length]); return false; }
+    if (r.kind === "cat") { turnCat(step ? step > 0 : undefined); return false; }
     if (r.kind === "budgets") { this.dismiss(); openBudgets(); return false; }
     return false;
   }
@@ -93,16 +103,22 @@ export default class ThemePicker extends View {
         .child(cursor(i)).child(radio(r.s.id === cur.id)).child(div().w(52).flex_none().child(r.s.name))
         .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_color(t.muted).child(r.s.sample))
         .child(preview(r.s));
-      if (r.kind === "mode") return line(i, "mode").text_color(t.foreground)
-        .child(cursor(i)).child(div().w(96).flex_none().child("Mode"))
-        .child(h_flex().gap(4).children(MODES.map((m) => {
-          const on = mode() === m;
-          return div().id(`mode-${m}`).flex_none().px(6).h(18).flex().items_center()
+      const choice = (id, name, all, chosen, set, label = (m) => m) => line(i, id).text_color(t.foreground)
+        .child(cursor(i)).child(div().w(96).flex_none().child(name))
+        .child(h_flex().gap(4).children(all.map((m) => {
+          const on = chosen === m;
+          return div().id(`${id}-${m}`).flex_none().px(6).h(18).flex().items_center()
             .bg(on ? action(t) : alpha(t.dim, "00")).text_color(on ? t.background : action(t))
             .hover((x) => x.text_color(on ? t.background : t.foreground))
-            .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; setMode(m); cx.notify(); })
-            .child(m === "auto" ? "auto (system)" : m);
+            .on_click((_e, cx) => { cx.stop_propagation(); this.at = i; set(m); cx.notify(); })
+            .child(label(m));
         })));
+      if (r.kind === "mode") return choice("mode", "Mode", MODES, mode(), setMode, (m) => (m === "auto" ? "auto (system)" : m));
+      if (r.kind === "view") return choice("view", "View", VIEWS, viewOf().view, setView).child(div().flex_1().min_w(0).truncate().text_color(t.muted).child("Tokyo Night, panels faint or hidden"));
+      if (r.kind === "cat") return line(i, "cat").text_color(t.foreground)
+        .child(cursor(i)).child(div().w(96).flex_none().child("Cat"))
+        .child(toggle("cat-toggle", viewOf().cat, (_e, cx) => { cx.stop_propagation(); this.at = i; turnCat(); cx.notify(); }))
+        .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child("at the window"));
       if (r.kind === "budgets") {
         const b = budgetConfig();
         return line(i, "budgets").text_color(t.foreground)
@@ -155,7 +171,7 @@ export default class ThemePicker extends View {
           if (e.key === "escape") return this.dismiss();
           if (e.key === "down") this.at = (this.at + 1) % n;
           else if (e.key === "up") this.at = (this.at + n - 1) % n;
-          else if ((e.key === "left" || e.key === "right") && ["mode", "anim", "shown"].includes(r.kind)) this.act(r, e.key === "left" ? -1 : 1);
+          else if ((e.key === "left" || e.key === "right") && ["mode", "anim", "shown", "view", "cat"].includes(r.kind)) this.act(r, e.key === "left" ? -1 : 1);
           else if (e.key === "space") this.act(r);
           else if (e.key === "enter") { if (this.act(r)) return this.dismiss(); }
           else return;

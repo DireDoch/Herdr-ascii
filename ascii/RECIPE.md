@@ -68,7 +68,10 @@ pane headers and the status bar 12px.
   Beside it `V panels`, the same for everything over the scene (`ascii.panels`): less than full
   is harder to read, by choice; the two buttons stay as they are, to come back. At faint or
   less (`ALONE`, 30 %) the scene is what one looks at: it has the whole panel in full colour,
-  and Tokyo Night has another view made for that (`scenes/tokyo-bay.js`).
+  and Tokyo Night has another view made for that (`scenes/tokyo-bay.js`), or from
+  a room, somebody at the window and a cat or not (`scenes/tokyo-window.js`): View and Cat in
+  the look picker (`ascii.view`, `ascii.cat`). Those at the window are layers (`build.js`):
+  nothing that moves outside comes before them.
 - Buttons, and only they, are written in `action` (PALETTES.md); the choice in use among several
   is in the text colour, or filled with `action`.
   - **The Git environment** (`env/`, design in `docs/design/git-environment.md`):

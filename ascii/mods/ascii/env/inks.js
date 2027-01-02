@@ -34,22 +34,27 @@ function grounds(t) {
   return { frame, selected, all, text: (c, min = 4.5) => readable(over(c, frame), all, min) };
 }
 
-// What can be pressed has a colour of its own, the same everywhere in a theme: the one furthest
-// from all the theme writes with, so it never means anything else. As vivid and as bright as
-// the theme's own, or it would jar. Not red: that is an alarm.
+// What can be pressed has a colour of its own, the same everywhere in a theme: one of its bright
+// ones that it writes nothing else with, cyan first. Where none can be told apart or read, the
+// colour furthest from all the others, as vivid and as bright as the theme's own, or it would
+// jar. Not red: that is an alarm.
+const BRIGHT = ["ansi14", "ansi13", "ansi10", "ansi12", "ansi11"], TOLD = 15, SAME = 18, VIVID = 25; // distances of colours: apart enough to be told, still the same once readable, no grey
 const HUES = ["ansi1", "ansi2", "ansi3", "ansi4", "ansi5", "ansi6"], USED = ["foreground", "muted", "accent", "working", "blocked", "done", ...HUES];
 const made = new Map(); // it takes a few milliseconds in Herdr's engine
 export function actionOf(t) {
-  const key = ["background", "chrome", "popover", "surface", "selected", "dim", ...USED].map((k) => t[k]).join();
+  const key = ["background", "chrome", "popover", "surface", "selected", "dim", ...USED, ...BRIGHT].map((k) => t[k]).join();
   if (made.has(key)) return made.get(key);
   const { frame, all, text } = grounds(t), light = luminance(frame) > 0.4;
   const used = [...USED.flatMap((k) => [over(t[k], frame), text(t[k])]), over(t.dim, frame)].filter((c, i, list) => list.indexOf(c) === i).map(lab);
   const on = [...all, ...["chrome", "popover", "surface"].map((k) => over(t[k], frame))].sort((a, b) => (luminance(b) - luminance(a)) * (light ? -1 : 1)).slice(0, 1); // the hardest one
+  const nearest = (c) => { const seen = lab(c); return used.reduce((n, u) => Math.min(n, apart(seen, u)), Infinity); };
+  const its = BRIGHT.map((k) => t[k] && over(t[k], frame)).filter((c) => c && Math.hypot(...lab(c).slice(1)) >= VIVID).map((c) => [c, readable(c, on, 4.5)]).find(([c, x]) => apart(lab(c), lab(x)) <= SAME && nearest(x) >= TOLD)?.[1];
+  if (its) { made.set(key, its); return its; }
   const own = HUES.map((k) => toHsv(over(t[k], frame))), mean = (k) => own.reduce((n, c) => n + c[k], 0) / own.length;
   const s = Math.max(light ? 0.55 : 0.38, Math.min(light ? 0.8 : 0.58, mean("s"))), v = light ? Math.max(0.5, Math.min(0.72, mean("v"))) : Math.max(0.85, mean("v"));
   let best = null, far = -1;
   for (let h = 24; h < 342; h += 12) {
-    const c = readable(fromHsv({ h, s, v }), on, 4.5), seen = lab(c), d = used.reduce((n, u) => Math.min(n, apart(seen, u)), Infinity);
+    const c = readable(fromHsv({ h, s, v }), on, 4.5), d = nearest(c);
     if (d > far) { far = d; best = c; }
   }
   if (made.size > 200) made.clear(); // a custom theme being edited

@@ -20,7 +20,7 @@
 //   Rogue  everything waits for the turn
 //
 // None knows a given scene, only the places it names (compose's `places`, in characters, each
-// optional): moon { x, y, rx, ry }, tower { x, tip, half(row), decks: [rect] }, clouds: [rect], street: row.
+// optional): glass, the part of the picture it all happens in, [x, y, w, h]; moon { x, y, rx, ry }, tower { x, tip, half(row), decks: [rect] }, clouds: [rect], street: row.
 //
 //   pace, alt(c, t, out)   alt: the clear zone once more, stirred or lit. out: what the skin's
 //                          profile answered; t: its tools, and tint(hex, to, k)
@@ -155,8 +155,8 @@ const WIND = 176, BLOW = 112, METEOR = 264, FALL = 30, TURN = 4; // beats. Betwe
 // -> { sprites, at(t) }. An item is { pic, x, y, w, h, step, dx, dy, a }, in characters, cut to
 // what can be seen: pic is "alt" or "front", seen through a hole and moved by dx, dy, or a
 // sprite; one that leaves the clear zone takes its calm half (steps past its own).
-export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
-  const skin = MOTIONS[id], sprites = skin.sprites(p, v), { tower, street, moon } = places, decks = (tower?.decks ?? []).filter((d) => overlaps(d, v));
+export function motionFor(id, { p, cols, rows, view, places = {} }) {
+  const { glass } = places, v = glass ? { x: glass[0], y: glass[1], w: glass[2], h: glass[3] } : view, skin = MOTIONS[id], sprites = skin.sprites(p, v), { tower, street, moon } = places, decks = (tower?.decks ?? []).filter((d) => overlaps(d, v));
   // Who matters stands out from what lies behind.
   for (const name of ["hero", "beast", "bolt", "wreck"]) for (const step of sprites[name].steps) for (const c of step) c[4] ??= p.darker_background;
   const hole = (x, y, w, h, { pic = "alt", dx = 0, dy = 0, a = 1 } = {}) => {
@@ -165,6 +165,7 @@ export function motionFor(id, { p, cols, rows, view: v, places = {} }) {
   };
   const put = (pic, x, y, step = 0) => {
     const s = sprites[pic], open = x >= v.x && y >= v.y && x + s.w <= v.x + v.w && y + s.h <= v.y + v.h;
+    if (glass && !open) return null; // the wall hides it
     return { pic, x, y, w: s.w, h: s.h, step: (step % s.steps.length) + (open ? 0 : s.steps.length), dx: 0, dy: 0, a: 1 };
   };
   // The climb, in turns: up to the deck, the beast crosses the sky, one bolt, back down.

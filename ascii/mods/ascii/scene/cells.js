@@ -12,13 +12,15 @@ import { clamp, hash } from "./kit.js";
 import { GLYPHS } from "./glyphs.js";
 
 export const SW = 3, SH = 6; // samples in a cell; a cell is twice as high as wide, so samples are square
-export const M = { none: 0, sky: 1, star: 2, moon: 3, cloud: 4, wall: 5, edge: 6, window: 7, beam: 8, deck: 9, leaf: 10, ground: 11, lamp: 12, roof: 13, water: 14, sign: 15 };
+export const M = { none: 0, sky: 1, star: 2, moon: 3, cloud: 4, wall: 5, edge: 6, window: 7, beam: 8, deck: 9, leaf: 10, ground: 11, lamp: 12, roof: 13, water: 14, sign: 15, room: 16, figure: 17, smoke: 18, eye: 19, zzz: 20 };
 // Which part of a building an edge is.
 export const EDGE = { left: 1, top: 2, topLeft: 3, topRight: 4, right: 5 };
 
 // ---- 1. samples
 
-export function canvas(cols, rows) {
+// x0, y0: for a piece of a picture, the cell it starts at; what paints it counts from the whole one's.
+export function canvas(cols, rows, x0 = 0, y0 = 0) {
+  const left = x0 * SW, top = y0 * SH;
   const W = cols * SW, H = rows * SH, n = W * H, inks = [], known = new Map();
   const c = {
     cols, rows, W, H, inks, mat: new Uint8Array(n), ink: new Uint16Array(n), lum: new Float32Array(n), part: new Uint8Array(n), depth: new Uint8Array(n),
@@ -27,12 +29,14 @@ export function canvas(cols, rows) {
     between(a, b) { const all = Array.from({ length: 13 }, (_, k) => c.color(mix(a, b, k / 12))); return (k) => all[Math.round(clamp(k) * 12)]; },
     // part: whatever the material needs told apart (which edge, which kind of window).
     put(x, y, mat, ink, lum, part = 0, depth = 0) {
+      x -= left; y -= top;
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       const i = (y | 0) * W + (x | 0);
       c.mat[i] = mat; c.ink[i] = ink; c.lum[i] = lum; c.part[i] = part; c.depth[i] = depth;
     },
     // A whole cell, by its column and row.
     cell(cx, cy, mat, ink, lum, part = 0, depth = 0) {
+      cx -= x0; cy -= y0;
       if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return;
       for (let y = cy * SH; y < cy * SH + SH; y++) { const i = y * W + cx * SW; for (let k = i; k < i + SW; k++) { c.mat[k] = mat; c.ink[k] = ink; c.lum[k] = lum; c.part[k] = part; c.depth[k] = depth; } }
     },
@@ -54,13 +58,13 @@ export function canvas(cols, rows) {
 
 // What wins a cell it shares, and from how many of its 18 samples. Anything else: the most.
 // The last ones give way to the trees in front of them.
-const CLAIMS = [[M.sign, 4], [M.beam, 2], [M.roof, 3], [M.deck, 5], [M.lamp, 2]], BEHIND = [[M.star, 1], [M.window, 4], [M.edge, 3]];
+const CLAIMS = [[M.eye, 7], [M.zzz, 7], [M.smoke, 2], [M.figure, 7], [M.room, 9], [M.sign, 4], [M.beam, 2], [M.roof, 3], [M.deck, 5], [M.lamp, 2]], BEHIND = [[M.star, 1], [M.window, 4], [M.edge, 3]];
 
 // Cells in reading order, one object used again and again: { x, y, mat, ink, lum, part,
 // depth, cover (0..1), zones (where the material is, 18 of 0 or 1), lums (the samples' light),
 // light (of the whole cell), tint (the ink that gives most of it) }.
 export function* cells(c, each) {
-  const { cols, rows, W, mat, ink, lum, part, depth } = c, n = new Uint8Array(16), at = new Int32Array(18);
+  const { cols, rows, W, mat, ink, lum, part, depth } = c, n = new Uint8Array(21), at = new Int32Array(18);
   const o = { zones: new Float32Array(18), lums: new Float32Array(18) };
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
@@ -70,7 +74,7 @@ export function* cells(c, each) {
       let m = -1;
       for (const [q, least] of CLAIMS) if (n[q] >= least) { m = q; break; }
       if (m < 0 && n[M.leaf] + n[M.ground] < 9) for (const [q, least] of BEHIND) if (n[q] >= least) { m = q; break; }
-      if (m < 0) { m = 0; for (let q = 1; q < 16; q++) if (n[q] > n[m]) m = q; }
+      if (m < 0) { m = 0; for (let q = 1; q < n.length; q++) if (n[q] > n[m]) m = q; }
       let sum = 0, top = -1;
       for (k = 0; k < 18; k++) {
         const i = at[k], own = mat[i] === m;

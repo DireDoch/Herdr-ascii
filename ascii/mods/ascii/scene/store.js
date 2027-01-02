@@ -5,7 +5,7 @@ import { image } from "gpui-kit";
 import { appHome, exec, readTextFile, writeTextFile, shared, setShared, theme } from "herdr";
 import { plan, build } from "./build.js";
 import { PROFILES } from "./profiles.js";
-import { sceneFor, aloneFor } from "./index.js";
+import { VIEWS, sceneFor, aloneFor } from "./index.js";
 import { place, placeAlone } from "../env/layout.js";
 import { ALONE, visibilityOf } from "../env/inks.js";
 import { chosen, library } from "../themes.js";
@@ -13,7 +13,7 @@ import { completePalette, paletteFromHerdr } from "../themecolors.js";
 import { animated, panelMode } from "../panels.js";
 import { skin } from "../skins.js";
 
-const FOLDER = "mods/ascii-scene", VERSION = 8; // VERSION: up when kit.js or a scene draws differently
+const FOLDER = "mods/ascii-scene", VERSION = 9; // VERSION: up when kit.js or a scene draws differently
 const SLICE = 7, REST = 5, MOST = 120; // ms: work, pause; folders kept
 export const LOAD = 450; // ms Herdr may take to read pictures
 // ---- what to show
@@ -24,7 +24,9 @@ const born = Date.now();
 let known = false;
 export const early = () => !known && !(known = Boolean(chosen()) || Date.now() - born > 4000);
 
-const framed = (scene, size, alone) => ({ scene: alone ? aloneFor(scene) : scene, size, alone, rects: alone ? placeAlone(size) : place(size) });
+// How a scene is seen alone: from where, and with the cat or not.
+export const viewOf = () => ({ view: VIEWS.includes(shared("ascii.view")) ? shared("ascii.view") : VIEWS[0], cat: shared("ascii.cat") !== false });
+const framed = (scene, size, alone) => ({ scene: alone ? aloneFor(scene, viewOf()) : scene, size, alone, rects: alone ? placeAlone(size) : place(size) });
 // { scene, size, alone, rects, palette, skin, still } for a panel of that size, with the look of
 // now. alone: the panels are faint or hidden, so nothing of it need be calm.
 export function wanted(size) {
@@ -92,7 +94,7 @@ export async function make(cx, f, go) {
 // On disk before they are asked for: the other way to see this one, this theme in every skin,
 // then every theme there is.
 export function makeOthers(f) {
-  const t = chosen(), all = [{ ...f, ...framed(sceneFor(t), f.size, !f.alone) }, ...Object.keys(PROFILES).map((skin) => ({ ...f, skin })), ...library().all().flatMap((t) => { const palette = completePalette(t.palette ?? {}); return palette ? [{ ...f, scene: f.alone ? aloneFor(sceneFor(t)) : sceneFor(t), palette }] : []; })];
+  const t = chosen(), all = [{ ...f, ...framed(sceneFor(t), f.size, !f.alone) }, ...Object.keys(PROFILES).map((skin) => ({ ...f, skin })), ...library().all().flatMap((t) => { const palette = completePalette(t.palette ?? {}); return palette ? [{ ...f, scene: f.alone ? aloneFor(sceneFor(t), viewOf()) : sceneFor(t), palette }] : []; })];
   const jobs = new Map(all.map((x) => { const j = jobOf(x); return [j.key, j]; }));
   return node(f, [...jobs.values()], { nice: true, keep: [...loaded.values()].map((e) => e.dir), most: MOST });
 }

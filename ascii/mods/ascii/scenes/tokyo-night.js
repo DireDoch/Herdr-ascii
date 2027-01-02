@@ -3,7 +3,7 @@
 // (scene/profiles.js). Lengths are samples unless said: scene/cells.js.
 import { mix, clamp, lerp, smooth, hash, noise } from "../scene/kit.js";
 import { M, SW, SH } from "../scene/cells.js";
-import { half, street, buildings, moonOn, starsOn, cloudsOn, towerOn, decksOf, placesOf } from "./tokyo.js";
+import { half, street, buildings, windowOf, moonOn, starsOn, cloudsOn, towerOn, decksOf, placesOf } from "./tokyo.js";
 
 function inks(s, p) {
   const white = p.bright_foreground, cool = mix(p.cyan, white, 0.25), far = mix(p.magenta, p.blue, 0.5);
@@ -12,7 +12,8 @@ function inks(s, p) {
     star: s.color(white), cool: s.color(cool), moon: s.between(mix(white, p.yellow, 0.22), mix(p.foreground, p.magenta, 0.4)),
     cloud: s.between(mix(p.magenta, p.blue, 0.45), mix(p.foreground, p.magenta, 0.25)), cloudWarm: s.color(mix(p.magenta, p.orange, 0.55)),
     steel: s.color(p.orange), hot: s.between(p.orange, mix(p.yellow, white, 0.35)), high: s.between(p.orange, p.red), red: s.color(p.red), white: s.color(white),
-    lamp: s.color(mix(p.yellow, white, 0.5)), amber: s.color(mix(p.yellow, p.orange, 0.3)), blue: s.color(p.blue), farLit: s.color(mix(far, cool, 0.6)),
+    lamp: s.color(mix(p.yellow, white, 0.5)), amber: s.color(mix(p.yellow, p.orange, 0.3)), blue: s.color(p.blue), far: [mix(far, cool, 0.6), mix(p.magenta, p.orange, 0.5), p.cyan].map(s.color),
+    homes: [p.yellow, p.bright_yellow, p.yellow, p.orange, p.brown ?? mix(p.orange, p.background, 0.5)].map(s.color), offices: [p.foreground, p.bright_blue, p.cyan, p.foreground, p.bright_cyan].map(s.color), // the usual ones first
     planes: [0, s.color(far), s.color(mix(p.blue, p.foreground, 0.2)), s.color(mix(p.blue, p.background, 0.25))], leaf: s.between(mix(p.green, p.blue, 0.45), mix(p.magenta, p.orange, 0.6)),
   };
 }
@@ -55,7 +56,7 @@ export default {
         // The city in three planes, the tower between the second and the third.
         const u = base - clear.y, valley = (x) => lerp(0.4, 1, smooth(4, u * 0.8, Math.abs(x - tx)));
         const PLANES = [null, [street(cols, base, 11, { wide: [4, 9], low: u * 0.26, tall: u * 0.64, rise: valley }), 0.26], [street(cols, base, 29, { wide: [7, 14], low: u * 0.2, tall: u * 0.58, rise: valley }), 0.38], [street(cols, base, 37, { wide: [8, 17], low: u * 0.09, tall: u * 0.26, rise: (x) => lerp(0.2, 1, smooth(u * 0.12, u * 0.5, Math.abs(x - tx))) }), 0.42]];
-        const plane = (depth) => buildings(s, c, ...PLANES[depth], { depth, base, rows, lamp: (b, x, y, k) => (depth === 1 ? c.farLit : b.warm ? (k > 0.82 ? c.lamp : c.amber) : k > 0.6 ? c.cool : c.blue), mast: (b) => Math.abs(b.x + b.w / 2 - tx) > u * 0.3 && Math.abs((b.x + b.w / 2) * SW - moon.x) > moon.r });
+        const plane = (depth) => buildings(s, c, ...PLANES[depth], { depth, base, rows, lamp: (b, x, y) => windowOf(c, depth, b, x, y), mast: (b) => Math.abs(b.x + b.w / 2 - tx) > u * 0.3 && Math.abs((b.x + b.w / 2) * SW - moon.x) > moon.r });
         yield* plane(1); yield* plane(2);
         yield* towerOn(s, c, T, decks);
 
